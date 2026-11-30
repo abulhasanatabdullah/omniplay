@@ -1,0 +1,65 @@
+package com.abdullah.omniplay.player
+
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+
+/**
+ * Keeps playback alive outside the player screen and owns the notification / lock-screen controls.
+ *
+ * The service does not create its own player — it wraps the shared [PlayerHolder] instance so the
+ * notification and the on-screen surface are the same playback. Media3 posts and updates the
+ * media notification itself once a session exists, and promotes the service to the foreground
+ * while something is playing; there is no notification code of our own to maintain.
+ */
+class PlaybackService : MediaSessionService() {
+
+    private var session: MediaSession? = null
+
+    override fun onCreate() {
+        super.onCreate()
+
+        // Tapping the notification returns to the player rather than starting a second one.
+        val open = Intent(this, PlayerActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pending = PendingIntent.getActivity(
+            this,
+            0,
+            open,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        session = MediaSession.Builder(this, PlayerHolder.get(this))
+            .setSessionActivity(pending)
+            .build()
+            // Register it explicitly. Media3 only adopts the session returned from onGetSession
+            // when a MediaController connects, and this app deliberately has no controller —
+            // MediaController cannot render video, so the activity drives the player directly.
+            // Without this the service never goes foreground and no notification is ever posted.
+            .also { addSession(it) }
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    /**
+     * Swiping the app out of recents should not strand a paused notification, but it must not
+     * kill playback that is still running either — background audio is the point of this service.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val player = session?.player
+        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
+            stopSelf()
+        }
+    }
+
+    override fun onDestroy() {
+        session?.run {
+            player.stop()
+            release()
+        }
+        session = null
+        PlayerHolder.release()
+        super.onDestroy()
+    }
+}

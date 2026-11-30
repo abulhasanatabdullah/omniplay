@@ -1,0 +1,698 @@
+package com.abdullah.omniplay.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.abdullah.omniplay.R
+import com.abdullah.omniplay.data.LibraryState
+import com.abdullah.omniplay.data.VideoFolder
+import com.abdullah.omniplay.data.VideoItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class LibraryNavTab {
+    VIDEOS,
+    MUSIC,
+    FOLDERS,
+}
+
+enum class VideoSortOrder {
+    DATE_ADDED,
+    SIZE,
+    NAME,
+    DURATION,
+}
+
+/**
+ * The library screen. Supports Videos, Music, and Folders tabs, animated search filtering,
+ * sort order selection, Grid/List view toggling, and video info details bottom sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LibraryScreen(
+    state: LibraryState,
+    currentTab: LibraryNavTab,
+    modifier: Modifier = Modifier,
+    onOpen: (VideoItem, List<VideoItem>) -> Unit,
+) {
+    var openFolderKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val openFolder = remember(state.folders, openFolderKey) {
+        state.folders.find { it.key == openFolderKey }
+    }
+
+    var isSearchActive by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var sortOrder by rememberSaveable { mutableStateOf(VideoSortOrder.DATE_ADDED) }
+    var isGridView by rememberSaveable { mutableStateOf(true) }
+    var selectedVideoForInfo by remember { mutableStateOf<VideoItem?>(null) }
+    var showSortMenu by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = isSearchActive) {
+        isSearchActive = false
+        searchQuery = ""
+    }
+
+    BackHandler(enabled = !isSearchActive && currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
+        openFolderKey = null
+    }
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = when {
+                                currentTab == LibraryNavTab.FOLDERS && openFolder != null -> openFolder.name
+                                currentTab == LibraryNavTab.FOLDERS -> stringResource(R.string.tab_folders)
+                                currentTab == LibraryNavTab.MUSIC -> stringResource(R.string.music_title)
+                                else -> stringResource(R.string.app_name)
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    navigationIcon = {
+                        if (currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
+                            IconButton(onClick = { openFolderKey = null }) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                            }
+                        }
+                    },
+                    actions = {
+                        if (currentTab == LibraryNavTab.VIDEOS || (currentTab == LibraryNavTab.FOLDERS && openFolder != null)) {
+                            IconButton(onClick = { isSearchActive = !isSearchActive }) {
+                                Icon(
+                                    if (isSearchActive) Icons.Rounded.Close else Icons.Rounded.Search,
+                                    contentDescription = "Search",
+                                )
+                            }
+                            IconButton(onClick = { isGridView = !isGridView }) {
+                                Icon(
+                                    if (isGridView) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                                    contentDescription = if (isGridView) stringResource(R.string.view_list) else stringResource(R.string.view_grid),
+                                )
+                            }
+                            Box {
+                                IconButton(onClick = { showSortMenu = true }) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.Sort,
+                                        contentDescription = stringResource(R.string.sort_by),
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showSortMenu,
+                                    onDismissRequest = { showSortMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(stringResource(R.string.sort_date_added))
+                                                if (sortOrder == VideoSortOrder.DATE_ADDED) {
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            sortOrder = VideoSortOrder.DATE_ADDED
+                                            showSortMenu = false
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(stringResource(R.string.sort_size))
+                                                if (sortOrder == VideoSortOrder.SIZE) {
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            sortOrder = VideoSortOrder.SIZE
+                                            showSortMenu = false
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(stringResource(R.string.sort_name))
+                                                if (sortOrder == VideoSortOrder.NAME) {
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            sortOrder = VideoSortOrder.NAME
+                                            showSortMenu = false
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(stringResource(R.string.sort_duration))
+                                                if (sortOrder == VideoSortOrder.DURATION) {
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            sortOrder = VideoSortOrder.DURATION
+                                            showSortMenu = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+                AnimatedVisibility(
+                    visible = isSearchActive,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text(stringResource(R.string.search_hint)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        },
+        modifier = modifier,
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+        ) {
+            when {
+                state.loading && state.videos.isEmpty() -> Centered { CircularProgressIndicator() }
+                currentTab == LibraryNavTab.MUSIC -> MusicPlaceholder()
+                currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
+                    if (state.folders.isEmpty()) {
+                        Centered { Text(stringResource(R.string.empty_videos)) }
+                    } else {
+                        FolderList(state.folders) { openFolderKey = it.key }
+                    }
+                }
+                currentTab == LibraryNavTab.FOLDERS && openFolder != null -> {
+                    val rawFolderVideos = remember(state.videos, openFolder.key) {
+                        state.videos.filter { it.folderKey == openFolder.key }
+                    }
+                    val displayed = remember(rawFolderVideos, searchQuery, sortOrder) {
+                        sortAndFilterVideos(rawFolderVideos, searchQuery, sortOrder)
+                    }
+                    when {
+                        displayed.isEmpty() && searchQuery.isNotBlank() -> Centered { Text(stringResource(R.string.search_empty)) }
+                        displayed.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
+                        isGridView -> VideoGrid(
+                            items = displayed,
+                            onOpen = { onOpen(it, displayed) },
+                            onInfo = { selectedVideoForInfo = it },
+                        )
+                        else -> VideoList(
+                            items = displayed,
+                            onOpen = { onOpen(it, displayed) },
+                            onInfo = { selectedVideoForInfo = it },
+                        )
+                    }
+                }
+                state.videos.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
+                else -> {
+                    val displayed = remember(state.videos, searchQuery, sortOrder) {
+                        sortAndFilterVideos(state.videos, searchQuery, sortOrder)
+                    }
+                    when {
+                        displayed.isEmpty() && searchQuery.isNotBlank() -> Centered { Text(stringResource(R.string.search_empty)) }
+                        displayed.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
+                        isGridView -> VideoGrid(
+                            items = displayed,
+                            onOpen = { onOpen(it, displayed) },
+                            onInfo = { selectedVideoForInfo = it },
+                        )
+                        else -> VideoList(
+                            items = displayed,
+                            onOpen = { onOpen(it, displayed) },
+                            onInfo = { selectedVideoForInfo = it },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    selectedVideoForInfo?.let { video ->
+        VideoInfoSheet(
+            item = video,
+            onDismiss = { selectedVideoForInfo = null },
+            onPlay = {
+                val currentVideos = if (currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
+                    state.videos.filter { it.folderKey == openFolder.key }
+                } else {
+                    state.videos
+                }
+                selectedVideoForInfo = null
+                onOpen(video, currentVideos)
+            },
+        )
+    }
+}
+
+private fun sortAndFilterVideos(
+    videos: List<VideoItem>,
+    query: String,
+    sortOrder: VideoSortOrder,
+): List<VideoItem> {
+    val filtered = if (query.isNotBlank()) {
+        videos.filter { it.title.contains(query.trim(), ignoreCase = true) }
+    } else {
+        videos
+    }
+    return when (sortOrder) {
+        VideoSortOrder.DATE_ADDED -> filtered.sortedByDescending { it.dateAddedSec }
+        VideoSortOrder.SIZE -> filtered.sortedByDescending { it.sizeBytes }
+        VideoSortOrder.NAME -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        VideoSortOrder.DURATION -> filtered.sortedByDescending { it.durationMs }
+    }
+}
+
+@Composable
+private fun Centered(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
+}
+
+@Composable
+private fun MusicPlaceholder() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            Icons.Rounded.MusicNote,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            stringResource(R.string.music_coming_soon),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        Text(
+            stringResource(R.string.music_coming_soon_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun VideoGrid(
+    items: List<VideoItem>,
+    onOpen: (VideoItem) -> Unit,
+    onInfo: (VideoItem) -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 150.dp),
+        contentPadding = PaddingValues(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(items, key = { it.id }) { item ->
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpen(item) }
+            ) {
+                Box {
+                    VideoThumb(
+                        item = item,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(12.dp)),
+                    )
+                    Text(
+                        text = formatDuration(item.durationMs),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.Black.copy(alpha = 0.65f))
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = formatSize(item.sizeBytes),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(
+                        onClick = { onInfo(item) },
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.video_details),
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoList(
+    items: List<VideoItem>,
+    onOpen: (VideoItem) -> Unit,
+    onInfo: (VideoItem) -> Unit,
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(vertical = 8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(items, key = { it.id }) { item ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpen(item) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 110.dp, height = 68.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                ) {
+                    VideoThumb(
+                        item = item,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Text(
+                        text = formatDuration(item.durationMs),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(4.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.Black.copy(alpha = 0.65f))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                ) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val resText = if (item.width > 0 && item.height > 0) "${item.width}x${item.height}" else ""
+                    val metaText = listOfNotNull(
+                        formatSize(item.sizeBytes).ifEmpty { null },
+                        resText.ifEmpty { null },
+                    ).joinToString(" • ")
+                    if (metaText.isNotEmpty()) {
+                        Text(
+                            text = metaText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IconButton(onClick = { onInfo(item) }) {
+                    Icon(
+                        Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.video_details),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderList(folders: List<VideoFolder>, onOpen: (VideoFolder) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(folders, key = { it.key }) { folder ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpen(folder) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                val cover = folder.cover
+                if (cover != null) {
+                    VideoThumb(
+                        item = cover,
+                        modifier = Modifier
+                            .size(width = 72.dp, height = 48.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                    )
+                } else {
+                    Icon(
+                        Icons.Rounded.Folder,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                    )
+                }
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(
+                        folder.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "${folder.count} videos",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VideoInfoSheet(
+    item: VideoItem,
+    onDismiss: () -> Unit,
+    onPlay: () -> Unit,
+) {
+    val context = LocalContext.current
+    val codecName by produceState(initialValue = formatMimeToCodecName(item.mimeType), item.id) {
+        value = withContext(Dispatchers.IO) {
+            extractVideoCodec(context, item.uri, item.mimeType)
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.video_details),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+
+            DetailRow(
+                label = stringResource(R.string.details_title),
+                value = item.title,
+            )
+            DetailRow(
+                label = stringResource(R.string.details_path),
+                value = item.path.ifEmpty { item.uri.toString() },
+            )
+            DetailRow(
+                label = stringResource(R.string.details_resolution),
+                value = if (item.width > 0 && item.height > 0) "${item.width} × ${item.height}" else "Unknown",
+            )
+            DetailRow(
+                label = stringResource(R.string.details_codec),
+                value = codecName,
+            )
+            DetailRow(
+                label = stringResource(R.string.details_duration),
+                value = formatDuration(item.durationMs),
+            )
+            DetailRow(
+                label = stringResource(R.string.details_size),
+                value = formatSize(item.sizeBytes),
+            )
+            if (item.dateAddedSec > 0) {
+                val formattedDate = remember(item.dateAddedSec) {
+                    val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                    sdf.format(Date(item.dateAddedSec * 1000L))
+                }
+                DetailRow(
+                    label = stringResource(R.string.details_date),
+                    value = formattedDate,
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onPlay,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Play Video")
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Column(modifier = Modifier.padding(vertical = 6.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}

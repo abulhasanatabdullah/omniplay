@@ -1,0 +1,50 @@
+@file:Suppress("DEPRECATION")
+
+package com.abdullah.omniplay.media
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
+import android.provider.MediaStore
+import android.util.LruCache
+import android.util.Size
+import com.abdullah.omniplay.data.VideoItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Small in-memory thumbnail cache backed by the platform thumbnailer.
+ *
+ * Deliberately not an image-loading library: the only source is MediaStore, the sizes are
+ * fixed, and an eighth of the heap holds several hundred grid cells on a low-end device.
+ */
+object ThumbnailCache {
+
+    private val cache = object : LruCache<Long, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 8).toInt()
+    ) {
+        override fun sizeOf(key: Long, value: Bitmap): Int = value.byteCount
+    }
+
+    fun peek(id: Long): Bitmap? = cache.get(id)
+
+    suspend fun load(context: Context, item: VideoItem): Bitmap? {
+        cache.get(item.id)?.let { return it }
+        val bmp = withContext(Dispatchers.IO) {
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    context.contentResolver.loadThumbnail(item.uri, Size(512, 512), null)
+                } else {
+                    MediaStore.Video.Thumbnails.getThumbnail(
+                        context.contentResolver,
+                        item.id,
+                        MediaStore.Video.Thumbnails.MINI_KIND,
+                        null,
+                    )
+                }
+            }.getOrNull()
+        }
+        if (bmp != null) cache.put(item.id, bmp)
+        return bmp
+    }
+}

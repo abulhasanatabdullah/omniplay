@@ -1,0 +1,79 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A single-module Android app (`:app`, package `com.abdullah.omniplay`) — a local media player.
+No backend, no network calls, no downloader.
+
+`README.md` is the design document and records *why* the non-obvious decisions were made, plus
+what has been verified on a physical device. Read the relevant section before changing behaviour
+in that area. The "Invariants that will bite you" section is not optional reading.
+
+## Commands
+
+```bash
+./gradlew :app:assembleDebug          # PowerShell: .\gradlew.bat :app:assembleDebug
+./gradlew :app:lint
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Gradle configuration cache and parallel builds are on. `local.properties` is gitignored.
+There is **no test source set** — no `androidT`, no `test`, no test dependencies. Features are
+verified by hand on a device. Don't go looking for a test command; if you add tests you are
+creating the source set from scratch.
+
+## Architecture
+
+```
+MainActivity            permission gate + library host
+   └─ LibraryScreen     Videos / Folders tabs, folder drill-down
+        └─ tap → PlayerActivity (uri + media id + queue ids)
+                    └─ PlayerScreen   all player UI, gestures, controls
+                         └─ PlaybackEngine  ← Media3Engine (libmpv engine later)
+
+PlayerHolder            the single ExoPlayer in the process
+   ├─ PlaybackService   MediaSession, notification, foreground, owns the player's lifetime
+   └─ Media3Engine      created per PlayerActivity, attaches a PlayerView, never releases
+```
+
+Both the service and the activity drive the **same** player instance. There is no
+`MediaController` — it cannot render video. See README "Why there is no MediaController" before
+touching anything in `player/`:
+- **Explicit `addSession()`**: The service must explicitly call `addSession(session)` in `onCreate()`. Media3 only adopts the session on `MediaController` connect, which never happens here. Without this, foreground promotion and media notifications silently fail.
+- **Player release ownership**: Only `PlaybackService.onDestroy()` may call `PlayerHolder.release()`. `Media3Engine.dispose()` detaches the view and listener only; background audio after closing the player screen is expected behavior.
+
+`MediaStoreScanner` reads the device index; `MediaRepository.get(context)` caches it as a
+`StateFlow<LibraryState>` and is refreshed from `MainActivity.onResume`.
+
+## Critical Invariants
+
+- **Back vs. Home**: Back (`stopPlaybackAndExit`) stops playback, stops `PlaybackService`, and exits. Home / recents leaves playback alive in the background under the notification.
+- **Position polling**: `Player` has no continuous progress callback; `Media3Engine` polls position every 200 ms while playing. Do not remove the coroutine loop.
+- **Resume bookkeeping**: Positions < 5 s or within 15 s of the end are discarded as finished. When queue transitions occur, the outgoing item is already gone from ExoPlayer; `PlayerActivity` tracks `lastPositionMs` to bank the outgoing file's resume point.
+- **Render view ownership**: `PlaybackEngine.createView` creates and owns the render view (`PlayerView`). Never hoist a `SurfaceView` into `PlayerScreen` — libmpv and ExoPlayer attach surfaces incompatibly.
+- **Gesture detectors**: `GestureLayer` deliberately uses separate pointer detectors for tap, drag, and long-press (`requireUnconsumed = false`). Do not combine them into a single `awaitEachGesture` loop.
+- **Storage & Permissions**: No `MANAGE_EXTERNAL_STORAGE`. MediaStore folder grouping uses `BUCKET_ID`/`BUCKET_DISPLAY_NAME` on API 29+ and parses parent path from `DATA` on API 24–28 (both paths must stay). `POST_NOTIFICATIONS` is requested only after media permission is granted.
+
+### Wiring conventions
+
+No DI framework. Shared state is process-wide singletons reached through `get(context)` or an
+`object`: `MediaRepository.get()`, `ThumbnailCache`, `ResumeStore`, `MediaStoreScanner`.
+UI is Compose + Material3 only — no XML layouts, no fragments. Resources hold strings, themes
+and the launcher icon, nothing else.
+
+### The one abstraction that exists on purpose
+
+`PlaybackEngine` has a single implementation today and that is fine — it is there so a
+libmpv engine can be added for the files Media3 refuses, without the UI changing. The engine
+supplies its own render view because the two backends attach to a surface differently. See
+README "The architecture decision that matters".
+
+## Versions
+
+Pinned in `gradle/libs.versions.toml`, matched to the toolchain already proven on this machine
+(see the sibling `snapgrab` project): AGP 9.2.1, Kotlin 2.2.21, Gradle 9.4.1,
+Compose BOM 2026.06.01, Media3 1.11.0, Room 2.8.4 via KSP. minSdk 24, target/compile 36.
+
+Room is a declared dependency but not yet used — it arrives with the Phase 1 library index.

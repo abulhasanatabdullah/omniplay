@@ -1,0 +1,494 @@
+package com.abdullah.omniplay.player
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abdullah.omniplay.ui.formatDuration
+import com.abdullah.omniplay.ui.formatOffset
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
+
+private const val DOUBLE_TAP_SEEK_MS = 10_000L
+private const val CONTROLS_TIMEOUT_MS = 3_500L
+private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+
+/** What the transient centre HUD is currently reporting. */
+private enum class Hud { NONE, SEEK, BRIGHTNESS, VOLUME, BOOST }
+
+@Composable
+fun PlayerScreen(
+    engine: PlaybackEngine,
+    inPip: Boolean,
+    onBack: () -> Unit,
+    onEnterPip: () -> Unit,
+) {
+    val context = LocalContext.current
+    val state by engine.state.collectAsStateWithLifecycle()
+
+    var controlsVisible by remember { mutableStateOf(true) }
+    var locked by remember { mutableStateOf(false) }
+    var resizeMode by remember { mutableStateOf(ResizeMode.FIT) }
+    var speedMenuOpen by remember { mutableStateOf(false) }
+
+    var scrubFraction by remember { mutableFloatStateOf(-1f) }
+    var hud by remember { mutableStateOf(Hud.NONE) }
+    var hudValue by remember { mutableFloatStateOf(0f) }
+    var seekPreviewMs by remember { mutableLongStateOf(0L) }
+    var dragSeekTarget by remember { mutableLongStateOf(-1L) }
+    var brightness by remember { mutableFloatStateOf(0.5f) }
+
+    // Auto-hide the chrome while something is actually playing.
+    LaunchedEffect(controlsVisible, state.playing, locked) {
+        if (controlsVisible && state.playing && !locked) {
+            delay(CONTROLS_TIMEOUT_MS)
+            controlsVisible = false
+        }
+    }
+
+    // The transient HUD fades on its own so no gesture has to remember to clear it.
+    LaunchedEffect(hud, hudValue, seekPreviewMs) {
+        if (hud != Hud.NONE && hud != Hud.BOOST) {
+            delay(700)
+            hud = Hud.NONE
+        }
+    }
+
+    // Auto-advance is the player's own queue behaviour now, not something the UI drives.
+
+    // System Back must do exactly what the on-screen back arrow does, or playback survives an
+    // exit the user believes closed it. While locked, Back only unlocks.
+    BackHandler {
+        if (locked) locked = false else onBack()
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        AndroidView(
+            factory = { ctx -> engine.createView(ctx) },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        if (!inPip) {
+            GestureLayer(
+                locked = locked,
+                onToggleControls = { controlsVisible = !controlsVisible },
+                onDoubleTapSeek = { forward ->
+                    engine.seekBy(if (forward) DOUBLE_TAP_SEEK_MS else -DOUBLE_TAP_SEEK_MS)
+                    seekPreviewMs = if (forward) DOUBLE_TAP_SEEK_MS else -DOUBLE_TAP_SEEK_MS
+                    hud = Hud.SEEK
+                },
+                onBrightness = { delta ->
+                    brightness = (brightness + delta).coerceIn(0.01f, 1f)
+                    setWindowBrightness(context, brightness)
+                    hudValue = brightness
+                    hud = Hud.BRIGHTNESS
+                },
+                onVolume = { delta ->
+                    val next = (context.volumeFraction() + delta).coerceIn(0f, 1f)
+                    context.setVolumeFraction(next)
+                    hudValue = next
+                    hud = Hud.VOLUME
+                },
+                onSeekDrag = { fractionDelta ->
+                    val duration = state.durationMs
+                    if (duration > 0) {
+                        val base = if (dragSeekTarget >= 0) dragSeekTarget else state.positionMs
+                        val target = (base + (fractionDelta * duration)).toLong().coerceIn(0L, duration)
+                        dragSeekTarget = target
+                        seekPreviewMs = target - state.positionMs
+                        hud = Hud.SEEK
+                    }
+                },
+                onSeekDragEnd = {
+                    if (dragSeekTarget >= 0) engine.seekTo(dragSeekTarget)
+                    dragSeekTarget = -1L
+                },
+                onBoostStart = {
+                    engine.setSpeed(2f)
+                    hud = Hud.BOOST
+                },
+                onBoostEnd = {
+                    engine.setSpeed(1f)
+                    hud = Hud.NONE
+                },
+            )
+
+            Hud(hud = hud, value = hudValue, seekMs = seekPreviewMs, absoluteMs = dragSeekTarget)
+
+            if (locked) {
+                IconButton(
+                    onClick = { locked = false },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .safeDrawingPadding()
+                        .padding(16.dp),
+                ) {
+                    Icon(Icons.Rounded.Lock, contentDescription = "Unlock", tint = Color.White)
+                }
+            }
+
+            AnimatedVisibility(
+                visible = controlsVisible && !locked,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                Controls(
+                    title = state.currentTitle,
+                    state = state,
+                    scrubFraction = scrubFraction,
+                    speedMenuOpen = speedMenuOpen,
+                    onSpeedMenu = { speedMenuOpen = it },
+                    onSpeed = { engine.setSpeed(it); speedMenuOpen = false },
+                    onTogglePlay = { engine.togglePlay() },
+                    onScrub = { scrubFraction = it },
+                    onScrubEnd = {
+                        if (scrubFraction >= 0f && state.durationMs > 0) {
+                            engine.seekTo((scrubFraction * state.durationMs).toLong())
+                        }
+                        scrubFraction = -1f
+                    },
+                    onBack = onBack,
+                    onLock = { locked = true; controlsVisible = false },
+                    onPip = onEnterPip,
+                    onResize = {
+                        resizeMode = ResizeMode.entries[(resizeMode.ordinal + 1) % ResizeMode.entries.size]
+                        engine.setResizeMode(resizeMode)
+                    },
+                    onPrevious = { engine.previous() },
+                    onNext = { engine.next() },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * All touch handling for the video surface.
+ *
+ * Tap, drag and long-press live in three separate pointer handlers rather than one hand-rolled
+ * gesture loop: each detector already implements its own slop and timeout correctly, and the
+ * long-press observer deliberately does not consume events so it can coexist with the others.
+ */
+@Composable
+private fun GestureLayer(
+    locked: Boolean,
+    onToggleControls: () -> Unit,
+    onDoubleTapSeek: (forward: Boolean) -> Unit,
+    onBrightness: (delta: Float) -> Unit,
+    onVolume: (delta: Float) -> Unit,
+    onSeekDrag: (fractionDelta: Float) -> Unit,
+    onSeekDragEnd: () -> Unit,
+    onBoostStart: () -> Unit,
+    onBoostEnd: () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(locked) {
+                if (locked) return@pointerInput
+                detectTapGestures(
+                    onTap = { onToggleControls() },
+                    onDoubleTap = { offset -> onDoubleTapSeek(offset.x > size.width / 2f) },
+                )
+            }
+            .pointerInput(locked) {
+                if (locked) return@pointerInput
+                var axis = 0 // 0 undecided, 1 horizontal seek, 2 vertical
+                var startX = 0f
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        axis = 0
+                        startX = offset.x
+                    },
+                    onDragEnd = {
+                        if (axis == 1) onSeekDragEnd()
+                        axis = 0
+                    },
+                    onDragCancel = {
+                        if (axis == 1) onSeekDragEnd()
+                        axis = 0
+                    },
+                ) { change, drag ->
+                    if (axis == 0) {
+                        axis = if (abs(drag.x) > abs(drag.y)) 1 else 2
+                    }
+                    when (axis) {
+                        1 -> onSeekDrag(drag.x / size.width)
+                        2 -> {
+                            // A full screen height is one whole unit of brightness or volume.
+                            val delta = -drag.y / size.height
+                            if (startX < size.width / 2f) onBrightness(delta) else onVolume(delta)
+                        }
+                    }
+                    change.consume()
+                }
+            }
+            .pointerInput(locked) {
+                if (locked) return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        waitForUpOrCancellation()
+                    }
+                    if (released == null) {
+                        onBoostStart()
+                        waitForUpOrCancellation()
+                        onBoostEnd()
+                    }
+                }
+            }
+    )
+}
+
+@Composable
+private fun Hud(hud: Hud, value: Float, seekMs: Long, absoluteMs: Long) {
+    if (hud == Hud.NONE) return
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+        ) {
+            when (hud) {
+                Hud.SEEK -> {
+                    Text(formatOffset(seekMs), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    if (absoluteMs >= 0) {
+                        Text(
+                            formatDuration(absoluteMs),
+                            color = Color.White.copy(alpha = 0.7f),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+                Hud.BRIGHTNESS, Hud.VOLUME -> {
+                    Icon(
+                        if (hud == Hud.BRIGHTNESS) Icons.Rounded.Brightness6 else Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
+                        tint = Color.White,
+                    )
+                    LinearProgressIndicator(
+                        progress = { value },
+                        color = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.3f),
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .size(width = 120.dp, height = 4.dp),
+                    )
+                }
+                Hud.BOOST -> Text("2x", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Hud.NONE -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(
+    title: String,
+    state: PlaybackState,
+    scrubFraction: Float,
+    speedMenuOpen: Boolean,
+    onSpeedMenu: (Boolean) -> Unit,
+    onSpeed: (Float) -> Unit,
+    onTogglePlay: () -> Unit,
+    onScrub: (Float) -> Unit,
+    onScrubEnd: () -> Unit,
+    onBack: () -> Unit,
+    onLock: () -> Unit,
+    onPip: () -> Unit,
+    onResize: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val duration = state.durationMs.coerceAtLeast(1L)
+    val fraction = if (scrubFraction >= 0f) scrubFraction else state.positionMs.toFloat() / duration
+    val shownPosition = if (scrubFraction >= 0f) (scrubFraction * duration).toLong() else state.positionMs
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            // Scrim only where the chrome sits, so the middle of the frame stays untinted.
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.70f),
+                    0.22f to Color.Transparent,
+                    0.72f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.80f),
+                )
+            )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .safeDrawingPadding()
+                .padding(horizontal = 6.dp),
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+            }
+            Text(
+                text = title,
+                color = Color.White,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+            )
+            IconButton(onClick = onLock) {
+                Icon(Icons.Rounded.LockOpen, contentDescription = "Lock", tint = Color.White)
+            }
+            IconButton(onClick = onPip) {
+                Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = "Picture in picture", tint = Color.White)
+            }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            IconButton(onClick = onPrevious) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    contentDescription = "Previous",
+                    tint = Color.White,
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+            IconButton(onClick = onTogglePlay) {
+                Icon(
+                    if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = "Play or pause",
+                    tint = Color.White,
+                    modifier = Modifier.size(58.dp),
+                )
+            }
+            IconButton(onClick = onNext, enabled = state.hasNext) {
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    contentDescription = "Next",
+                    tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.35f),
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .safeDrawingPadding()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        ) {
+            Slider(
+                value = fraction.coerceIn(0f, 1f),
+                onValueChange = onScrub,
+                onValueChangeFinished = onScrubEnd,
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Color.White,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+                ),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${formatDuration(shownPosition)} / ${formatDuration(state.durationMs)}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Box(Modifier.weight(1f))
+                Box {
+                    IconButton(onClick = { onSpeedMenu(true) }) {
+                        Icon(Icons.Rounded.Speed, contentDescription = "Playback speed", tint = Color.White)
+                    }
+                    DropdownMenu(expanded = speedMenuOpen, onDismissRequest = { onSpeedMenu(false) }) {
+                        SPEEDS.forEach { speed ->
+                            DropdownMenuItem(
+                                text = { Text(if (speed == 1f) "Normal" else "${speed}x") },
+                                onClick = { onSpeed(speed) },
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = onResize) {
+                    Icon(Icons.Rounded.AspectRatio, contentDescription = "Resize", tint = Color.White)
+                }
+            }
+        }
+    }
+}
+
+private fun setWindowBrightness(context: android.content.Context, value: Float) {
+    val activity = context as? android.app.Activity ?: return
+    val params = activity.window.attributes
+    params.screenBrightness = value
+    activity.window.attributes = params
+}

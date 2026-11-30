@@ -1,0 +1,164 @@
+# OmniPlay
+
+A native Android media player. The goal is a player that matches PLAYit feature-for-feature
+minus the downloader, and beats it on the two things that actually decide whether people keep a
+player installed: **it plays the file**, and **it does not feel heavy on a cheap phone**.
+
+Everything below records *why* a decision was made. Read the relevant section before changing
+behaviour in that area.
+
+---
+
+## Status
+
+Phases 0 and 2 are done and verified on hardware (Realme RMX3395, Android 14, arm64-v8a,
+density 480).
+
+Working today:
+
+- MediaStore video scan — 750 files indexed on the test device, folders grouped, thumbnails,
+  durations, sizes, non-Latin filenames.
+- Two-tab library (Videos / Folders) with folder drill-down.
+- Fullscreen player: play/pause, seek bar, prev/next, playback speed, resize cycle, lock,
+  picture-in-picture, immersive system bars, keep-screen-on.
+- Gestures: tap to toggle chrome, double-tap left/right to seek ±10 s, vertical drag for
+  brightness (left half) and volume (right half), horizontal drag to scrub, long-press for 2×.
+- Resume: reopening a file returns to where it was left, including across queue transitions.
+- A real playback queue in the player, so next/previous and auto-advance are ExoPlayer's job.
+- Background playback: audio continues with the screen off, under a media notification with
+  working previous / pause / next, and the same controls on the lock screen and in the
+  quick-settings media panel.
+
+Verified by hand on the device: notification transport buttons drive playback
+(PLAYING → PAUSED → PLAYING), Next advances the queue natively (`active item id` 0 → 1),
+playback survives screen-off (36 s → 42 s → 45 s), and Back tears everything down — 0 active
+notification records, 0 media sessions, service stopped.
+
+---
+
+## The architecture decision that matters: two engines
+
+Media3/ExoPlayer is the best hardware path on Android and integrates cleanly with PiP, audio
+focus and MediaSession — but it refuses some containers and codecs outright, and "this file
+won't play" is the single most common one-star review a player gets.
+
+So playback sits behind `PlaybackEngine`. Media3 implements it now; a libmpv-backed engine will
+implement the same interface and take over for the files Media3 rejects. The UI never learns
+which engine is running.
+
+The consequence to respect: **the engine owns its render view** (`PlaybackEngine.createView`).
+libmpv and ExoPlayer attach to a surface in incompatible ways, so the UI positions a view it
+does not construct. Do not "simplify" this by hoisting a `SurfaceView` into `PlayerScreen`.
+
+Decoder fallback is on in `Media3Engine`. When a hardware decoder fails mid-initialisation
+ExoPlayer retries in software instead of erroring — that alone recovers a large share of
+failures on low-end SoCs, before libmpv is even in the picture.
+
+Audio focus and becoming-noisy are delegated to ExoPlayer (`setAudioAttributes(..., true)` and
+`setHandleAudioBecomingNoisy(true)`), which is why unplugging headphones pauses correctly with
+no `BroadcastReceiver` of our own.
+
+---
+
+## Why there is no MediaController
+
+The textbook Media3 background-playback shape is: the service owns the `ExoPlayer`, and the UI
+talks to it through a `MediaController`. **That shape cannot render video** — `MediaController`
+deliberately does not support video surfaces, because the session API has no way to marshal one
+across a process boundary.
+
+So OmniPlay shares the player instance in-process instead. `PlayerHolder` holds the single
+`ExoPlayer`; `PlaybackService` builds a `MediaSession` around that same instance and owns its
+lifetime; `PlayerActivity` wraps it in a `Media3Engine` and attaches a `PlayerView` directly.
+One player, two consumers.
+
+Two consequences that are easy to get wrong:
+
+- **The service must call `addSession()` explicitly.** Media3 only adopts the session returned
+  from `onGetSession` when a `MediaController` connects — and nothing ever connects here. Without
+  the explicit call the service never enters the foreground and no notification is ever posted,
+  while playback otherwise looks completely fine. That failure mode is invisible except in
+  `dumpsys activity services` (`startForegroundCount=0`).
+- **Only `PlaybackService` may release the player.** `Media3Engine.dispose()` detaches the view
+  and the listener but never touches the player, because closing the player screen while audio
+  keeps running is a supported state, not a leak.
+
+## Invariants that will bite you
+
+- **Position is polled, not pushed.** `Player` has no continuous progress callback, so
+  `Media3Engine` ticks every 200 ms while playing. Removing the ticker silently freezes the seek
+  bar without breaking playback, so it looks like a UI bug.
+- **Folder grouping has two code paths.** API 29+ uses `BUCKET_ID`/`BUCKET_DISPLAY_NAME`;
+  24–28 parses the parent directory out of the deprecated `DATA` column, because the bucket
+  columns are not public API there. Both paths must stay.
+- **Resume treats "near the end" as finished.** A position in the last 15 s (or first 5 s) is
+  discarded rather than saved, otherwise every completed video resumes one frame before its end
+  and looks broken.
+- **The three pointer handlers in `GestureLayer` are deliberately separate.** Tap, drag and
+  long-press each use the detector that already implements the right slop and timeout. The
+  long-press observer uses `requireUnconsumed = false` and consumes nothing, so it can coexist
+  with the other two. Merging them into one hand-rolled `awaitEachGesture` loop is how gesture
+  conflicts get introduced.
+- **`MANAGE_EXTERNAL_STORAGE` is not an option.** Play will not approve it for a media player.
+  Everything reads through MediaStore, and SD-card writes will go through SAF when they arrive.
+- **Back means stop; Home means keep playing.** Both the on-screen arrow and the system Back key
+  route through the same `onBack`, which stops the player and the service. Leaving via Home or
+  recents keeps playback alive. A `BackHandler` that only handles the locked case lets the system
+  default finish the activity while audio keeps running under a notification the user thinks they
+  dismissed — that bug was in the first cut of this screen.
+- **Resume is written for the file being *left*.** By the time a queue transition is reported the
+  outgoing item is already gone from the player, so `PlayerActivity` keeps a running copy of the
+  last position and banks it when `currentId` changes.
+- **`POST_NOTIFICATIONS` is requested after media access, not with it.** Without it the playback
+  notification is silently suppressed on Android 13+, which reads as background playback being
+  broken rather than as a permission problem.
+
+---
+
+## Commands
+
+```bash
+./gradlew :app:assembleDebug          # PowerShell: .\gradlew.bat :app:assembleDebug
+./gradlew :app:lint
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+No ABI splits yet — there are no native libraries in the APK. That changes the moment libmpv
+lands, at which point splits become mandatory (each ABI carries its own libmpv).
+
+There is no test source set. Every feature above was verified by hand on a physical device.
+
+---
+
+## Roadmap
+
+**Phase 1 — library depth**
+Room index so a 750-file scan is instant on cold start, search, sort orders, recently-played,
+grid/list toggle, per-file info sheet.
+
+**Phase 2 — the native service layer** ✅ *done*
+`MediaSessionService` + foreground service, media notification, lock-screen controls, background
+audio, and the playback queue moved into the player.
+
+**Phase 3 — subtitles and audio**
+External SRT/ASS loading, track selection, sync offset, styling; OpenSubtitles auto-download.
+Music mode: library, lyrics (`.lrc` + embedded ID3), sleep timer.
+Equalizer via `ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL` — launch the *system* equalizer with
+our audio session id rather than building sliders. Days of work saved, and it respects whatever
+DSP the OEM ships.
+
+**Phase 4 — the second engine**
+libmpv behind `PlaybackEngine`, with automatic failover when Media3 reports an unsupported
+format. ABI splits become mandatory here.
+
+**Phase 5 — the rest**
+Private vault (app-private storage + `local_auth`), MP4→MP3 via an FFmpeg fork (LGPL build —
+the original FFmpegKit was retired in Jan 2025 and its binaries pulled in Apr 2025), themes,
+network streaming (SMB/FTP/WebDAV).
+
+**Deliberately deferred: the floating overlay window.** PiP covers the same need with a manifest
+flag and one API call. `SYSTEM_ALERT_WINDOW` means a permission dance plus OEM battery-killer
+whack-a-mole on exactly the Xiaomi/Oppo/Vivo devices this app targets — it is the feature most
+likely to generate bad reviews, so it waits until the core is solid.
+
+**Not building: the downloader.**
