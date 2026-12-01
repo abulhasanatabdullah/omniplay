@@ -141,6 +141,10 @@ Two consequences that are easy to get wrong:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+GitHub Actions builds the debug APK and runs lint on every pull request into `main`
+(`.github/workflows/android.yml`); merging requires it to pass. The APK is attached to the run
+for one day, for installing on a test phone before merging.
+
 The Gradle daemon runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`). If that JDK is not
 installed, Gradle downloads it on the first build.
 

@@ -42,6 +42,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Gradle configuration cache and parallel builds are on. `local.properties` is gitignored.
+
+**CI** (`.github/workflows/android.yml`, job "Build and lint") runs the same two Gradle tasks on
+every pull request into `main` and is a required check: a PR cannot merge until it passes. Each
+run attaches the debug APK as an artifact for installing on a phone (kept 1 day). The repository
+is private and on free Actions minutes, so keep CI lean: it does not run on push to `main`,
+superseded runs are cancelled, and docs-only PRs (`docs/**`, `*.md`) skip the build. Don't add
+jobs, matrix builds or extra triggers without the user's agreement.
 There is **no test source set** — no `androidTest`, no `test`, no test dependencies. Features are
 verified by hand on a device. Don't go looking for a test command; if you add tests you are
 creating the source set from scratch.
