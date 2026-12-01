@@ -37,6 +37,10 @@ object MediaStoreScanner {
         }
     }.toTypedArray()
 
+    /**
+     * Throws if MediaStore cannot be queried (including a null cursor), so callers can tell
+     * "the device has no videos" apart from "the scan failed".
+     */
     fun scanVideos(context: Context): List<VideoItem> {
         val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -94,7 +98,7 @@ object MediaStoreScanner {
                     path = path,
                 )
             }
-        }
+        } ?: throw IllegalStateException("MediaStore video query returned no cursor")
         return out
     }
 

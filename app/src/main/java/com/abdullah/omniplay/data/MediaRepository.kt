@@ -52,7 +52,12 @@ class MediaRepository private constructor(private val appContext: Context) {
                     _state.value = _state.value.copy(loading = true)
                 }
                 val scanned = runCatching { MediaStoreScanner.scanVideos(appContext) }
-                    .getOrElse { emptyList() }
+                    .getOrElse {
+                        // A failed scan is not "no videos": keep the cached library and leave
+                        // Room untouched, or one transient failure wipes the whole index.
+                        _state.value = _state.value.copy(loading = false)
+                        return@withLock
+                    }
                 val folders = MediaStoreScanner.foldersOf(scanned)
 
                 // Sync to Room in background
