@@ -9,7 +9,9 @@ No backend, no network calls, no downloader.
 
 `README.md` is the design document and records *why* the non-obvious decisions were made, plus
 what has been verified on a physical device. Read the relevant section before changing behaviour
-in that area. The "Invariants that will bite you" section is not optional reading.
+in that area. The "Invariants that will bite you" section is not optional reading. Its Status and
+Roadmap sections lag the code: part of Phase 1 (Room cache, search, sort, grid/list, info sheet)
+is already implemented, though not yet recorded there as device-verified.
 
 ## Commands
 
@@ -20,7 +22,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Gradle configuration cache and parallel builds are on. `local.properties` is gitignored.
-There is **no test source set** — no `androidT`, no `test`, no test dependencies. Features are
+There is **no test source set** — no `androidTest`, no `test`, no test dependencies. Features are
 verified by hand on a device. Don't go looking for a test command; if you add tests you are
 creating the source set from scratch.
 
@@ -28,7 +30,8 @@ creating the source set from scratch.
 
 ```
 MainActivity            permission gate + library host
-   └─ LibraryScreen     Videos / Folders tabs, folder drill-down
+   └─ LibraryScreen     Videos / Music (placeholder) / Folders tabs, folder drill-down,
+                        search + sort + grid/list + info sheet (in-memory, local UI state)
         └─ tap → PlayerActivity (uri + media id + queue ids)
                     └─ PlayerScreen   all player UI, gestures, controls
                          └─ PlaybackEngine  ← Media3Engine (libmpv engine later)
@@ -44,8 +47,26 @@ touching anything in `player/`:
 - **Explicit `addSession()`**: The service must explicitly call `addSession(session)` in `onCreate()`. Media3 only adopts the session on `MediaController` connect, which never happens here. Without this, foreground promotion and media notifications silently fail.
 - **Player release ownership**: Only `PlaybackService.onDestroy()` may call `PlayerHolder.release()`. `Media3Engine.dispose()` detaches the view and listener only; background audio after closing the player screen is expected behavior.
 
-`MediaStoreScanner` reads the device index; `MediaRepository.get(context)` caches it as a
-`StateFlow<LibraryState>` and is refreshed from `MainActivity.onResume`.
+### Library data flow
+
+`MediaStoreScanner` reads the device index (video only). `MediaRepository.get(context)` exposes
+it as a `StateFlow<LibraryState>`:
+1. On first `get()`, it seeds state from the Room cache (`OmniPlayDatabase`, `omniplay.db`) so
+   the library renders instantly on cold start.
+2. `refresh()` — called from `MainActivity.onResume` and after the permission grant — rescans
+   MediaStore under a mutex, writes the result to Room via `VideoDao.syncLibrary` (one
+   transaction: upsert, then delete rows no longer present), then publishes it.
+   A successful empty scan clears the cache. A failed scan (exception or null cursor —
+   `scanVideos` throws for both) leaves Room and the published state untouched; keep those two
+   cases distinct, or one transient failure wipes the library.
+
+Room holds only the library mirror. Resume positions are a separate store: `ResumeStore`,
+in SharedPreferences, keyed by MediaStore id.
+
+The database is `version = 1`, `exportSchema = false`, with no migrations and no destructive
+fallback. Any change to `VideoEntity`/`FolderEntity` needs a version bump plus a migration
+(or `fallbackToDestructiveMigration`, acceptable since it is only a cache), or installed
+builds will crash on upgrade.
 
 ## Critical Invariants
 
@@ -59,7 +80,8 @@ touching anything in `player/`:
 ### Wiring conventions
 
 No DI framework. Shared state is process-wide singletons reached through `get(context)` or an
-`object`: `MediaRepository.get()`, `ThumbnailCache`, `ResumeStore`, `MediaStoreScanner`.
+`object`: `MediaRepository.get()`, `OmniPlayDatabase.get()`, `PlayerHolder`, `ThumbnailCache`,
+`ResumeStore`, `MediaStoreScanner`.
 UI is Compose + Material3 only — no XML layouts, no fragments. Resources hold strings, themes
 and the launcher icon, nothing else.
 
@@ -74,6 +96,8 @@ README "The architecture decision that matters".
 
 Pinned in `gradle/libs.versions.toml`, matched to the toolchain already proven on this machine
 (see the sibling `snapgrab` project): AGP 9.2.1, Kotlin 2.2.21, Gradle 9.4.1,
-Compose BOM 2026.06.01, Media3 1.11.0, Room 2.8.4 via KSP. minSdk 24, target/compile 36.
+Compose BOM 2026.06.01, Media3 1.11.0, Room 2.8.4 via KSP 2.3.2. minSdk 24, target/compile 36,
+JVM 17.
 
-Room is a declared dependency but not yet used — it arrives with the Phase 1 library index.
+No native libraries and no ABI splits yet. Once libmpv lands (Phase 4), ABI splits become
+mandatory.
