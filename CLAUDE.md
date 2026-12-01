@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Language
+
+**Always reply to the user in Bangla (বাংলা)**, in every message, whatever language the user's
+own message or the surrounding context is in. This applies to every agent and session working in
+this project. Code, identifiers, file paths, commands and commit messages stay in English.
+
 ## What this is
 
 A single-module Android app (`:app`, package `com.abdullah.omniplay`) — a local media player.
