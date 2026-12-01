@@ -40,9 +40,13 @@ repeated.
 3. Before pushing a code change: `:app:assembleDebug` and `:app:lint` must pass.
 4. Push the branch with `-u` and open a PR to `main` with `gh pr create` (title and body in
    English, no AI attribution — see above).
-5. The user reviews and merges. Never merge a PR yourself, never enable auto-merge, never push
-   to `main`, never force-push `main`. Rewriting `main`'s history needs the user's explicit
-   request for that specific rewrite.
+5. Merging is the user's decision. Merge a PR only when the user explicitly tells you to merge
+   it, and only once its "Build and lint" check has passed on the PR's current head — when they
+   do ask, don't refuse on the grounds of this rule. Opening a PR or finishing a task is not a
+   request to merge; ask instead. Merge with `gh pr merge --merge --delete-branch
+   --match-head-commit <full head SHA>`, so nothing pushed after the check gets merged unseen.
+   Never enable auto-merge, never push to `main`, never force-push `main`. Rewriting `main`'s
+   history needs the user's explicit request for that specific rewrite.
 6. Start the next task from a fresh branch off the updated `main`, not from the previous task's
    branch, unless the task depends on unmerged work — then say so in the PR.
 
