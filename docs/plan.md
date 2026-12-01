@@ -33,6 +33,7 @@
 | ধাপ | বিষয় | কাজ |
 |---|---|---|
 | M1 | বাগ ফিক্স আর Phase 1 যাচাই | B1–B6, V1 |
+| U | টুলচেইন আর লাইব্রেরি আপডেট | U1–U3 |
 | M2 | ফাইল চালাতে পারা | P1–P3 |
 | M3 | অডিও ট্র্যাক আর সাবটাইটেল | T1–T6 |
 | M4 | প্লেয়ারের নিয়ন্ত্রণ | C1–C5 |
@@ -104,6 +105,65 @@
   - search, চার রকম sort, grid/list, info sheet ঠিকমতো কাজ করে।
   - airplane mode বা SD কার্ড খুলে রাখলে লাইব্রেরি মুছে যায় না।
 - **শেষে:** README-র Status অংশে Phase 1-কে "verified" তালিকায় সরানো।
+
+---
+
+## U — টুলচেইন আর লাইব্রেরি আপডেট
+
+**কেন এখানে, M1-এর পরে আর M2-এর আগে:** এটা জরুরি নয়, কারণ এখনকার সংস্করণে build আর CI ঠিকমতো চলছে।
+কিন্তু P3-এ FFmpeg decoder যোগ হলে Media3-এর সংস্করণ ওই decoder-এর সাথে বাঁধা পড়বে, আর native কোডও ঢুকবে।
+তাই আপডেট তার আগে করা সহজ।
+
+**সাধারণ নিয়ম:**
+- নিচের সংস্করণগুলো ২০২৬-১২-০১-এর lint রিপোর্ট থেকে নেওয়া। কাজ শুরুর সময় `:app:lint` চালিয়ে সর্বশেষ সংস্করণ আবার দেখে নিন।
+- Android Studio-র "AGP Upgrade Assistant" ব্যবহার করা যায়, তবে **শুধু এই কাজের ব্রাঞ্চে**। এটা যে ব্রাঞ্চে আছেন সেখানেই ফাইল বদলায়, তাই `main`-এ থাকা অবস্থায় চালাবেন না।
+- প্রতিটা কাজ আলাদা ব্রাঞ্চ আর PR। একসাথে সব বদলালে কোনটা ভাঙল, বোঝা যায় না।
+- শেষে CLAUDE.md-র "Versions" অংশ আর README হালনাগাদ করতে হবে।
+
+### U1 — টুলচেইন: AGP, Gradle, Kotlin, KSP
+- [ ] অবস্থা
+- **বদলাবে:**
+  - AGP `9.2.1 → 9.5.3`
+  - Kotlin (`kotlin-android` + `kotlin-compose` plugin) `2.2.21 → 2.4.21`
+  - KSP `2.3.2 → 2.3.6`। KSP-র সংস্করণ Kotlin-এর সাথে মিলতে হবে।
+  - Gradle `9.4.1` থেকে AGP 9.5-এর ন্যূনতম চাহিদা পর্যন্ত, `gradle-wrapper.properties` আর wrapper jar দুটোই।
+- **ঝুঁকি:**
+  - `gradle.properties`-এ অনেক `android.*` সেটিং আছে (`android.builtInKotlin=false`, `android.newDsl=false` ইত্যাদি)। নতুন AGP-তে এর কিছু বাতিল বা অর্থ বদলাতে পারে।
+  - AGP-র release notes দেখে প্রতিটা সেটিং যাচাই করতে হবে।
+  - Room-এর KSP processor নতুন Kotlin-এ চলে কি না, দেখতে হবে।
+- **ফাইল:** `gradle/libs.versions.toml`, `gradle/wrapper/*`, `gradle.properties`, `build.gradle.kts`, `app/build.gradle.kts`
+- **যাচাই:**
+  - CI সবুজ।
+  - lint-এ নতুন কোনো error নেই।
+  - ফোনে সংক্ষিপ্ত পরীক্ষা: লাইব্রেরি খোলে, ভিডিও চলে, notification থেকে নিয়ন্ত্রণ করা যায়, Back চাপলে সব বন্ধ হয়।
+
+### U2 — লাইব্রেরি আপডেট
+- [ ] অবস্থা
+- **ছোট আপডেট (patch) — কম ঝুঁকি:**
+  - Media3 `1.11.0 → 1.11.1`
+  - Room `2.8.4 → 2.8.5`
+- **মাঝারি আপডেট (minor) — release notes দেখে:**
+  - Compose BOM `2026.06.01 → 2026.11.01`
+  - core-ktx `1.13.1 → 1.19.1`
+  - lifecycle `2.8.7 → 2.11.1`
+  - activity-compose `1.9.3 → 1.13.0`
+  - coroutines `1.9.0 → 1.11.0`
+  - palette `1.0.0 → 1.1.0`
+  - documentfile `1.0.1 → 1.1.0`
+- **সতর্কতা:**
+  - Media3-এর আচরণ বদলালে `player/`-এর invariant-গুলো আবার যাচাই করতে হবে: explicit `addSession()`, player release-এর মালিকানা, 200 ms polling।
+  - Room আপডেটে database version বা migration-এ কোনো প্রভাব নেই, schema একই থাকে।
+- **নির্ভরতা:** U1, কারণ নতুন লাইব্রেরি নতুন AGP বা Kotlin চাইতে পারে।
+- **যাচাই:** CI সবুজ। ফোনে M1-এর পুরো যাচাই তালিকা আবার চালানো।
+
+### U3 — compileSdk / targetSdk 37
+- [ ] অবস্থা
+- **দুটো আলাদা জিনিস:**
+  - **compileSdk** বাড়ালে শুধু নতুন API ব্যবহার করা যায়, অ্যাপের আচরণ বদলায় না।
+  - **targetSdk** বাড়ালে Android নতুন নিয়ম চাপায়: foreground service, permission, edge-to-edge ইত্যাদিতে আচরণ বদলাতে পারে।
+- **করতে হবে:** Android 17-এর "behavior changes for apps targeting 37" পড়ে প্রভাব তালিকা করা। তারপর আগে compileSdk, পরে আলাদা PR-এ targetSdk।
+- **সিদ্ধান্ত বাকি:** targetSdk কখন বাড়াবেন। Play Store-এর ন্যূনতম targetSdk-এর সময়সীমা দেখে ঠিক করতে হবে।
+- **নির্ভরতা:** U1
 
 ---
 
@@ -316,6 +376,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 
 | কাজ | প্রশ্ন |
 |---|---|
+| U3 | targetSdk 37 কখন? (Play Store-এর সময়সীমা দেখে) |
 | P3 | FFmpeg decoder নিজে build করা, নাকি prebuilt? কোন decoder চালু থাকবে (লাইসেন্স)? |
 | L2 | দেখার ইতিহাস Room-এ (migration লাগবে), নাকি `ResumeStore`-এ? |
 | L4 | API 24–28-এ মোছার জন্য `WRITE_EXTERNAL_STORAGE` নেওয়া হবে কি? |
