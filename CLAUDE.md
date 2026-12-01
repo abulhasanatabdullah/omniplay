@@ -15,9 +15,9 @@ No backend, no network calls, no downloader.
 
 `README.md` is the design document and records *why* the non-obvious decisions were made, plus
 what has been verified on a physical device. Read the relevant section before changing behaviour
-in that area. The "Invariants that will bite you" section is not optional reading. Its Status and
-Roadmap sections lag the code: part of Phase 1 (Room cache, search, sort, grid/list, info sheet)
-is already implemented, though not yet recorded there as device-verified.
+in that area. The "Invariants that will bite you" section is not optional reading. Its Status section
+separates what has been verified on a device from what is only implemented; keep that
+distinction when you add features — never list something as verified that was not run on hardware.
 
 ## Commands
 

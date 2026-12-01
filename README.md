@@ -12,13 +12,13 @@ behaviour in that area.
 ## Status
 
 Phases 0 and 2 are done and verified on hardware (Realme RMX3395, Android 14, arm64-v8a,
-density 480).
+density 480). Phase 1 is mostly implemented but not yet verified on a device — see below.
 
 Working today:
 
 - MediaStore video scan — 750 files indexed on the test device, folders grouped, thumbnails,
   durations, sizes, non-Latin filenames.
-- Two-tab library (Videos / Folders) with folder drill-down.
+- Library with folder drill-down (Videos / Folders tabs).
 - Fullscreen player: play/pause, seek bar, prev/next, playback speed, resize cycle, lock,
   picture-in-picture, immersive system bars, keep-screen-on.
 - Gestures: tap to toggle chrome, double-tap left/right to seek ±10 s, vertical drag for
@@ -33,6 +33,16 @@ Verified by hand on the device: notification transport buttons drive playback
 (PLAYING → PAUSED → PLAYING), Next advances the queue natively (`active item id` 0 → 1),
 playback survives screen-off (36 s → 42 s → 45 s), and Back tears everything down — 0 active
 notification records, 0 media sessions, service stopped.
+
+Implemented, builds, **not yet verified on a device** (Phase 1):
+
+- Room library cache (`omniplay.db`): the library is shown from the cache on cold start, then
+  replaced by a fresh MediaStore scan.
+- A failed scan keeps the cached library instead of wiping it.
+- Search by title, and sort by date added / size / name / duration.
+- Grid / list toggle.
+- Per-file info sheet: title, path, resolution, codec, duration, size, date.
+- A Music tab, which is a placeholder until Phase 3.
 
 ---
 
@@ -112,6 +122,14 @@ Two consequences that are easy to get wrong:
 - **`POST_NOTIFICATIONS` is requested after media access, not with it.** Without it the playback
   notification is silently suppressed on Android 13+, which reads as background playback being
   broken rather than as a permission problem.
+- **A failed scan is not an empty library.** `MediaStoreScanner.scanVideos` throws when MediaStore
+  cannot be queried (including a null cursor), and `MediaRepository.refresh()` then leaves Room
+  and the published state alone. Only a scan that *succeeds* with zero videos clears the cache.
+  Folding the two together means one transient failure wipes the whole index.
+- **The Room schema has no migrations.** `OmniPlayDatabase` is `version = 1` with no migration and
+  no destructive fallback. Changing `VideoEntity` or `FolderEntity` without bumping the version
+  and adding a migration (or `fallbackToDestructiveMigration` — it is only a cache) crashes
+  installed builds on upgrade.
 
 ---
 
@@ -123,6 +141,9 @@ Two consequences that are easy to get wrong:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+The Gradle daemon runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`). If that JDK is not
+installed, Gradle downloads it on the first build.
+
 No ABI splits yet — there are no native libraries in the APK. That changes the moment libmpv
 lands, at which point splits become mandatory (each ABI carries its own libmpv).
 
@@ -132,9 +153,9 @@ There is no test source set. Every feature above was verified by hand on a physi
 
 ## Roadmap
 
-**Phase 1 — library depth**
-Room index so a 750-file scan is instant on cold start, search, sort orders, recently-played,
-grid/list toggle, per-file info sheet.
+**Phase 1 — library depth** — *implemented, awaiting device verification*
+Room index so a 750-file scan is instant on cold start, search, sort orders, grid/list toggle,
+per-file info sheet. Still to do: recently-played.
 
 **Phase 2 — the native service layer** ✅ *done*
 `MediaSessionService` + foreground service, media notification, lock-screen controls, background
