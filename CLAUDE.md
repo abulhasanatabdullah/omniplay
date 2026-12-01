@@ -26,6 +26,13 @@ in that area. The "Invariants that will bite you" section is not optional readin
 separates what has been verified on a device from what is only implemented; keep that
 distinction when you add features — never list something as verified that was not run on hardware.
 
+## Work plan
+
+`docs/plan.md` is the working task list (in Bangla), ordered by priority; `docs/analysis.md`
+explains why. Work happens one task at a time, in that order. Follow the workflow rules at the
+top of `docs/plan.md`, and update each task's status there (`[~]` built, `[x]` device-verified)
+as part of the same change.
+
 ## Commands
 
 ```bash

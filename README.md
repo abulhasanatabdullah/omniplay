@@ -153,6 +153,10 @@ There is no test source set. Every feature above was verified by hand on a physi
 
 ## Roadmap
 
+The phases below are the long-range shape. The near-term order of work — bug fixes, error
+reporting, FFmpeg audio, track and subtitle selection, ahead of new features — is the task list
+in [docs/plan.md](docs/plan.md), with the reasoning in [docs/analysis.md](docs/analysis.md).
+
 **Phase 1 — library depth** — *implemented, awaiting device verification*
 Room index so a 750-file scan is instant on cold start, search, sort orders, grid/list toggle,
 per-file info sheet. Still to do: recently-played.
