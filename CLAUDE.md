@@ -26,6 +26,26 @@ in that area. The "Invariants that will bite you" section is not optional readin
 separates what has been verified on a device from what is only implemented; keep that
 distinction when you add features — never list something as verified that was not run on hardware.
 
+## Git workflow — never commit to `main`
+
+This is a hard rule. Every change — code, docs, config, even a one-line fix — goes through a
+branch and a pull request. Direct commits and pushes to `main` happened once and are not to be
+repeated.
+
+1. Before the first edit, check the branch. If on `main`, create a new branch from an up-to-date
+   `origin/main` (`git fetch` first). If changes were already made on `main`, move them to a new
+   branch before committing.
+2. Branch names: `fix/<task-id>-<slug>`, `feat/<task-id>-<slug>`, `docs/<slug>`, `chore/<slug>`
+   (e.g. `fix/b1-share-intent`). One `docs/plan.md` task per branch.
+3. Before pushing a code change: `:app:assembleDebug` and `:app:lint` must pass.
+4. Push the branch with `-u` and open a PR to `main` with `gh pr create` (title and body in
+   English, no AI attribution — see above).
+5. The user reviews and merges. Never merge a PR yourself, never enable auto-merge, never push
+   to `main`, never force-push `main`. Rewriting `main`'s history needs the user's explicit
+   request for that specific rewrite.
+6. Start the next task from a fresh branch off the updated `main`, not from the previous task's
+   branch, unless the task depends on unmerged work — then say so in the PR.
+
 ## Work plan
 
 `docs/plan.md` is the working task list (in Bangla), ordered by priority; `docs/analysis.md`
