@@ -1,0 +1,86 @@
+name: Android CI
+
+# Runs on pull requests into main only — not on push to main as well, which would build every
+# merged commit a second time. Kept lean to stay well inside the free Actions minutes of a private
+# repository: one Linux job, Gradle caching, superseded runs cancelled, and docs-only changes
+# skipped. The job always reports a result, so it can be a required status check.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  build:
+    name: Build and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check whether anything buildable changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$PR" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only)
+          echo "$files"
+          if echo "$files" | grep -qvE '^docs/|\.md$'; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "Only documentation changed; skipping the build." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.changes.outputs.build == 'true'
+
+      # The Gradle daemon is pinned to JDK 25 (gradle/gradle-daemon-jvm.properties); installing it
+      # here avoids a toolchain download on every run.
+      - uses: actions/setup-java@v6
+        if: steps.changes.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.changes.outputs.build == 'true'
+        with:
+          # Nothing runs on main, so PR runs must be allowed to save the cache themselves; later
+          # pushes to the same PR then start warm. The Actions cache is not billed as storage.
+          cache-read-only: false
+
+      - name: Build debug APK and run lint
+        if: steps.changes.outputs.build == 'true'
+        run: ./gradlew :app:assembleDebug :app:lint --console=plain
+
+      - name: Upload debug APK
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: omniplay-debug-pr${{ github.event.pull_request.number || 'manual' }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload lint report
+        if: failure() && steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          retention-days: 1
+          if-no-files-found: ignore
