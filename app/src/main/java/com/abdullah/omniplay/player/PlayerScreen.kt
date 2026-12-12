@@ -95,6 +95,7 @@ fun PlayerScreen(
     var seekPreviewMs by remember { mutableLongStateOf(0L) }
     var dragSeekTarget by remember { mutableLongStateOf(-1L) }
     var brightness by remember { mutableFloatStateOf(currentBrightness(context)) }
+    var speedBeforeBoost by remember { mutableFloatStateOf(1f) }
     var volume by remember { mutableFloatStateOf(-1f) }
     var volumeWritten by remember { mutableFloatStateOf(-1f) }
 
@@ -177,11 +178,13 @@ fun PlayerScreen(
                     dragSeekTarget = -1L
                 },
                 onBoostStart = {
+                    // Remember the speed to return to when the press is released.
+                    speedBeforeBoost = engine.state.value.speed
                     engine.setSpeed(2f)
                     hud = Hud.BOOST
                 },
                 onBoostEnd = {
-                    engine.setSpeed(1f)
+                    engine.setSpeed(speedBeforeBoost)
                     hud = Hud.NONE
                 },
             )
