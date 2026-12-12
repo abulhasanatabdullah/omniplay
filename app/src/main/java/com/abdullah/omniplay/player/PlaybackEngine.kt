@@ -29,6 +29,24 @@ enum class PlaybackError {
     Unknown,
 }
 
+/**
+ * One selectable audio or subtitle track of the current file, described without any engine types
+ * so the UI never touches Media3's `Tracks`. [id] is only meaningful to the engine that issued it
+ * and only for the file that is playing now.
+ */
+data class TrackInfo(
+    val id: String,
+    /** BCP-47 language code as the container reports it, or null. */
+    val language: String?,
+    /** The container's own name for the track, or null. */
+    val label: String?,
+    /** Short codec name such as "AC3" or "SRT", or null if unknown. */
+    val codec: String?,
+    /** Audio channel count, 0 for subtitles or when unknown. */
+    val channels: Int,
+    val selected: Boolean,
+)
+
 data class PlaybackState(
     val ready: Boolean = false,
     val playing: Boolean = false,
@@ -44,6 +62,8 @@ data class PlaybackState(
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
     val error: PlaybackError? = null,
+    val audioTracks: List<TrackInfo> = emptyList(),
+    val textTracks: List<TrackInfo> = emptyList(),
 )
 
 /**
@@ -81,6 +101,12 @@ interface PlaybackEngine {
     fun retry()
     fun previous()
     fun setSpeed(speed: Float)
+
+    /** Switches to the audio track with this [TrackInfo.id]; playback position is kept. */
+    fun selectAudioTrack(id: String)
+
+    /** Shows the subtitle track with this id, or turns subtitles off when [id] is null. */
+    fun selectTextTrack(id: String?)
     fun setResizeMode(mode: ResizeMode)
 
     /** Ends playback and empties the queue. */

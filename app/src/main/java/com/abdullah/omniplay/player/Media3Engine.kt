@@ -6,8 +6,12 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -51,6 +55,13 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // A new file starts clean; an error belongs to the file that raised it.
             _state.value = _state.value.copy(error = null)
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            _state.value = _state.value.copy(
+                audioTracks = tracks.toTrackInfos(C.TRACK_TYPE_AUDIO),
+                textTracks = tracks.toTrackInfos(C.TRACK_TYPE_TEXT),
+            )
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -159,6 +170,70 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     override fun setSpeed(speed: Float) {
         player.setPlaybackSpeed(speed)
         pushState()
+    }
+
+    override fun selectAudioTrack(id: String) {
+        val (group, index) = findTrack(C.TRACK_TYPE_AUDIO, id) ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+            .build()
+    }
+
+    override fun selectTextTrack(id: String?) {
+        val builder = player.trackSelectionParameters.buildUpon()
+        if (id == null) {
+            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        } else {
+            val (group, index) = findTrack(C.TRACK_TYPE_TEXT, id) ?: return
+            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+        }
+        player.trackSelectionParameters = builder.build()
+    }
+
+    /** Track ids are "groupIndex:trackIndex" within the player's current tracks. */
+    private fun findTrack(type: Int, id: String): Pair<Tracks.Group, Int>? {
+        val (g, t) = id.split(":").mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 } ?: return null
+        val group = player.currentTracks.groups.getOrNull(g)?.takeIf { it.type == type } ?: return null
+        return if (t in 0 until group.length) group to t else null
+    }
+
+    private fun Tracks.toTrackInfos(type: Int): List<TrackInfo> = buildList {
+        groups.forEachIndexed { g, group ->
+            if (group.type != type) return@forEachIndexed
+            for (t in 0 until group.length) {
+                if (!group.isTrackSupported(t)) continue
+                val format = group.getTrackFormat(t)
+                add(
+                    TrackInfo(
+                        id = "$g:$t",
+                        language = format.language?.takeIf { it != C.LANGUAGE_UNDETERMINED },
+                        label = format.label,
+                        codec = format.shortCodecName(),
+                        channels = if (type == C.TRACK_TYPE_AUDIO) format.channelCount.coerceAtLeast(0) else 0,
+                        selected = group.isTrackSelected(t),
+                    )
+                )
+            }
+        }
+    }
+
+    private fun Format.shortCodecName(): String? = when (sampleMimeType) {
+        MimeTypes.AUDIO_AAC -> "AAC"
+        MimeTypes.AUDIO_AC3 -> "AC3"
+        MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC -> "E-AC3"
+        MimeTypes.AUDIO_DTS, MimeTypes.AUDIO_DTS_HD, MimeTypes.AUDIO_DTS_EXPRESS -> "DTS"
+        MimeTypes.AUDIO_TRUEHD -> "TrueHD"
+        MimeTypes.AUDIO_OPUS -> "Opus"
+        MimeTypes.AUDIO_VORBIS -> "Vorbis"
+        MimeTypes.AUDIO_FLAC -> "FLAC"
+        MimeTypes.AUDIO_MPEG -> "MP3"
+        MimeTypes.APPLICATION_SUBRIP -> "SRT"
+        MimeTypes.TEXT_SSA -> "ASS"
+        MimeTypes.TEXT_VTT -> "VTT"
+        MimeTypes.APPLICATION_TX3G -> "Text"
+        // Text tracks the extractor already converted report the original format in `codecs`.
+        else -> codecs?.takeIf { it.isNotBlank() }?.uppercase()
     }
 
     override fun setResizeMode(mode: ResizeMode) {
