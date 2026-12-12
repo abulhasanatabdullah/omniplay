@@ -6,7 +6,7 @@ import android.view.View
 import kotlinx.coroutines.flow.StateFlow
 
 /** How the video is fitted into the surface. Cycled by the resize button. */
-enum class ResizeMode { FIT, ZOOM, FILL, STRETCH }
+enum class ResizeMode { FIT, CROP, STRETCH }
 
 /** One entry in the playback queue. [id] is the MediaStore row id, or -1 for external files. */
 data class MediaEntry(val id: Long, val uri: Uri, val title: String)

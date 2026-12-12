@@ -30,4 +30,7 @@
     <string name="music_title">Music</string>
     <string name="music_coming_soon">Music library coming soon</string>
     <string name="music_coming_soon_desc">Audio playback and music library features will be available in the next phase.</string>
+    <string name="resize_fit">Fit</string>
+    <string name="resize_crop">Crop</string>
+    <string name="resize_stretch">Stretch</string>
 </resources>

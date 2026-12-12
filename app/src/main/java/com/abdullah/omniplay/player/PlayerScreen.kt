@@ -57,10 +57,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abdullah.omniplay.R
 import com.abdullah.omniplay.ui.formatDuration
 import com.abdullah.omniplay.ui.formatOffset
 import kotlinx.coroutines.delay
@@ -72,7 +74,7 @@ private const val CONTROLS_TIMEOUT_MS = 3_500L
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
 /** What the transient centre HUD is currently reporting. */
-private enum class Hud { NONE, SEEK, BRIGHTNESS, VOLUME, BOOST }
+private enum class Hud { NONE, SEEK, BRIGHTNESS, VOLUME, BOOST, RESIZE }
 
 @Composable
 fun PlayerScreen(
@@ -87,6 +89,13 @@ fun PlayerScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     var resizeMode by remember { mutableStateOf(ResizeMode.FIT) }
+    val resizeLabel = stringResource(
+        when (resizeMode) {
+            ResizeMode.FIT -> R.string.resize_fit
+            ResizeMode.CROP -> R.string.resize_crop
+            ResizeMode.STRETCH -> R.string.resize_stretch
+        }
+    )
     var speedMenuOpen by remember { mutableStateOf(false) }
 
     var scrubFraction by remember { mutableFloatStateOf(-1f) }
@@ -108,7 +117,7 @@ fun PlayerScreen(
     }
 
     // The transient HUD fades on its own so no gesture has to remember to clear it.
-    LaunchedEffect(hud, hudValue, seekPreviewMs) {
+    LaunchedEffect(hud, hudValue, seekPreviewMs, resizeMode) {
         if (hud != Hud.NONE && hud != Hud.BOOST) {
             delay(700)
             hud = Hud.NONE
@@ -189,7 +198,7 @@ fun PlayerScreen(
                 },
             )
 
-            Hud(hud = hud, value = hudValue, seekMs = seekPreviewMs, absoluteMs = dragSeekTarget)
+            Hud(hud = hud, value = hudValue, seekMs = seekPreviewMs, absoluteMs = dragSeekTarget, label = resizeLabel)
 
             if (locked) {
                 IconButton(
@@ -229,6 +238,7 @@ fun PlayerScreen(
                     onResize = {
                         resizeMode = ResizeMode.entries[(resizeMode.ordinal + 1) % ResizeMode.entries.size]
                         engine.setResizeMode(resizeMode)
+                        hud = Hud.RESIZE
                     },
                     onPrevious = { engine.previous() },
                     onNext = { engine.next() },
@@ -317,7 +327,7 @@ private fun GestureLayer(
 }
 
 @Composable
-private fun Hud(hud: Hud, value: Float, seekMs: Long, absoluteMs: Long) {
+private fun Hud(hud: Hud, value: Float, seekMs: Long, absoluteMs: Long, label: String) {
     if (hud == Hud.NONE) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
@@ -354,6 +364,7 @@ private fun Hud(hud: Hud, value: Float, seekMs: Long, absoluteMs: Long) {
                     )
                 }
                 Hud.BOOST -> Text("2x", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Hud.RESIZE -> Text(label, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Hud.NONE -> Unit
             }
         }
