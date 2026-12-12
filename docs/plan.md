@@ -78,7 +78,7 @@
 - **যাচাই:** ১.৫× সেট করে লম্বা চাপ দিন, ছাড়লে আবার ১.৫×।
 
 ### B5 — Resize মোড
-- [ ] অবস্থা
+- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #10](https://github.com/abulhasanatabdullah/omniplay/pull/10)
 - **করতে হবে:**
   - মোডগুলো ঠিক করা: Fit (`FIT`), Crop (`ZOOM`), Stretch (`FILL`)।
   - এখনকার ভুল `STRETCH → FIXED_WIDTH` বাদ দেওয়া।
