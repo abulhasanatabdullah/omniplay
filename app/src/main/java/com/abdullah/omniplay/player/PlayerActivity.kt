@@ -26,6 +26,7 @@ import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.ResumeStore
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * Fullscreen player.
@@ -244,6 +245,6 @@ fun Context.volumeFraction(): Float {
 fun Context.setVolumeFraction(fraction: Float) {
     val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-    val target = (fraction.coerceIn(0f, 1f) * max).toInt()
+    val target = (fraction.coerceIn(0f, 1f) * max).roundToInt()
     runCatching { am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0) }
 }
