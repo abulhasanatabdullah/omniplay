@@ -17,6 +17,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -92,7 +93,7 @@ class PlayerActivity : ComponentActivity() {
      * after playback was already stopped.
      */
     private fun applyIntent(intent: Intent): Boolean {
-        val uri: Uri? = intent.data
+        val uri: Uri? = mediaUriOf(intent)
         val player = PlayerHolder.get(this)
 
         if (uri == null) return player.mediaItemCount > 0
@@ -126,6 +127,21 @@ class PlayerActivity : ComponentActivity() {
         val startAt = if (mediaId >= 0) ResumeStore.position(this, mediaId) else 0L
         engine.setQueue(entries, startIndex, startAt)
         return true
+    }
+
+    /**
+     * The media this intent points at. A share (`ACTION_SEND`) carries it in `EXTRA_STREAM`, or
+     * failing that in the clip data; a plain open (`ACTION_VIEW`, or our own library intent)
+     * carries it in `data`.
+     */
+    private fun mediaUriOf(intent: Intent): Uri? {
+        if (intent.action == Intent.ACTION_SEND) {
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.let { return it }
+            intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+                ?.let { return it }
+        }
+        return intent.data
     }
 
     /**
