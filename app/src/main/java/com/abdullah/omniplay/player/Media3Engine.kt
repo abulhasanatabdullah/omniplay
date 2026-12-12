@@ -218,7 +218,10 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         }
     }
 
-    private fun Format.shortCodecName(): String? = when (sampleMimeType) {
+    private fun Format.shortCodecName(): String? = when (
+        // The extractor converts subtitles to cues up front and keeps the original type in `codecs`.
+        if (sampleMimeType == MimeTypes.APPLICATION_MEDIA3_CUES) codecs else sampleMimeType
+    ) {
         MimeTypes.AUDIO_AAC -> "AAC"
         MimeTypes.AUDIO_AC3 -> "AC3"
         MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC -> "E-AC3"
@@ -232,8 +235,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         MimeTypes.TEXT_SSA -> "ASS"
         MimeTypes.TEXT_VTT -> "VTT"
         MimeTypes.APPLICATION_TX3G -> "Text"
-        // Text tracks the extractor already converted report the original format in `codecs`.
-        else -> codecs?.takeIf { it.isNotBlank() }?.uppercase()
+        else -> null
     }
 
     override fun setResizeMode(mode: ResizeMode) {
