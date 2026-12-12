@@ -151,8 +151,8 @@ README "The architecture decision that matters".
 ## Versions
 
 Pinned in `gradle/libs.versions.toml`, matched to the toolchain already proven on this machine
-(see the sibling `snapgrab` project): AGP 9.2.1, Kotlin 2.2.21, Gradle 9.4.1,
-Compose BOM 2026.06.01, Media3 1.11.0, Room 2.8.4 via KSP 2.3.2. minSdk 24, target/compile 36,
+(see the sibling `snapgrab` project): AGP 9.5.3, Kotlin 2.4.21, Gradle 9.6.0,
+Compose BOM 2026.06.01, Media3 1.11.0, Room 2.8.4 via KSP 2.3.6. minSdk 24, target/compile 36,
 JVM 17.
 
 No native libraries and no ABI splits yet. Once libmpv lands (Phase 4), ABI splits become

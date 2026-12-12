@@ -120,8 +120,7 @@
 - প্রতিটা কাজ আলাদা ব্রাঞ্চ আর PR। একসাথে সব বদলালে কোনটা ভাঙল, বোঝা যায় না।
 - শেষে CLAUDE.md-র "Versions" অংশ আর README হালনাগাদ করতে হবে।
 
-### U1 — টুলচেইন: AGP, Gradle, Kotlin, KSP
-- [ ] অবস্থা
+[~] অবস্থা: AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.6, Gradle 9.6.0 — build ও lint সফল; এমুলেটরে লাইব্রেরি খোলে, ভিডিও চলে, Back-এ session বন্ধ হয়। CI আর বাস্তব ফোনে বাকি। `gradle.properties`-এর `android.newDsl=false`/`builtInKotlin=false` রাখা হয়েছে; build সতর্কতা দিচ্ছে, AGP 10-এর আগে সরাতে হবে
 - **বদলাবে:**
   - AGP `9.2.1 → 9.5.3`
   - Kotlin (`kotlin-android` + `kotlin-compose` plugin) `2.2.21 → 2.4.21`
