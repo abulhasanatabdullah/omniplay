@@ -39,7 +39,8 @@ $FF $Q $V $A440 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -strict -2 -c:a 
 $FF $Q $V $A440 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a flac -shortest 10_h264_flac.mkv
 
 # two audio tracks (440 Hz and 880 Hz), so switching is audible
-$FF $Q $V $A440 $A880 -map 0:v -map 1:a -map 2:a -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest 11_dual_audio.mkv
+$FF $Q $V $A440 $A880 -map 0:v -map 1:a -map 2:a -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac \
+  -metadata:s:a:0 language=eng -metadata:s:a:1 language=spa -shortest 11_dual_audio.mkv
 
 # subtitles: external SRT sidecar, embedded SRT in MKV, embedded ASS in MKV, mov_text in MP4
 $FF $Q $V $A440 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest 12_sidecar_srt.mp4

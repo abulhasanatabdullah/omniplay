@@ -210,7 +210,7 @@
 UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাতে libmpv এলে UI না বদলায়।
 
 ### T1 — Engine-এ ট্র্যাক API
-- [ ] অবস্থা
+- [~] অবস্থা: `PlaybackState`-এ `audioTracks`/`textTracks` (`TrackInfo`), `selectAudioTrack`/`selectTextTrack`; Media3 `onTracksChanged` আর `TrackSelectionOverride` দিয়ে। টেক্সট ট্র্যাকের UI T3-তে
 - **করতে হবে:**
   - `PlaybackState`-এ অডিও আর টেক্সট ট্র্যাকের তালিকা: id, ভাষা, label, codec, চ্যানেল, নির্বাচিত কি না।
   - interface-এ `selectAudioTrack(id)`, `selectTextTrack(id?)` (`null` = সাবটাইটেল বন্ধ)।
@@ -218,7 +218,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - **ফাইল:** `player/PlaybackEngine.kt`, `player/Media3Engine.kt`
 
 ### T2 — অডিও ট্র্যাক মেনু
-- [ ] অবস্থা
+- [~] অবস্থা: অডিও বোতাম ২+ ট্র্যাক থাকলেই দেখায়; এমুলেটরে `11_dual_audio.mkv`-এ English/Spanish বদলানো ও টিক চিহ্ন যাচাই, বদলের পরেও অবস্থান ধরে থাকে। ফোনে আর শব্দ কানে শুনে যাচাই বাকি
 - **করতে হবে:** কন্ট্রোলে একটা বোতাম, ট্র্যাকের তালিকা (ভাষা আর চ্যানেলসহ)। একটার বেশি অডিও ট্র্যাক থাকলে তবেই বোতাম দেখাবে।
 - **নির্ভরতা:** T1
 - **যাচাই:** P1-এর ডুয়াল-অডিও ফাইলে ভাষা বদলায়, অবস্থান হারায় না।

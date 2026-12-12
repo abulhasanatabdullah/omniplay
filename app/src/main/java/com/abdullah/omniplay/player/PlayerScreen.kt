@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
@@ -100,6 +102,7 @@ fun PlayerScreen(
         }
     )
     var speedMenuOpen by remember { mutableStateOf(false) }
+    var audioMenuOpen by remember { mutableStateOf(false) }
 
     var scrubFraction by remember { mutableFloatStateOf(-1f) }
     var hud by remember { mutableStateOf(Hud.NONE) }
@@ -227,6 +230,9 @@ fun PlayerScreen(
                     speedMenuOpen = speedMenuOpen,
                     onSpeedMenu = { speedMenuOpen = it },
                     onSpeed = { engine.setSpeed(it); speedMenuOpen = false },
+                    audioMenuOpen = audioMenuOpen,
+                    onAudioMenu = { audioMenuOpen = it },
+                    onAudioTrack = { engine.selectAudioTrack(it); audioMenuOpen = false },
                     onTogglePlay = { engine.togglePlay() },
                     onScrub = { scrubFraction = it },
                     onScrubEnd = {
@@ -448,6 +454,9 @@ private fun Controls(
     speedMenuOpen: Boolean,
     onSpeedMenu: (Boolean) -> Unit,
     onSpeed: (Float) -> Unit,
+    audioMenuOpen: Boolean,
+    onAudioMenu: (Boolean) -> Unit,
+    onAudioTrack: (String) -> Unit,
     onTogglePlay: () -> Unit,
     onScrub: (Float) -> Unit,
     onScrubEnd: () -> Unit,
@@ -559,6 +568,25 @@ private fun Controls(
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Box(Modifier.weight(1f))
+                // Only worth a button when there is something to choose between.
+                if (state.audioTracks.size > 1) {
+                    Box {
+                        IconButton(onClick = { onAudioMenu(true) }) {
+                            Icon(Icons.Rounded.Audiotrack, contentDescription = "Audio track", tint = Color.White)
+                        }
+                        DropdownMenu(expanded = audioMenuOpen, onDismissRequest = { onAudioMenu(false) }) {
+                            state.audioTracks.forEachIndexed { index, track ->
+                                DropdownMenuItem(
+                                    text = { Text(trackName(track, index)) },
+                                    trailingIcon = {
+                                        if (track.selected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                                    },
+                                    onClick = { onAudioTrack(track.id) },
+                                )
+                            }
+                        }
+                    }
+                }
                 Box {
                     IconButton(onClick = { onSpeedMenu(true) }) {
                         Icon(Icons.Rounded.Speed, contentDescription = "Playback speed", tint = Color.White)
@@ -578,6 +606,22 @@ private fun Controls(
             }
         }
     }
+}
+
+/** "English · AC3 · 5.1", built from whatever the container told us; starts "Track 2" if no name. */
+private fun trackName(track: TrackInfo, index: Int): String {
+    val language = track.language
+        ?.let { java.util.Locale.forLanguageTag(it).displayLanguage.takeIf { name -> name.isNotBlank() } }
+    val channels = when (track.channels) {
+        0 -> null
+        1 -> "Mono"
+        2 -> "Stereo"
+        6 -> "5.1"
+        8 -> "7.1"
+        else -> "${track.channels} ch"
+    }
+    return listOfNotNull(track.label ?: language ?: "Track ${index + 1}", track.codec, channels)
+        .joinToString(" · ")
 }
 
 /**
