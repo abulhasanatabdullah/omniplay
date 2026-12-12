@@ -18,7 +18,7 @@ FFMPEG=/path/to/ffmpeg scripts/make-test-media.sh OUT_DIR
 "আশা" মানে চাওয়া আচরণ, ভবিষ্যতে যা হওয়া উচিত। "এমুলেটরে" আর "ফোনে" কলামে আছে আজ ২০২৬-১২-১২ তারিখে Android 17 (API 37) এমুলেটরে আর Realme RMX3395 (Android 14) ফোনে বর্তমান Media3 engine কী করেছে, শুধু session-এর অবস্থা দেখে। **PLAYING মানে error আসেনি; এটা প্রমাণ করে না যে ছবি আর শব্দ দুটোই আসছে।** শব্দ, সাবটাইটেল আর ট্র্যাক বদল ফোনে হাতে দেখতে হবে।
 
 | ফাইল | কী আছে | আশা | এমুলেটরে | ফোনে |
-|---|---|---|---|
+|---|---|---|---|---|
 | `01_h264_aac.mp4` | H.264 + AAC | ছবি ও শব্দ চলে | PLAYING | PLAYING |
 | `02_hevc_aac.mp4` | HEVC (hvc1) + AAC | চলে (হার্ডওয়্যার ডিকোডার থাকলে) | PLAYING | PLAYING |
 | `03_hevc_aac.mkv` | HEVC + AAC, MKV | চলে | PLAYING | PLAYING |
