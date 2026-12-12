@@ -25,9 +25,9 @@ FFMPEG=/path/to/ffmpeg scripts/make-test-media.sh OUT_DIR
 | `04_hevc_10bit.mkv` | HEVC 10-bit | চলে, না পারলে পরিষ্কার বার্তা | **ERROR** (MediaCodecVideoRenderer) | PLAYING |
 | `05_vp9_opus.webm` | VP9 + Opus | চলে | PLAYING | PLAYING |
 | `06_av1_opus.mkv` | AV1 + Opus | চলে, না পারলে পরিষ্কার বার্তা | PLAYING | PLAYING |
-| `07_h264_ac3.mkv` | AC3 অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত | PLAYING, শব্দ অযাচাইকৃত |
-| `08_h264_eac3.mkv` | E-AC3 অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত | PLAYING, শব্দ অযাচাইকৃত |
-| `09_h264_dts.mkv` | DTS অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত | PLAYING, শব্দ অযাচাইকৃত |
+| `07_h264_ac3.mkv` | AC3 অডিও | শব্দ আসে (P3) | PLAYING; ffmpeg decoder যোগের পর AudioTrack আছে, কানে শোনা বাকি | PLAYING; ffmpeg decoder যোগের পর AudioTrack আছে, কানে শোনা বাকি |
+| `08_h264_eac3.mkv` | E-AC3 অডিও | শব্দ আসে (P3) | PLAYING; ffmpeg decoder যোগের পর AudioTrack আছে, কানে শোনা বাকি | PLAYING; ffmpeg decoder যোগের পর AudioTrack আছে, কানে শোনা বাকি |
+| `09_h264_dts.mkv` | DTS অডিও | শব্দ আসে (P3) | PLAYING; ffmpeg decoder যোগের পর AudioTrack আছে, কানে শোনা বাকি | PLAYING; ffmpeg decoder যোগের পর AudioTrack আছে, কানে শোনা বাকি |
 | `10_h264_flac.mkv` | FLAC অডিও | শব্দ আসে | PLAYING | PLAYING |
 | `11_dual_audio.mkv` | দুই অডিও ট্র্যাক (৪৪০ Hz, ৮৮০ Hz) | ট্র্যাক বদলালে সুর বদলায় (M3) | PLAYING, বদল অযাচাইকৃত | PLAYING, বদল অযাচাইকৃত |
 | `12_sidecar_srt.mp4` + `.srt` | পাশের SRT ফাইল | সাবটাইটেল দেখায় (M3) | PLAYING, সাবটাইটেল অযাচাইকৃত | PLAYING, সাবটাইটেল অযাচাইকৃত |
