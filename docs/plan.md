@@ -136,8 +136,7 @@
   - lint-এ নতুন কোনো error নেই।
   - ফোনে সংক্ষিপ্ত পরীক্ষা: লাইব্রেরি খোলে, ভিডিও চলে, notification থেকে নিয়ন্ত্রণ করা যায়, Back চাপলে সব বন্ধ হয়।
 
-### U2 — লাইব্রেরি আপডেট
-- [ ] অবস্থা
+[~] অবস্থা: আংশিক। Media3 1.11.1, Room 2.8.5, activity-compose 1.13.0, coroutines 1.11.0, documentfile 1.1.0, palette 1.1.0 আপডেট হয়েছে; build ও lint সফল, এমুলেটরে চলা, Home-এ background audio + foreground notification, Back-এ session বন্ধ — সব ঠিক। **বাকি:** Compose BOM `2026.11.01`, core-ktx `1.19.1`, lifecycle `2.11.1` — এগুলো compileSdk 37.1 চায় (platform 37.1 এই পিসিতে নেই), তাই U3-এর compileSdk ধাপের সাথে যাবে। CI আর বাস্তব ফোনে বাকি
 - **ছোট আপডেট (patch) — কম ঝুঁকি:**
   - Media3 `1.11.0 → 1.11.1`
   - Room `2.8.4 → 2.8.5`
