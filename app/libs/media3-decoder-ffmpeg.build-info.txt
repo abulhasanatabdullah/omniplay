@@ -1,0 +1,9 @@
+media3: 1.11.1
+ffmpeg: 573f2b8 (release/6.0, 573f2b81ebd97da81def2ba762e81b0328547004)
+ndk: 26.1.10909125, api: 24
+decoders: ac3 eac3 dca truehd
+configure flags: no --enable-gpl, no --enable-nonfree (LGPL)
+  1165296  1980-02-01 00:00   jni/arm64-v8a/libffmpegJNI.so
+  1077784  1980-02-01 00:00   jni/armeabi-v7a/libffmpegJNI.so
+  1214976  1980-02-01 00:00   jni/x86/libffmpegJNI.so
+  1224088  1980-02-01 00:00   jni/x86_64/libffmpegJNI.so

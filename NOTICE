@@ -1,0 +1,11 @@
+OmniPlay
+Copyright (c) the OmniPlay authors
+
+This product includes software developed by third parties:
+
+* AndroidX Media3 (Apache License 2.0) - https://github.com/androidx/media
+* FFmpeg (GNU Lesser General Public License, version 2.1 or later) - https://ffmpeg.org
+  Used through the Media3 FFmpeg extension (libffmpegJNI.so) for AC3, E-AC3, DTS and TrueHD
+  audio decoding. FFmpeg is built without --enable-gpl and --enable-nonfree. The exact FFmpeg
+  commit, build flags and the recipe to rebuild it are in docs/ffmpeg-decoder.md,
+  app/libs/media3-decoder-ffmpeg.build-info.txt and .github/workflows/ffmpeg-decoder.yml.
