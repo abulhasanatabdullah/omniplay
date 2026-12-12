@@ -166,8 +166,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     private fun ResizeMode.toMedia3(): Int = when (this) {
         ResizeMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-        ResizeMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-        ResizeMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-        ResizeMode.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH
+        ResizeMode.CROP -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        ResizeMode.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     }
 }
