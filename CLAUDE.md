@@ -72,9 +72,12 @@ every pull request into `main`. GitHub cannot enforce it as a required check (br
 and rulesets need GitHub Pro for a private repository), so the rule is by convention: never
 merge, or suggest merging, a PR whose "Build and lint" check is failing or still running. Each
 run attaches the debug APK as an artifact for installing on a phone (kept 1 day). The repository
-is private and on free Actions minutes, so keep CI lean: it does not run on push to `main`,
-superseded runs are cancelled, and docs-only PRs (`docs/**`, `*.md`) skip the build. Don't add
-jobs, matrix builds or extra triggers without the user's agreement.
+is private and on free Actions minutes, so keep CI lean: superseded PR runs are cancelled, and
+docs-only changes (`docs/**`, `*.md`) do not trigger it at all — such a PR shows no check, which
+is fine to merge. It also runs on push to `main`, but only to fill the Gradle cache (a PR can read
+`main`'s cache, not another branch's); without that every PR starts cold and takes about 5
+minutes. Don't add jobs, matrix builds or extra triggers without the user's agreement.
+
 There is **no test source set** — no `androidTest`, no `test`, no test dependencies. Features are
 verified by hand on a device. Don't go looking for a test command; if you add tests you are
 creating the source set from scratch.

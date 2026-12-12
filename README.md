@@ -142,7 +142,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 GitHub Actions builds the debug APK and runs lint on every pull request into `main`
-(`.github/workflows/android.yml`). Do not merge a PR until it passes — GitHub does not enforce
+(`.github/workflows/android.yml`). Do not merge a PR while it is failing or still running — GitHub does not enforce
 this on a private repository without GitHub Pro. The APK is attached to the run for one day, for
 installing on a test phone before merging.
 
