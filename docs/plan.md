@@ -64,7 +64,7 @@
 - **যাচাই:** ধীরে আর দ্রুত — দুইভাবেই উপরে-নিচে টানলে ভলিউম সমানভাবে বাড়ে-কমে।
 
 ### B3 — উজ্জ্বলতার শুরুর মান
-- [ ] অবস্থা
+- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #8](https://github.com/abulhasanatabdullah/omniplay/pull/8)
 - **সমস্যা:** `brightness` শুরুতে সবসময় `0.5f`।
 - **করতে হবে:** শুরুতে `window.attributes.screenBrightness` পড়া।
   সেটা `-1` (সিস্টেম ডিফল্ট) হলে `Settings.System.SCREEN_BRIGHTNESS / 255f` থেকে আনুমানিক মান নেওয়া।
