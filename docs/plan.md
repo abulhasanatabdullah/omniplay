@@ -56,7 +56,7 @@
 - **যাচাই:** Gallery আর Files অ্যাপ থেকে Share → OmniPlay করলে ভিডিও চলবে।
 
 ### B2 — ভলিউম gesture
-- [ ] অবস্থা
+- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #7](https://github.com/abulhasanatabdullah/omniplay/pull/7)
 - **সমস্যা:** প্রতিটা drag ইভেন্টে সিস্টেমের integer ভলিউম পড়ে ছোট delta যোগ করে `toInt()` করা হয়। ফলে ধীরে উপরে টানলে বাড়ে না, নিচে টানলে খুব দ্রুত কমে।
 - **করতে হবে:** gesture শুরুতে সিস্টেম ভলিউম একবার পড়ে `PlayerScreen`-এ একটা float state-এ রাখা। প্রতিটা delta সেই float-এ যোগ করা।
   সিস্টেমে লেখার সময় `roundToInt()`, আর শুধু ধাপ বদলালে লেখা। HUD দেখাবে float মান।
