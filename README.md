@@ -29,10 +29,17 @@ Working today:
   working previous / pause / next, and the same controls on the lock screen and in the
   quick-settings media panel.
 
-Verified by hand on the device: notification transport buttons drive playback
+Verified by hand on the device (Phase 2 and the player basics): notification transport buttons drive playback
 (PLAYING → PAUSED → PLAYING), Next advances the queue natively (`active item id` 0 → 1),
 playback survives screen-off (36 s → 42 s → 45 s), and Back tears everything down — 0 active
 notification records, 0 media sessions, service stopped.
+
+Phase 1 follow-ups verified by hand on the phone (Realme RMX3395, Android 14, 2026-12-12):
+the library opens and plays, Home keeps audio alive under the notification and Back from the
+player tears it down, volume swipe moves at the same rate slowly and quickly (B2), the 2×
+long-press boost returns to the speed that was set (B4), the three resize modes differ and show
+their name (B5), and a video opened from a `content://` or `file://` URI resumes and gets the
+folder queue (B6). Brightness (B3) and the share intent (B1) are only partly covered on the phone.
 
 Implemented, builds, **not yet verified on a device** (Phase 1):
 
