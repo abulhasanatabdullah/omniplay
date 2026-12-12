@@ -95,6 +95,8 @@ fun PlayerScreen(
     var seekPreviewMs by remember { mutableLongStateOf(0L) }
     var dragSeekTarget by remember { mutableLongStateOf(-1L) }
     var brightness by remember { mutableFloatStateOf(0.5f) }
+    var volume by remember { mutableFloatStateOf(-1f) }
+    var volumeWritten by remember { mutableFloatStateOf(-1f) }
 
     // Auto-hide the chrome while something is actually playing.
     LaunchedEffect(controlsVisible, state.playing, locked) {
@@ -146,9 +148,18 @@ fun PlayerScreen(
                     hud = Hud.BRIGHTNESS
                 },
                 onVolume = { delta ->
-                    val next = (context.volumeFraction() + delta).coerceIn(0f, 1f)
-                    context.setVolumeFraction(next)
-                    hudValue = next
+                    // The system volume only has ~15 integer steps, so a small drag delta added
+                    // to it and truncated would never move it up and would drop it a step on
+                    // every event going down. Accumulate in our own float and write the
+                    // rounded step. If the system value is not the one we last wrote, the user
+                    // used the hardware buttons: start again from where it really is.
+                    if (volume < 0f || context.volumeFraction() != volumeWritten) {
+                        volume = context.volumeFraction()
+                    }
+                    volume = (volume + delta).coerceIn(0f, 1f)
+                    context.setVolumeFraction(volume)
+                    volumeWritten = context.volumeFraction()
+                    hudValue = volume
                     hud = Hud.VOLUME
                 },
                 onSeekDrag = { fractionDelta ->
