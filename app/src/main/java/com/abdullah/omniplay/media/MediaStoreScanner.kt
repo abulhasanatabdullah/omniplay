@@ -41,7 +41,33 @@ object MediaStoreScanner {
      * Throws if MediaStore cannot be queried (including a null cursor), so callers can tell
      * "the device has no videos" apart from "the scan failed".
      */
-    fun scanVideos(context: Context): List<VideoItem> {
+    fun scanVideos(context: Context): List<VideoItem> = queryVideos(context, null, null)
+
+    /** The video with this MediaStore id, or null if there is none (or it cannot be queried). */
+    fun findById(context: Context, id: Long): VideoItem? = runCatching {
+        queryVideos(context, "${MediaStore.Video.Media._ID} = ?", arrayOf(id.toString()))
+    }.getOrNull()?.firstOrNull()
+
+    /**
+     * The one video with this file name and size, for matching a file a file manager handed us
+     * (whose URI says nothing about MediaStore) back to the library. Null when nothing matches
+     * or more than one does: two identical copies in different folders cannot be told apart, and
+     * guessing would resume the wrong file.
+     */
+    fun findByNameAndSize(context: Context, name: String, sizeBytes: Long): VideoItem? =
+        runCatching {
+            queryVideos(
+                context,
+                "${MediaStore.Video.Media.DISPLAY_NAME} = ? AND ${MediaStore.Video.Media.SIZE} = ?",
+                arrayOf(name, sizeBytes.toString()),
+            )
+        }.getOrNull()?.singleOrNull()
+
+    private fun queryVideos(
+        context: Context,
+        selection: String?,
+        selectionArgs: Array<String>?,
+    ): List<VideoItem> {
         val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         } else {
@@ -52,8 +78,8 @@ object MediaStoreScanner {
         context.contentResolver.query(
             collection,
             projection(),
-            null,
-            null,
+            selection,
+            selectionArgs,
             "${MediaStore.Video.Media.DATE_ADDED} DESC",
         )?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID)

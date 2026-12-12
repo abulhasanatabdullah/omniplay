@@ -1,6 +1,8 @@
 package com.abdullah.omniplay.player
 
 import android.app.PictureInPictureParams
+import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,6 +11,8 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -24,8 +28,13 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.ResumeStore
+import com.abdullah.omniplay.data.VideoItem
+import com.abdullah.omniplay.media.MediaStoreScanner
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
@@ -101,10 +110,15 @@ class PlayerActivity : ComponentActivity() {
 
         val mediaId = intent.getLongExtra(EXTRA_MEDIA_ID, -1L)
 
+        // Not from our own library: a file manager, a share, another app. Work out which library
+        // video it is (if any) so resume and the queue work for it as well.
+        if (mediaId < 0) {
+            lifecycleScope.launch { openExternal(uri, intent.getStringExtra(EXTRA_TITLE)) }
+            return true
+        }
+
         // Reopening the file that is already loaded should resume it, not restart it.
-        if (mediaId >= 0 && player.mediaItemCount > 0 &&
-            player.currentMediaItem?.mediaId == mediaId.toString()
-        ) {
+        if (player.mediaItemCount > 0 && player.currentMediaItem?.mediaId == mediaId.toString()) {
             return true
         }
 
@@ -115,20 +129,80 @@ class PlayerActivity : ComponentActivity() {
 
         val entries: List<MediaEntry>
         val startIndex: Int
-        if (queue.isNotEmpty() && mediaId >= 0) {
+        if (queue.isNotEmpty()) {
             entries = queue
             startIndex = queue.indexOfFirst { it.id == mediaId }.coerceAtLeast(0)
         } else {
-            // Opened from a file manager or share sheet: a queue of one.
             val title = intent.getStringExtra(EXTRA_TITLE) ?: uri.lastPathSegment.orEmpty()
             entries = listOf(MediaEntry(mediaId, uri, title))
             startIndex = 0
         }
 
-        val startAt = if (mediaId >= 0) ResumeStore.position(this, mediaId) else 0L
-        engine.setQueue(entries, startIndex, startAt)
+        engine.setQueue(entries, startIndex, ResumeStore.position(this, mediaId))
         return true
     }
+
+    /**
+     * Plays a video that did not come from our library. If it can be matched to a library video,
+     * it gets that video's resume position and a queue of the other videos in its folder (in the
+     * library's order); otherwise it plays alone from the start.
+     *
+     * The lookup goes to MediaStore directly rather than through [MediaRepository], because on a
+     * cold start from another app the library state may not be loaded yet.
+     */
+    private suspend fun openExternal(uri: Uri, title: String?) {
+        val match = withContext(Dispatchers.IO) { matchLibraryVideo(uri) }
+        if (match == null) {
+            val name = title ?: uri.lastPathSegment.orEmpty()
+            engine.setQueue(listOf(MediaEntry(-1L, uri, name)), 0, 0L)
+            return
+        }
+
+        val player = PlayerHolder.get(this)
+        if (player.mediaItemCount > 0 && player.currentMediaItem?.mediaId == match.id.toString()) {
+            return
+        }
+
+        val folder = withContext(Dispatchers.IO) {
+            runCatching { MediaStoreScanner.scanVideos(this@PlayerActivity) }.getOrElse { emptyList() }
+        }.filter { it.folderKey == match.folderKey }
+        val videos = if (folder.any { it.id == match.id }) folder else listOf(match)
+        val queue = videos.map { MediaEntry(it.id, it.uri, it.title) }
+        engine.setQueue(
+            queue,
+            queue.indexOfFirst { it.id == match.id }.coerceAtLeast(0),
+            ResumeStore.position(this, match.id),
+        )
+    }
+
+    /** Which library video this URI is, or null if it cannot be told. Blocking: call off the main thread. */
+    private fun matchLibraryVideo(uri: Uri): VideoItem? {
+        if (uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority == MediaStore.AUTHORITY) {
+            val id = runCatching { ContentUris.parseId(uri) }.getOrNull() ?: return null
+            return MediaStoreScanner.findById(this, id)
+        }
+        val (name, size) = nameAndSizeOf(uri) ?: return null
+        return MediaStoreScanner.findByNameAndSize(this, name, size)
+    }
+
+    private fun nameAndSizeOf(uri: Uri): Pair<String, Long>? = runCatching {
+        when (uri.scheme) {
+            ContentResolver.SCHEME_FILE -> uri.path?.let(::File)?.takeIf { it.isFile }
+                ?.let { it.name to it.length() }
+            ContentResolver.SCHEME_CONTENT -> contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { c ->
+                if (!c.moveToFirst()) return@use null
+                val name = c.getString(0) ?: return@use null
+                if (c.isNull(1)) null else name to c.getLong(1)
+            }
+            else -> null
+        }
+    }.getOrNull()
 
     /**
      * The media this intent points at. A share (`ACTION_SEND`) carries it in `EXTRA_STREAM`, or
