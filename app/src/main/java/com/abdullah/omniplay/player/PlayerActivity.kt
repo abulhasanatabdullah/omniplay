@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.ResumeStore
+import com.abdullah.omniplay.data.SubtitleStore
 import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.media.MediaStoreScanner
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
@@ -125,7 +126,7 @@ class PlayerActivity : ComponentActivity() {
         val queueIds = intent.getLongArrayExtra(EXTRA_QUEUE_IDS)?.toList().orEmpty()
         val library = MediaRepository.get(this).state.value.videos
         val queue = queueIds.mapNotNull { id -> library.firstOrNull { it.id == id } }
-            .map { MediaEntry(it.id, it.uri, it.title) }
+            .map { entryFor(it.id, it.uri, it.title) }
 
         val entries: List<MediaEntry>
         val startIndex: Int
@@ -134,7 +135,7 @@ class PlayerActivity : ComponentActivity() {
             startIndex = queue.indexOfFirst { it.id == mediaId }.coerceAtLeast(0)
         } else {
             val title = intent.getStringExtra(EXTRA_TITLE) ?: uri.lastPathSegment.orEmpty()
-            entries = listOf(MediaEntry(mediaId, uri, title))
+            entries = listOf(entryFor(mediaId, uri, title))
             startIndex = 0
         }
 
@@ -167,13 +168,17 @@ class PlayerActivity : ComponentActivity() {
             runCatching { MediaStoreScanner.scanVideos(this@PlayerActivity) }.getOrElse { emptyList() }
         }.filter { it.folderKey == match.folderKey }
         val videos = if (folder.any { it.id == match.id }) folder else listOf(match)
-        val queue = videos.map { MediaEntry(it.id, it.uri, it.title) }
+        val queue = videos.map { entryFor(it.id, it.uri, it.title) }
         engine.setQueue(
             queue,
             queue.indexOfFirst { it.id == match.id }.coerceAtLeast(0),
             ResumeStore.position(this, match.id),
         )
     }
+
+    /** A queue entry carrying the subtitle the user attached to this video earlier, if any. */
+    private fun entryFor(id: Long, uri: Uri, title: String) =
+        MediaEntry(id, uri, title, SubtitleStore.get(this, id))
 
     /** Which library video this URI is, or null if it cannot be told. Blocking: call off the main thread. */
     private fun matchLibraryVideo(uri: Uri): VideoItem? {

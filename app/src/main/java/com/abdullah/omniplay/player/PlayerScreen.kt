@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
+import com.abdullah.omniplay.data.SubtitleStore
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
@@ -105,6 +109,16 @@ fun PlayerScreen(
     var speedMenuOpen by remember { mutableStateOf(false) }
     var audioMenuOpen by remember { mutableStateOf(false) }
     var textMenuOpen by remember { mutableStateOf(false) }
+    val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val subtitle = SubtitleStore.describe(context, uri)
+        if (subtitle == null) {
+            Toast.makeText(context, "Not a subtitle file. Supported: ${SubtitleStore.EXTENSIONS}", Toast.LENGTH_LONG).show()
+        } else {
+            SubtitleStore.save(context, state.currentId, uri)
+            engine.addSubtitle(subtitle)
+        }
+    }
 
     var scrubFraction by remember { mutableFloatStateOf(-1f) }
     var hud by remember { mutableStateOf(Hud.NONE) }
@@ -238,6 +252,11 @@ fun PlayerScreen(
                     textMenuOpen = textMenuOpen,
                     onTextMenu = { textMenuOpen = it },
                     onTextTrack = { engine.selectTextTrack(it); textMenuOpen = false },
+                    onPickSubtitle = {
+                        textMenuOpen = false
+                        // Subtitle files have no reliable MIME type, so let the picker show everything.
+                        pickSubtitle.launch(arrayOf("*/*"))
+                    },
                     onTogglePlay = { engine.togglePlay() },
                     onScrub = { scrubFraction = it },
                     onScrubEnd = {
@@ -465,6 +484,7 @@ private fun Controls(
     textMenuOpen: Boolean,
     onTextMenu: (Boolean) -> Unit,
     onTextTrack: (String?) -> Unit,
+    onPickSubtitle: () -> Unit,
     onTogglePlay: () -> Unit,
     onScrub: (Float) -> Unit,
     onScrubEnd: () -> Unit,
@@ -595,7 +615,8 @@ private fun Controls(
                         }
                     }
                 }
-                if (state.textTracks.isNotEmpty()) {
+                // Always there: it is also how a subtitle file gets added to a video that has none.
+                run {
                     Box {
                         IconButton(onClick = { onTextMenu(true) }) {
                             Icon(Icons.Rounded.Subtitles, contentDescription = "Subtitles", tint = Color.White)
@@ -618,6 +639,10 @@ private fun Controls(
                                     onClick = { onTextTrack(track.id) },
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text("Load from file…") },
+                                onClick = onPickSubtitle,
+                            )
                         }
                     }
                 }
