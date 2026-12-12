@@ -46,7 +46,7 @@
 ## M1 — বাগ ফিক্স আর Phase 1 যাচাই
 
 ### B1 — শেয়ার করে খোলা
-- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #5](https://github.com/abulhasanatabdullah/omniplay/pull/5)
+- [~] অবস্থা: এমুলেটরে (API 30) যাচাই হয়েছে — ACTION_SEND + EXTRA_STREAM intent দিয়ে ভিডিও চলে (Gallery/Files অ্যাপ থেকে আসল Share নয়)। বাস্তব ফোনে বাকি — [PR #5](https://github.com/abulhasanatabdullah/omniplay/pull/5)
 - **সমস্যা:** `ACTION_SEND`-এ ফাইল আসে `EXTRA_STREAM`-এ, কিন্তু `PlayerActivity.applyIntent` শুধু `intent.data` পড়ে, তাই activity বন্ধ হয়ে যায়।
 - **করতে হবে:** `applyIntent`-এর শুরুতে URI বের করার একটা ছোট ফাংশন:
   - `ACTION_SEND` হলে `IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)`।
@@ -56,7 +56,7 @@
 - **যাচাই:** Gallery আর Files অ্যাপ থেকে Share → OmniPlay করলে ভিডিও চলবে।
 
 ### B2 — ভলিউম gesture
-- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #7](https://github.com/abulhasanatabdullah/omniplay/pull/7)
+- [~] অবস্থা: এমুলেটরে (API 30) যাচাই হয়েছে — ধীরে ১০০px করে টানলে প্রতি ~১–২ ধাপে ভলিউম বাড়ে, দ্রুত ১০০০px টানলে +৬; দুই দিকেই কাজ করে। বাস্তব ফোনে বাকি — [PR #7](https://github.com/abulhasanatabdullah/omniplay/pull/7)
 - **সমস্যা:** প্রতিটা drag ইভেন্টে সিস্টেমের integer ভলিউম পড়ে ছোট delta যোগ করে `toInt()` করা হয়। ফলে ধীরে উপরে টানলে বাড়ে না, নিচে টানলে খুব দ্রুত কমে।
 - **করতে হবে:** gesture শুরুতে সিস্টেম ভলিউম একবার পড়ে `PlayerScreen`-এ একটা float state-এ রাখা। প্রতিটা delta সেই float-এ যোগ করা।
   সিস্টেমে লেখার সময় `roundToInt()`, আর শুধু ধাপ বদলালে লেখা। HUD দেখাবে float মান।
@@ -64,7 +64,7 @@
 - **যাচাই:** ধীরে আর দ্রুত — দুইভাবেই উপরে-নিচে টানলে ভলিউম সমানভাবে বাড়ে-কমে।
 
 ### B3 — উজ্জ্বলতার শুরুর মান
-- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #8](https://github.com/abulhasanatabdullah/omniplay/pull/8)
+- [~] অবস্থা: এমুলেটরে (API 30) যাচাই হয়েছে — সিস্টেম উজ্জ্বলতা ০.১৫৭ ও ০.৭৮৪-এ প্রথম swipe-এ লাফ নেই (০.১৭২, ০.৮০০)। বাস্তব ফোনে বাকি — [PR #8](https://github.com/abulhasanatabdullah/omniplay/pull/8)
 - **সমস্যা:** `brightness` শুরুতে সবসময় `0.5f`।
 - **করতে হবে:** শুরুতে `window.attributes.screenBrightness` পড়া।
   সেটা `-1` (সিস্টেম ডিফল্ট) হলে `Settings.System.SCREEN_BRIGHTNESS / 255f` থেকে আনুমানিক মান নেওয়া।
@@ -72,13 +72,13 @@
 - **যাচাই:** কম আর বেশি — দুই উজ্জ্বলতাতেই প্রথম swipe-এ কোনো লাফ নেই।
 
 ### B4 — ২× ছাড়ার পর আগের গতি
-- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #9](https://github.com/abulhasanatabdullah/omniplay/pull/9)
+- [~] অবস্থা: এমুলেটরে (API 30) যাচাই হয়েছে — ১.২৫× সেট করে লম্বা চাপ → ২.০×, ছাড়লে ১.২৫× (১.০× নয়)। বাস্তব ফোনে বাকি — [PR #9](https://github.com/abulhasanatabdullah/omniplay/pull/9)
 - **করতে হবে:** `onBoostStart`-এ তখনকার `state.speed` মনে রাখা, `onBoostEnd`-এ সেটাতেই ফেরা।
 - **ফাইল:** `player/PlayerScreen.kt`
 - **যাচাই:** ১.৫× সেট করে লম্বা চাপ দিন, ছাড়লে আবার ১.৫×।
 
 ### B5 — Resize মোড
-- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #10](https://github.com/abulhasanatabdullah/omniplay/pull/10)
+- [~] অবস্থা: এমুলেটরে (API 30) যাচাই হয়েছে — তিন মোড চোখে আলাদা, HUD-এ নাম ভাসে (Crop, Stretch দেখা গেছে)। বাস্তব ফোনে বাকি — [PR #10](https://github.com/abulhasanatabdullah/omniplay/pull/10)
 - **করতে হবে:**
   - মোডগুলো ঠিক করা: Fit (`FIT`), Crop (`ZOOM`), Stretch (`FILL`)।
   - এখনকার ভুল `STRETCH → FIXED_WIDTH` বাদ দেওয়া।
@@ -87,7 +87,7 @@
 - **যাচাই:** তিনটা মোড চোখে আলাদা দেখায়, নাম ভেসে ওঠে।
 
 ### B6 — বাইরে থেকে খোলা ফাইলের resume আর queue
-- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #11](https://github.com/abulhasanatabdullah/omniplay/pull/11)
+- [~] অবস্থা: এমুলেটরে (API 30) যাচাই হয়েছে — content:// ও file:// দুই URI-তে resume আর ফোল্ডার-queue (৩টি) কাজ করে; লাইব্রেরিতে না থাকা ফাইলে একক queue; Previous queue-র আগের ভিডিওতে যায়। একই নাম+সাইজের দুই ফাইলের অস্পষ্টতা (ambiguous) পরীক্ষা করা যায়নি — এমুলেটরের MediaStore দ্বিতীয় ফাইলের size NULL রেখেছিল। বাস্তব ফোনে বাকি — [PR #11](https://github.com/abulhasanatabdullah/omniplay/pull/11)
 - **সমস্যা:** ফাইল ম্যানেজার থেকে খুললে মিডিয়া ID `-1`, তাই resume নেই, queue-তে শুধু একটা ফাইল।
 - **করতে হবে:** URI থেকে লাইব্রেরির `VideoItem` খুঁজে বের করা:
   - `content://media/...` হলে ID সরাসরি URI থেকে।
@@ -99,7 +99,7 @@
 - **যাচাই:** Files অ্যাপ থেকে আধা-দেখা ভিডিও খুললে আগের জায়গা থেকে চলে, Next চাপলে একই ফোল্ডারের পরের ভিডিও আসে।
 
 ### V1 — Phase 1 ফোনে যাচাই (হাতে করার কাজ)
-- [ ] অবস্থা
+- [~] অবস্থা: এমুলেটরে যাচাই হয়েছে — Room cache-এ ২৬টি ভিডিও/৩ ফোল্ডার জমা, search (ফিল্টার ও "No matching videos"), চার sort, grid/list, info sheet ঠিক। **বাকি:** cold start-এ তাৎক্ষণিক রেন্ডার মাপা, SD কার্ড/permission সরানোয় লাইব্রেরি টিকে থাকা, আর সবকিছু বাস্তব ফোনে
 - **যাচাইয়ের তালিকা:**
   - অ্যাপ বন্ধ করে আবার খুললে লাইব্রেরি তৎক্ষণাৎ দেখা যায় (Room cache)।
   - search, চার রকম sort, grid/list, info sheet ঠিকমতো কাজ করে।
