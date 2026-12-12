@@ -15,31 +15,33 @@ FFMPEG=/path/to/ffmpeg scripts/make-test-media.sh OUT_DIR
 
 ## ফাইলের তালিকা আর আশা
 
-"আশা" মানে চাওয়া আচরণ, ভবিষ্যতে যা হওয়া উচিত। "এমুলেটরে" কলামে আছে আজ ২০২৬-১২-১২ তারিখে Android 17 (API 37) এমুলেটরে বর্তমান Media3 engine কী করেছে, শুধু session-এর অবস্থা দেখে। **PLAYING মানে error আসেনি; এটা প্রমাণ করে না যে ছবি আর শব্দ দুটোই আসছে।** শব্দ, সাবটাইটেল আর ট্র্যাক বদল ফোনে হাতে দেখতে হবে। বাস্তব ফোনে এখনও চালানো হয়নি।
+"আশা" মানে চাওয়া আচরণ, ভবিষ্যতে যা হওয়া উচিত। "এমুলেটরে" আর "ফোনে" কলামে আছে আজ ২০২৬-১২-১২ তারিখে Android 17 (API 37) এমুলেটরে আর Realme RMX3395 (Android 14) ফোনে বর্তমান Media3 engine কী করেছে, শুধু session-এর অবস্থা দেখে। **PLAYING মানে error আসেনি; এটা প্রমাণ করে না যে ছবি আর শব্দ দুটোই আসছে।** শব্দ, সাবটাইটেল আর ট্র্যাক বদল ফোনে হাতে দেখতে হবে।
 
-| ফাইল | কী আছে | আশা | এমুলেটরে |
+| ফাইল | কী আছে | আশা | এমুলেটরে | ফোনে |
 |---|---|---|---|
-| `01_h264_aac.mp4` | H.264 + AAC | ছবি ও শব্দ চলে | PLAYING |
-| `02_hevc_aac.mp4` | HEVC (hvc1) + AAC | চলে (হার্ডওয়্যার ডিকোডার থাকলে) | PLAYING |
-| `03_hevc_aac.mkv` | HEVC + AAC, MKV | চলে | PLAYING |
-| `04_hevc_10bit.mkv` | HEVC 10-bit | চলে, না পারলে পরিষ্কার বার্তা | **ERROR** (MediaCodecVideoRenderer) |
-| `05_vp9_opus.webm` | VP9 + Opus | চলে | PLAYING |
-| `06_av1_opus.mkv` | AV1 + Opus | চলে, না পারলে পরিষ্কার বার্তা | PLAYING |
-| `07_h264_ac3.mkv` | AC3 অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত |
-| `08_h264_eac3.mkv` | E-AC3 অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত |
-| `09_h264_dts.mkv` | DTS অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত |
-| `10_h264_flac.mkv` | FLAC অডিও | শব্দ আসে | PLAYING |
-| `11_dual_audio.mkv` | দুই অডিও ট্র্যাক (৪৪০ Hz, ৮৮০ Hz) | ট্র্যাক বদলালে সুর বদলায় (M3) | PLAYING, বদল অযাচাইকৃত |
-| `12_sidecar_srt.mp4` + `.srt` | পাশের SRT ফাইল | সাবটাইটেল দেখায় (M3) | PLAYING, সাবটাইটেল অযাচাইকৃত |
-| `13_embedded_srt.mkv` | ভেতরে SRT | সাবটাইটেল দেখায় (M3) | PLAYING, অযাচাইকৃত |
-| `14_embedded_ass.mkv` | ভেতরে ASS | সাবটাইটেল দেখায় (M3) | PLAYING, অযাচাইকৃত |
-| `15_mov_text.mp4` | ভেতরে mov_text | সাবটাইটেল দেখায় (M3) | PLAYING, অযাচাইকৃত |
-| `16_truncated.mp4` | কাটা MP4 (moov নেই) | পরিষ্কার error বার্তা (P2) | **ERROR** (Source error) |
-| `17_garbage.mkv` | এলোমেলো বাইট | পরিষ্কার error বার্তা (P2) | **ERROR** (Source error) |
-| `18_portrait.mp4` | পোর্ট্রেট ৩৬০×৬৪০ | ঠিক আকারে দেখায় | PLAYING |
-| `19_audio_only.m4a` | শুধু অডিও | শব্দ চলে | PLAYING |
+| `01_h264_aac.mp4` | H.264 + AAC | ছবি ও শব্দ চলে | PLAYING | PLAYING |
+| `02_hevc_aac.mp4` | HEVC (hvc1) + AAC | চলে (হার্ডওয়্যার ডিকোডার থাকলে) | PLAYING | PLAYING |
+| `03_hevc_aac.mkv` | HEVC + AAC, MKV | চলে | PLAYING | PLAYING |
+| `04_hevc_10bit.mkv` | HEVC 10-bit | চলে, না পারলে পরিষ্কার বার্তা | **ERROR** (MediaCodecVideoRenderer) | PLAYING |
+| `05_vp9_opus.webm` | VP9 + Opus | চলে | PLAYING | PLAYING |
+| `06_av1_opus.mkv` | AV1 + Opus | চলে, না পারলে পরিষ্কার বার্তা | PLAYING | PLAYING |
+| `07_h264_ac3.mkv` | AC3 অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত | PLAYING, শব্দ অযাচাইকৃত |
+| `08_h264_eac3.mkv` | E-AC3 অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত | PLAYING, শব্দ অযাচাইকৃত |
+| `09_h264_dts.mkv` | DTS অডিও | শব্দ আসে (P3) | PLAYING, শব্দ অযাচাইকৃত | PLAYING, শব্দ অযাচাইকৃত |
+| `10_h264_flac.mkv` | FLAC অডিও | শব্দ আসে | PLAYING | PLAYING |
+| `11_dual_audio.mkv` | দুই অডিও ট্র্যাক (৪৪০ Hz, ৮৮০ Hz) | ট্র্যাক বদলালে সুর বদলায় (M3) | PLAYING, বদল অযাচাইকৃত | PLAYING, বদল অযাচাইকৃত |
+| `12_sidecar_srt.mp4` + `.srt` | পাশের SRT ফাইল | সাবটাইটেল দেখায় (M3) | PLAYING, সাবটাইটেল অযাচাইকৃত | PLAYING, সাবটাইটেল অযাচাইকৃত |
+| `13_embedded_srt.mkv` | ভেতরে SRT | সাবটাইটেল দেখায় (M3) | PLAYING, অযাচাইকৃত | PLAYING, অযাচাইকৃত |
+| `14_embedded_ass.mkv` | ভেতরে ASS | সাবটাইটেল দেখায় (M3) | PLAYING, অযাচাইকৃত | PLAYING, অযাচাইকৃত |
+| `15_mov_text.mp4` | ভেতরে mov_text | সাবটাইটেল দেখায় (M3) | PLAYING, অযাচাইকৃত | PLAYING, অযাচাইকৃত |
+| `16_truncated.mp4` | কাটা MP4 (moov নেই) | পরিষ্কার error বার্তা (P2) | **ERROR** (Source error) | **ERROR** (Source error) |
+| `17_garbage.mkv` | এলোমেলো বাইট | পরিষ্কার error বার্তা (P2) | **ERROR** (Source error) | **ERROR** (Source error) |
+| `18_portrait.mp4` | পোর্ট্রেট ৩৬০×৬৪০ | ঠিক আকারে দেখায় | PLAYING | PLAYING |
+| `19_audio_only.m4a` | শুধু অডিও | শব্দ চলে | PLAYING | **ERROR** (Source error)* |
+
+\* `19_audio_only.m4a` ফোনে Source error দিয়েছে, কিন্তু কারণ কোডেক নয় বলে সন্দেহ: ফোনে অ্যাপের `READ_MEDIA_AUDIO` অনুমতি দেওয়া নেই (appops `ignore`), আর লাইব্রেরিতে অডিও ট্যাব এখনও placeholder। অনুমতি দিয়ে আবার চালিয়ে নিশ্চিত করা বাকি।
 
 ## পড়ার সময় সাবধানতা
 
-- এমুলেটরের ফল ফোনের ফল নয়। হার্ডওয়্যার ডিকোডার (HEVC, 10-bit, AV1) ডিভাইসভেদে আলাদা।
-- ফোনে যাচাই হলে এই টেবিলে একটা "ফোনে" কলাম যোগ হবে, আর শুধু যা সত্যিই চালানো হয়েছে তাই লেখা হবে।
+- এমুলেটরের ফল ফোনের ফল নয়: ১০-bit HEVC এমুলেটরে ERROR, ফোনে PLAYING। হার্ডওয়্যার ডিকোডার ডিভাইসভেদে আলাদা।
+- PLAYING শুধু "error আসেনি" বোঝায়। শব্দ, সাবটাইটেল আর ট্র্যাক বদল কানে/চোখে দেখা এখনও বাকি।
