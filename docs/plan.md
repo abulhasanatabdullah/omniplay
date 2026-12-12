@@ -46,7 +46,7 @@
 ## M1 — বাগ ফিক্স আর Phase 1 যাচাই
 
 ### B1 — শেয়ার করে খোলা
-- [ ] অবস্থা
+- [~] অবস্থা: কোড হয়েছে, build সফল, ফোনে যাচাই বাকি — [PR #5](https://github.com/abulhasanatabdullah/omniplay/pull/5)
 - **সমস্যা:** `ACTION_SEND`-এ ফাইল আসে `EXTRA_STREAM`-এ, কিন্তু `PlayerActivity.applyIntent` শুধু `intent.data` পড়ে, তাই activity বন্ধ হয়ে যায়।
 - **করতে হবে:** `applyIntent`-এর শুরুতে URI বের করার একটা ছোট ফাংশন:
   - `ACTION_SEND` হলে `IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)`।
