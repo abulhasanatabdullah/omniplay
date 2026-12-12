@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.DropdownMenu
@@ -103,6 +104,7 @@ fun PlayerScreen(
     )
     var speedMenuOpen by remember { mutableStateOf(false) }
     var audioMenuOpen by remember { mutableStateOf(false) }
+    var textMenuOpen by remember { mutableStateOf(false) }
 
     var scrubFraction by remember { mutableFloatStateOf(-1f) }
     var hud by remember { mutableStateOf(Hud.NONE) }
@@ -233,6 +235,9 @@ fun PlayerScreen(
                     audioMenuOpen = audioMenuOpen,
                     onAudioMenu = { audioMenuOpen = it },
                     onAudioTrack = { engine.selectAudioTrack(it); audioMenuOpen = false },
+                    textMenuOpen = textMenuOpen,
+                    onTextMenu = { textMenuOpen = it },
+                    onTextTrack = { engine.selectTextTrack(it); textMenuOpen = false },
                     onTogglePlay = { engine.togglePlay() },
                     onScrub = { scrubFraction = it },
                     onScrubEnd = {
@@ -457,6 +462,9 @@ private fun Controls(
     audioMenuOpen: Boolean,
     onAudioMenu: (Boolean) -> Unit,
     onAudioTrack: (String) -> Unit,
+    textMenuOpen: Boolean,
+    onTextMenu: (Boolean) -> Unit,
+    onTextTrack: (String?) -> Unit,
     onTogglePlay: () -> Unit,
     onScrub: (Float) -> Unit,
     onScrubEnd: () -> Unit,
@@ -582,6 +590,32 @@ private fun Controls(
                                         if (track.selected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
                                     },
                                     onClick = { onAudioTrack(track.id) },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (state.textTracks.isNotEmpty()) {
+                    Box {
+                        IconButton(onClick = { onTextMenu(true) }) {
+                            Icon(Icons.Rounded.Subtitles, contentDescription = "Subtitles", tint = Color.White)
+                        }
+                        DropdownMenu(expanded = textMenuOpen, onDismissRequest = { onTextMenu(false) }) {
+                            val anySelected = state.textTracks.any { it.selected }
+                            DropdownMenuItem(
+                                text = { Text("Off") },
+                                trailingIcon = {
+                                    if (!anySelected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                                },
+                                onClick = { onTextTrack(null) },
+                            )
+                            state.textTracks.forEachIndexed { index, track ->
+                                DropdownMenuItem(
+                                    text = { Text(trackName(track, index)) },
+                                    trailingIcon = {
+                                        if (track.selected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                                    },
+                                    onClick = { onTextTrack(track.id) },
                                 )
                             }
                         }
