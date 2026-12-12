@@ -179,8 +179,7 @@
   - ভাঙা (corrupt) ফাইল
 - **কেন:** P2, P3, M3 আর পরের libmpv — সবগুলো এই সেট দিয়ে যাচাই হবে। কোনো টেস্ট source set নেই, তাই এটাই regression-এর ভরসা।
 
-### P2 — Error বার্তা
-- [ ] অবস্থা
+[~] অবস্থা: কোড হয়েছে, build ও lint সফল। এমুলেটরে (API 37) ভাঙা/অসমর্থিত ফাইলে overlay আসে, "Next file" পরের ফাইলে যায় (আবার error হলে আবার overlay, চলার মতো ফাইলে overlay মুছে যায়)। বাস্তব ফোনে বাকি। ধরন-অনুযায়ী ফল: garbage MKV → `UnsupportedFormat`, এমুলেটরে ১০-bit HEVC → `DecoderFailed`, কাটা MP4 → `Unknown` (বার্তায় "ফাইল নষ্ট হতে পারে")
 - **করতে হবে:**
   - `PlaybackState.error`-কে কাঁচা string থেকে একটা ছোট sealed type-এ বদলানো:
     অসমর্থিত ফরম্যাট, ফাইল পাওয়া যায়নি / অনুমতি নেই, decoder ব্যর্থ, অজানা।

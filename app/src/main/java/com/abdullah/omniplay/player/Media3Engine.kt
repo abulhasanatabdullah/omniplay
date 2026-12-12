@@ -45,7 +45,12 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         override fun onEvents(player: Player, events: Player.Events) = pushState()
 
         override fun onPlayerError(error: PlaybackException) {
-            _state.value = _state.value.copy(error = error.errorCodeName)
+            _state.value = _state.value.copy(error = error.toPlaybackError())
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // A new file starts clean; an error belongs to the file that raised it.
+            _state.value = _state.value.copy(error = null)
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -132,7 +137,17 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     override fun seekBy(deltaMs: Long) = seekTo(player.currentPosition + deltaMs)
 
     override fun next() {
-        if (player.hasNextMediaItem()) player.seekToNextMediaItem()
+        if (!player.hasNextMediaItem()) return
+        player.seekToNextMediaItem()
+        // After an error the player sits idle and would not start the next item on its own.
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
+    }
+
+    override fun retry() {
+        _state.value = _state.value.copy(error = null)
+        player.prepare()
+        player.play()
     }
 
     override fun previous() {
@@ -162,6 +177,27 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         scope.cancel()
         detachView()
         player.removeListener(listener)
+    }
+
+    private fun PlaybackException.toPlaybackError(): PlaybackError = when (errorCode) {
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+        -> PlaybackError.UnsupportedFormat
+
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+        PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
+        -> PlaybackError.SourceUnavailable
+
+        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+        PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+        PlaybackException.ERROR_CODE_DECODING_FAILED,
+        -> PlaybackError.DecoderFailed
+
+        else -> PlaybackError.Unknown
     }
 
     private fun ResizeMode.toMedia3(): Int = when (this) {

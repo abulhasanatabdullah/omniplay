@@ -11,6 +11,24 @@ enum class ResizeMode { FIT, CROP, STRETCH }
 /** One entry in the playback queue. [id] is the MediaStore row id, or -1 for external files. */
 data class MediaEntry(val id: Long, val uri: Uri, val title: String)
 
+/**
+ * Why playback stopped, in terms the UI can explain. Deliberately engine-neutral: a libmpv engine
+ * will report the same kinds, and a failover to it is decided from [UnsupportedFormat] and
+ * [DecoderFailed].
+ */
+enum class PlaybackError {
+    /** The container or codec is not something this engine can read, or the file is damaged. */
+    UnsupportedFormat,
+
+    /** The file is gone, or the app is not allowed to read it. */
+    SourceUnavailable,
+
+    /** The codec is known but the device's decoder failed to start or crashed mid-stream. */
+    DecoderFailed,
+
+    Unknown,
+}
+
 data class PlaybackState(
     val ready: Boolean = false,
     val playing: Boolean = false,
@@ -25,7 +43,7 @@ data class PlaybackState(
     val currentTitle: String = "",
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
-    val error: String? = null,
+    val error: PlaybackError? = null,
 )
 
 /**
@@ -58,6 +76,9 @@ interface PlaybackEngine {
     fun seekTo(positionMs: Long)
     fun seekBy(deltaMs: Long)
     fun next()
+
+    /** Tries the current file again after an error. */
+    fun retry()
     fun previous()
     fun setSpeed(speed: Float)
     fun setResizeMode(mode: ResizeMode)
