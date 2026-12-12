@@ -8,8 +8,14 @@ import kotlinx.coroutines.flow.StateFlow
 /** How the video is fitted into the surface. Cycled by the resize button. */
 enum class ResizeMode { FIT, CROP, STRETCH }
 
-/** One entry in the playback queue. [id] is the MediaStore row id, or -1 for external files. */
-data class MediaEntry(val id: Long, val uri: Uri, val title: String)
+/** A subtitle file that lives next to nothing: the user picked it. [mimeType] is the standard type. */
+data class ExternalSubtitle(val uri: Uri, val mimeType: String, val name: String)
+
+/**
+ * One entry in the playback queue. [id] is the MediaStore row id, or -1 for external files.
+ * [subtitle] is the file the user attached to this video earlier, if any.
+ */
+data class MediaEntry(val id: Long, val uri: Uri, val title: String, val subtitle: ExternalSubtitle? = null)
 
 /**
  * Why playback stopped, in terms the UI can explain. Deliberately engine-neutral: a libmpv engine
@@ -107,6 +113,10 @@ interface PlaybackEngine {
 
     /** Shows the subtitle track with this id, or turns subtitles off when [id] is null. */
     fun selectTextTrack(id: String?)
+
+    /** Adds a subtitle file to the file now playing and shows it, keeping the position. */
+    fun addSubtitle(subtitle: ExternalSubtitle)
+
     fun setResizeMode(mode: ResizeMode)
 
     /** Ends playback and empties the queue. */

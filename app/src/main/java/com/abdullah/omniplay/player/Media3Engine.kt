@@ -117,19 +117,54 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
         if (items.isEmpty()) return
-        val mediaItems = items.map { entry ->
-            MediaItem.Builder()
-                .setUri(entry.uri)
-                // The MediaStore id rides along as the media id so resume positions can be keyed
-                // to the right file after an automatic transition.
-                .setMediaId(entry.id.toString())
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(entry.title).build())
-                .build()
-        }
+        val mediaItems = items.map { entry -> buildItem(entry.id, entry.uri, entry.title, entry.subtitle) }
         player.setMediaItems(mediaItems, startIndex.coerceIn(0, items.lastIndex), startPositionMs)
         player.prepare()
         player.playWhenReady = true
         pushState()
+    }
+
+    private fun buildItem(id: Long, uri: android.net.Uri, title: CharSequence, subtitle: ExternalSubtitle?): MediaItem =
+        MediaItem.Builder()
+            .setUri(uri)
+            // The MediaStore id rides along as the media id so resume positions can be keyed
+            // to the right file after an automatic transition.
+            .setMediaId(id.toString())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+            .apply {
+                if (subtitle != null) {
+                    // Media3 swaps a replaced item's contents in place when the media itself looks
+                    // unchanged, and then ignores subtitles added to it. A different cache key
+                    // makes it build the source again, so the new subtitle actually loads.
+                    setCustomCacheKey("subtitle:${subtitle.uri}")
+                    setSubtitleConfigurations(
+                        listOf(
+                            MediaItem.SubtitleConfiguration.Builder(subtitle.uri)
+                                .setMimeType(subtitle.mimeType)
+                                .setLabel(subtitle.name)
+                                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                                .build()
+                        )
+                    )
+                }
+            }
+            .build()
+
+    override fun addSubtitle(subtitle: ExternalSubtitle) {
+        val current = player.currentMediaItem ?: return
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        // A media item cannot be edited in place, so swap it for a copy that carries the subtitle.
+        // Re-preparing the same index keeps the queue and play/pause state; only the position has
+        // to be put back.
+        val replacement = buildItem(
+            current.mediaId.toLongOrNull() ?: -1L,
+            current.localConfiguration?.uri ?: return,
+            current.mediaMetadata.title ?: "",
+            subtitle,
+        )
+        player.replaceMediaItem(index, replacement)
+        player.seekTo(index, position)
     }
 
     override fun play() { player.play() }
