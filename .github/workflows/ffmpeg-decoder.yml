@@ -1,0 +1,88 @@
+name: Build FFmpeg decoder
+
+# Builds Media3's FFmpeg audio decoder extension (AC3, E-AC3, DTS, TrueHD) as an AAR. Media3 does
+# not publish this module to Maven, and building it needs Linux (the upstream script does not
+# support Windows), so it runs here, by hand only. Download the artifact and commit it as
+# app/libs/media3-decoder-ffmpeg.aar; see docs/ffmpeg-decoder.md.
+#
+# Run it again only when Media3 or the enabled decoder list changes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      media3_tag:
+        description: Media3 tag to build; must match media3 in gradle/libs.versions.toml
+        default: '1.11.1'
+      ffmpeg_branch:
+        description: FFmpeg branch to build (6.0 is the version the Media3 README recommends)
+        default: 'release/6.0'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build FFmpeg decoder AAR
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      # Tested NDK for this module per the Media3 README; ANDROID_API matches the app's minSdk.
+      NDK_VERSION: 26.1.10909125
+      ANDROID_API: 24
+      DECODERS: ac3 eac3 dca truehd
+
+    steps:
+      - name: Check out Media3
+        uses: actions/checkout@v7
+        with:
+          repository: androidx/media
+          ref: ${{ inputs.media3_tag || '1.11.1' }}
+          path: media
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install NDK and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" "cmake;3.31.6"
+
+      - name: Fetch FFmpeg
+        working-directory: media/libraries/decoder_ffmpeg/src/main/jni
+        run: git clone https://git.ffmpeg.org/ffmpeg.git --branch=${{ inputs.ffmpeg_branch || 'release/6.0' }} --depth=1
+
+      - name: Build FFmpeg for all ABIs
+        working-directory: media/libraries/decoder_ffmpeg/src/main/jni
+        run: |
+          MODULE="$GITHUB_WORKSPACE/media/libraries/decoder_ffmpeg/src/main"
+          ./build_ffmpeg.sh "$MODULE" "$ANDROID_HOME/ndk/${NDK_VERSION}" linux-x86_64 "$ANDROID_API" $DECODERS
+
+      - name: Build the AAR
+        working-directory: media
+        run: ./gradlew :lib-decoder-ffmpeg:assembleRelease --console=plain
+
+      - name: Record what was built
+        run: |
+          {
+            echo "media3: ${{ inputs.media3_tag || '1.11.1' }}"
+            echo "ffmpeg: $(git -C media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg describe --tags --always) (${{ inputs.ffmpeg_branch || 'release/6.0' }}, $(git -C media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg rev-parse HEAD))"
+            echo "ndk: ${NDK_VERSION}, api: ${ANDROID_API}"
+            echo "decoders: ${DECODERS}"
+            echo "configure flags: no --enable-gpl, no --enable-nonfree (LGPL)"
+          } | tee build-info.txt
+          cp media/libraries/decoder_ffmpeg/buildout/outputs/aar/*-release.aar media3-decoder-ffmpeg.aar 2>/dev/null \
+            || cp "$(find media -path '*decoder_ffmpeg*' -name '*release.aar' | head -1)" media3-decoder-ffmpeg.aar
+          ls -l media3-decoder-ffmpeg.aar
+          unzip -l media3-decoder-ffmpeg.aar | grep -E "\.so$" | tee -a build-info.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: media3-decoder-ffmpeg
+          path: |
+            media3-decoder-ffmpeg.aar
+            build-info.txt
+          retention-days: 7
+          if-no-files-found: error
