@@ -1,5 +1,6 @@
 package com.abdullah.omniplay.ui
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -68,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
+import com.abdullah.omniplay.SettingsActivity
 import com.abdullah.omniplay.data.LibraryState
 import com.abdullah.omniplay.data.VideoFolder
 import com.abdullah.omniplay.data.VideoItem
@@ -102,6 +105,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     onOpen: (VideoItem, List<VideoItem>) -> Unit,
 ) {
+    val context = LocalContext.current
     var openFolderKey by rememberSaveable { mutableStateOf<String?>(null) }
     val openFolder = remember(state.folders, openFolderKey) {
         state.folders.find { it.key == openFolderKey }
@@ -147,6 +151,9 @@ fun LibraryScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
+                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_open))
+                        }
                         if (currentTab == LibraryNavTab.VIDEOS || (currentTab == LibraryNavTab.FOLDERS && openFolder != null)) {
                             IconButton(onClick = { isSearchActive = !isSearchActive }) {
                                 Icon(
