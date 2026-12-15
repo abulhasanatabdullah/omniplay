@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
@@ -252,6 +254,8 @@ fun PlayerScreen(
                     textMenuOpen = textMenuOpen,
                     onTextMenu = { textMenuOpen = it },
                     onTextTrack = { engine.selectTextTrack(it); textMenuOpen = false },
+                    subtitleDelayMs = state.subtitleDelayMs,
+                    onSubtitleDelay = { engine.setSubtitleDelay(it) },
                     onPickSubtitle = {
                         textMenuOpen = false
                         // Subtitle files have no reliable MIME type, so let the picker show everything.
@@ -484,6 +488,8 @@ private fun Controls(
     textMenuOpen: Boolean,
     onTextMenu: (Boolean) -> Unit,
     onTextTrack: (String?) -> Unit,
+    subtitleDelayMs: Long,
+    onSubtitleDelay: (Long) -> Unit,
     onPickSubtitle: () -> Unit,
     onTogglePlay: () -> Unit,
     onScrub: (Float) -> Unit,
@@ -637,6 +643,22 @@ private fun Controls(
                                         if (track.selected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
                                     },
                                     onClick = { onTextTrack(track.id) },
+                                )
+                            }
+                            if (anySelected) {
+                                // Stays open while stepping, so the delay can be tuned against the picture.
+                                DropdownMenuItem(
+                                    text = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TextButton(onClick = { onSubtitleDelay(subtitleDelayMs - SUBTITLE_DELAY_STEP_MS) }) { Text("−") }
+                                            Text(
+                                                "Delay %+.1f s".format(subtitleDelayMs / 1000f),
+                                                modifier = Modifier.clickable { onSubtitleDelay(0L) },
+                                            )
+                                            TextButton(onClick = { onSubtitleDelay(subtitleDelayMs + SUBTITLE_DELAY_STEP_MS) }) { Text("+") }
+                                        }
+                                    },
+                                    onClick = {},
                                 )
                             }
                             DropdownMenuItem(

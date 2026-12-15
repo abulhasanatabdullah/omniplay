@@ -70,6 +70,8 @@ data class PlaybackState(
     val error: PlaybackError? = null,
     val audioTracks: List<TrackInfo> = emptyList(),
     val textTracks: List<TrackInfo> = emptyList(),
+    /** How much later (positive) or earlier (negative) subtitles show, in ms. */
+    val subtitleDelayMs: Long = 0L,
 )
 
 /**
@@ -116,6 +118,9 @@ interface PlaybackEngine {
 
     /** Adds a subtitle file to the file now playing and shows it, keeping the position. */
     fun addSubtitle(subtitle: ExternalSubtitle)
+
+    /** Shows subtitles [delayMs] later (positive) or earlier (negative) than the file says. */
+    fun setSubtitleDelay(delayMs: Long)
 
     fun setResizeMode(mode: ResizeMode)
 

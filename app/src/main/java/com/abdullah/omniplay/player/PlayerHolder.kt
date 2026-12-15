@@ -35,7 +35,7 @@ object PlayerHolder {
         val app = context.applicationContext
         return ExoPlayer.Builder(
             app,
-            DefaultRenderersFactory(app)
+            OmniRenderersFactory(app)
                 // Retry in software when a hardware decoder fails to initialise; this alone
                 // recovers a large share of "won't play" failures on low-end SoCs.
                 .setEnableDecoderFallback(true)
