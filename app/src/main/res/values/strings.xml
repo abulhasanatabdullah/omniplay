@@ -41,4 +41,12 @@
     <string name="player_error_retry">Try again</string>
     <string name="player_error_next">Next file</string>
     <string name="player_error_back">Go back</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_open">Settings</string>
+    <string name="settings_subtitles">Subtitles</string>
+    <string name="settings_size">Size: %1$d%%</string>
+    <string name="settings_text_color">Text colour</string>
+    <string name="settings_background_color">Background colour</string>
+    <string name="settings_reset">Reset to default</string>
+    <string name="settings_preview_text">This is how subtitles will look.</string>
 </resources>

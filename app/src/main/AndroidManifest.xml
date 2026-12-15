@@ -34,6 +34,11 @@
         </activity>
 
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.OmniPlay" />
+
+        <activity
             android:name=".player.PlayerActivity"
             android:exported="true"
             android:launchMode="singleTask"

@@ -16,6 +16,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.abdullah.omniplay.data.SubtitleStyleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -106,6 +107,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             useController = false
             setKeepContentOnPlayerReset(true)
             resizeMode = resize.toMedia3()
+            subtitleView?.applyStyle(SubtitleStyleStore.get(context))
             this.player = this@Media3Engine.player
             view = this
         }
