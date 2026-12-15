@@ -54,8 +54,10 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // A new file starts clean; an error belongs to the file that raised it.
-            _state.value = _state.value.copy(error = null)
+            // A new file starts clean; an error belongs to the file that raised it, and a
+            // subtitle delay was tuned for the previous file.
+            SubtitleDelay.ms = 0L
+            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L)
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -167,6 +169,14 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         )
         player.replaceMediaItem(index, replacement)
         player.seekTo(index, position)
+    }
+
+    override fun setSubtitleDelay(delayMs: Long) {
+        SubtitleDelay.ms = delayMs.coerceIn(-MAX_SUBTITLE_DELAY_MS, MAX_SUBTITLE_DELAY_MS)
+        _state.value = _state.value.copy(subtitleDelayMs = SubtitleDelay.ms)
+        // The renderer only reads the delay while it renders; seeking in place makes it drop the
+        // cue on screen and pick up the right one now, even while paused.
+        player.seekTo(player.currentMediaItemIndex, player.currentPosition)
     }
 
     override fun play() { player.play() }
