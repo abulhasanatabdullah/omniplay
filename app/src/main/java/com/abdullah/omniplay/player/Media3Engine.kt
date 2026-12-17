@@ -97,6 +97,9 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             durationMs = if (duration == C.TIME_UNSET) 0L else duration,
             bufferedMs = player.bufferedPosition.coerceAtLeast(0L),
             speed = player.playbackParameters.speed,
+            // Read here too: a screen opened onto a file already playing gets no size callback.
+            videoWidth = player.videoSize.width,
+            videoHeight = player.videoSize.height,
             currentId = player.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L,
             currentTitle = player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty(),
             hasNext = player.hasNextMediaItem(),

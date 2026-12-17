@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Subtitles
@@ -94,6 +95,7 @@ fun PlayerScreen(
     inPip: Boolean,
     onBack: () -> Unit,
     onEnterPip: () -> Unit,
+    onRotate: () -> Unit,
 ) {
     val context = LocalContext.current
     val state by engine.state.collectAsStateWithLifecycle()
@@ -272,6 +274,7 @@ fun PlayerScreen(
                     onBack = onBack,
                     onLock = { locked = true; controlsVisible = false },
                     onPip = onEnterPip,
+                    onRotate = onRotate,
                     onResize = {
                         resizeMode = ResizeMode.entries[(resizeMode.ordinal + 1) % ResizeMode.entries.size]
                         engine.setResizeMode(resizeMode)
@@ -497,6 +500,7 @@ private fun Controls(
     onBack: () -> Unit,
     onLock: () -> Unit,
     onPip: () -> Unit,
+    onRotate: () -> Unit,
     onResize: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -539,6 +543,9 @@ private fun Controls(
                     .weight(1f)
                     .padding(horizontal = 4.dp),
             )
+            IconButton(onClick = onRotate) {
+                Icon(Icons.Rounded.ScreenRotation, contentDescription = "Rotate", tint = Color.White)
+            }
             IconButton(onClick = onLock) {
                 Icon(Icons.Rounded.LockOpen, contentDescription = "Lock", tint = Color.White)
             }
