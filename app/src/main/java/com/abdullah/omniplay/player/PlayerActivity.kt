@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -33,6 +34,8 @@ import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.media.MediaStoreScanner
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -54,6 +57,9 @@ class PlayerActivity : ComponentActivity() {
     private var lastId: Long = -1L
     private var lastPositionMs: Long = 0L
     private var lastDurationMs: Long = 0L
+
+    /** Set by the rotate button. It beats the automatic choice until another file starts. */
+    private var orientationChosenFor: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +85,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         trackResumePositions()
+        followVideoOrientation()
 
         setContent {
             OmniPlayTheme(darkTheme = true, dynamicColor = false) {
@@ -87,6 +94,7 @@ class PlayerActivity : ComponentActivity() {
                     inPip = inPip,
                     onBack = { stopPlaybackAndExit() },
                     onEnterPip = { enterPipIfPossible() },
+                    onRotate = { rotate() },
                 )
             }
         }
@@ -241,6 +249,38 @@ class PlayerActivity : ComponentActivity() {
                 if (state.durationMs > 0) lastDurationMs = state.durationMs
             }
         }
+    }
+
+    /**
+     * Turns the screen to suit the video: wide goes landscape, tall goes portrait. The sensor
+     * variants are used so it works with the phone's auto-rotate switched off, while still letting
+     * the user flip the phone end for end.
+     */
+    private fun followVideoOrientation() {
+        lifecycleScope.launch {
+            engine.state
+                .map { Triple(it.currentId, it.videoWidth, it.videoHeight) }
+                .distinctUntilChanged()
+                .collect { (id, width, height) ->
+                    if (width <= 0 || height <= 0 || orientationChosenFor == id) return@collect
+                    orientationChosenFor = null
+                    requestedOrientation = when {
+                        width > height -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        height > width -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                }
+        }
+    }
+
+    private fun rotate() {
+        orientationChosenFor = engine.state.value.currentId
+        requestedOrientation =
+            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
     }
 
     private fun hideSystemBars() {
