@@ -30,6 +30,7 @@ import com.abdullah.omniplay.data.SubtitleStore
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Brightness6
@@ -77,6 +78,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah.omniplay.R
@@ -276,6 +278,7 @@ fun PlayerScreen(
                     audioMenuOpen = audioMenuOpen,
                     onAudioMenu = { audioMenuOpen = it },
                     onAudioTrack = { engine.selectAudioTrack(it); audioMenuOpen = false },
+                    onCycleLoop = { engine.cycleLoop() },
                     sleepMenuOpen = sleepMenuOpen,
                     onSleepMenu = { sleepMenuOpen = it },
                     onSleepTimer = { engine.setSleepTimer(it); sleepMenuOpen = false },
@@ -532,6 +535,7 @@ private fun Controls(
     audioMenuOpen: Boolean,
     onAudioMenu: (Boolean) -> Unit,
     onAudioTrack: (String) -> Unit,
+    onCycleLoop: () -> Unit,
     sleepMenuOpen: Boolean,
     onSleepMenu: (Boolean) -> Unit,
     onSleepTimer: (Int?) -> Unit,
@@ -721,6 +725,25 @@ private fun Controls(
                                 onClick = onPickSubtitle,
                             )
                         }
+                    }
+                }
+                // The A / A-B label sits on the icon rather than beside it, so the buttons to its
+                // right do not shift when it appears (a second tap would miss).
+                Box {
+                    IconButton(onClick = onCycleLoop) {
+                        Icon(
+                            Icons.Rounded.Repeat,
+                            contentDescription = "A-B repeat",
+                            tint = if (state.loopStartMs >= 0) Color(0xFFFFB74D) else Color.White,
+                        )
+                    }
+                    if (state.loopStartMs >= 0) {
+                        Text(
+                            if (state.loopEndMs >= 0) "A-B" else "A",
+                            color = Color(0xFFFFB74D),
+                            fontSize = 10.sp,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp),
+                        )
                     }
                 }
                 Box {

@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+private const val MIN_LOOP_MS = 500L
+
 /**
  * Media3/ExoPlayer implementation of [PlaybackEngine].
  *
@@ -86,15 +88,23 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         // Position is polled rather than pushed; Player has no continuous progress callback.
         scope.launch {
             while (isActive) {
-                if (player.isPlaying) pushState()
-                delay(200)
+                if (player.isPlaying) {
+                    enforceLoop()
+                    pushState()
+                }
+                // Finer while looping, so B is hit close to where it was set.
+                delay(if (_state.value.loopEndMs >= 0) 50 else 200)
             }
         }
     }
 
     private fun pushState() {
         val duration = player.duration
+        val newId = player.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L
+        val fileChanged = newId != _state.value.currentId
         _state.value = _state.value.copy(
+            loopStartMs = if (fileChanged) -1L else _state.value.loopStartMs,
+            loopEndMs = if (fileChanged) -1L else _state.value.loopEndMs,
             ready = player.playbackState != Player.STATE_IDLE,
             playing = player.isPlaying,
             buffering = player.playbackState == Player.STATE_BUFFERING,
@@ -105,7 +115,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             // Read here too: a screen opened onto a file already playing gets no size callback.
             videoWidth = player.videoSize.width,
             videoHeight = player.videoSize.height,
-            currentId = player.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L,
+            currentId = newId,
             currentTitle = player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty(),
             hasNext = player.hasNextMediaItem(),
             hasPrevious = player.hasPreviousMediaItem(),
@@ -220,6 +230,26 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         // Match every other player: restart the current file unless already near its start.
         if (player.currentPosition > 3_000L || !player.hasPreviousMediaItem()) player.seekTo(0L)
         else player.seekToPreviousMediaItem()
+    }
+
+    override fun cycleLoop() {
+        val s = _state.value
+        val now = player.currentPosition.coerceAtLeast(0L)
+        _state.value = when {
+            s.loopStartMs < 0 -> s.copy(loopStartMs = now)
+            s.loopEndMs < 0 ->
+                // A section shorter than this would just stutter; treat the tap as a mistake.
+                if (now - s.loopStartMs < MIN_LOOP_MS) s.copy(loopStartMs = -1L)
+                else s.copy(loopEndMs = now)
+            else -> s.copy(loopStartMs = -1L, loopEndMs = -1L)
+        }
+    }
+
+    /** Called from the polling loop: at B, jump back to A. */
+    private fun enforceLoop() {
+        val s = _state.value
+        if (s.loopEndMs < 0 || s.loopStartMs < 0) return
+        if (player.currentPosition >= s.loopEndMs) player.seekTo(s.loopStartMs)
     }
 
     override fun setSleepTimer(minutes: Int?) {
