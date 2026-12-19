@@ -1,7 +1,13 @@
 package com.abdullah.omniplay.player
 
+import android.content.BroadcastReceiver
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -10,6 +16,7 @@ import android.provider.MediaStore
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import androidx.core.content.ContextCompat
 import com.abdullah.omniplay.data.SubtitleStyleStore
 import dev.jdtech.mpv.MPVLib
 import dev.jdtech.mpv.MPVLib.MpvEndFileReason
@@ -34,8 +41,13 @@ import kotlin.math.abs
  *
  * Unlike [Media3Engine] it owns its player: one mpv instance, created with the engine and
  * destroyed with it. The queue is kept here, one file loaded at a time, because mpv's own
- * playlist would need every file opened up front. There is no background playback and no
- * notification yet: when the render surface goes away the file is paused.
+ * playlist would need every file opened up front.
+ *
+ * It outlives the player screen, like the ExoPlayer in [PlayerHolder]: [MpvHolder] owns it and
+ * [PlaybackService] releases it. When the render surface goes away (Home, another app) video
+ * output and decoding stop but the audio keeps playing, and [MpvSessionPlayer] shows it in the
+ * media notification. Audio focus and "headphones unplugged" are handled here, because mpv knows
+ * nothing about either.
  */
 class MpvEngine(context: Context) : PlaybackEngine {
 
@@ -117,6 +129,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
                 when (property) {
                     "pause" -> {
                         userPaused = value
+                        if (!value) requestAudioFocus()
                         publishPlaying()
                     }
                     "paused-for-cache" -> {
@@ -169,16 +182,97 @@ class MpvEngine(context: Context) : PlaybackEngine {
         applySubtitleStyle()
     }
 
+    // ---- audio focus ------------------------------------------------------------------------
+
+    private val audioManager = appContext.getSystemService(AudioManager::class.java)
+    private var focusRequest: AudioFocusRequest? = null
+    private var resumeOnFocusGain = false
+    private var ducked = false
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        main.post {
+            if (released) return@post
+            when (change) {
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    resumeOnFocusGain = false
+                    mpv.setPropertyBoolean("pause", true)
+                    abandonAudioFocus()
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    resumeOnFocusGain = !userPaused
+                    mpv.setPropertyBoolean("pause", true)
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                    ducked = true
+                    applyVolume()
+                }
+                AudioManager.AUDIOFOCUS_GAIN -> {
+                    ducked = false
+                    applyVolume()
+                    if (resumeOnFocusGain) {
+                        resumeOnFocusGain = false
+                        mpv.setPropertyBoolean("pause", false)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestAudioFocus() {
+        if (focusRequest != null) return
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .build(),
+            )
+            .setOnAudioFocusChangeListener(focusListener, main)
+            .build()
+        if (audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            focusRequest = request
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        focusRequest = null
+    }
+
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!released) mpv.setPropertyBoolean("pause", true)
+        }
+    }
+
+    init {
+        ContextCompat.registerReceiver(
+            appContext,
+            noisyReceiver,
+            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    /** mpv's volume is a software gain: 100 is the file as it is, 200 is twice the signal (+6 dB). */
+    private fun applyVolume() {
+        val gain = 100.0 + 100.0 * _state.value.loudnessBoost
+        mpv.setPropertyDouble("volume", if (ducked) gain * 0.2 else gain)
+    }
+
     // ---- view -------------------------------------------------------------------------------
 
     override fun createView(context: Context): View =
         SurfaceView(context).also { view ->
             surfaceView = view
+            var attached: SurfaceHolder? = null
             view.holder.addCallback(object : SurfaceHolder.Callback {
                 override fun surfaceCreated(holder: SurfaceHolder) {
                     if (released) return
+                    attached = holder
                     mpv.attachSurface(holder.surface)
                     mpv.setPropertyString("vo", "gpu")
+                    mpv.setPropertyString("vid", "auto")
                 }
 
                 override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -187,9 +281,12 @@ class MpvEngine(context: Context) : PlaybackEngine {
                 }
 
                 override fun surfaceDestroyed(holder: SurfaceHolder) {
-                    if (released) return
-                    // No background playback from this engine yet: without a surface, pause.
-                    mpv.setPropertyBoolean("pause", true)
+                    // A view that was replaced can lose its surface after the new one has
+                    // attached; only the surface mpv is actually using counts.
+                    if (released || attached !== holder) return
+                    attached = null
+                    // Audio carries on in the background; stop drawing and decoding video.
+                    mpv.setPropertyString("vid", "no")
                     mpv.setPropertyString("vo", "null")
                     mpv.detachSurface()
                 }
@@ -412,8 +509,8 @@ class MpvEngine(context: Context) : PlaybackEngine {
         val clamped = level.coerceIn(0f, 1f)
         // mpv's volume is a software gain: 100 is the file as it is, 200 is twice the signal,
         // the same +6 dB the Media3 path gets from its loudness enhancer.
-        mpv.setPropertyDouble("volume", 100.0 + 100.0 * clamped)
         _state.update { it.copy(loudnessBoost = clamped) }
+        applyVolume()
     }
 
     // ---- tracks and subtitles ---------------------------------------------------------------
@@ -506,14 +603,17 @@ class MpvEngine(context: Context) : PlaybackEngine {
         loadToken++
         queue = emptyList()
         mpv.command(arrayOf("stop"))
+        abandonAudioFocus()
         _state.update { PlaybackState() }
     }
 
-    /** Frees mpv. The engine cannot be used afterwards. */
+    /** Frees mpv. The engine cannot be used afterwards. Only [MpvHolder] calls this. */
     fun dispose() {
         if (released) return
         released = true
         clearSleep()
+        abandonAudioFocus()
+        runCatching { appContext.unregisterReceiver(noisyReceiver) }
         scope.cancel()
         main.removeCallbacksAndMessages(null)
         mpv.removeObserver(observer)

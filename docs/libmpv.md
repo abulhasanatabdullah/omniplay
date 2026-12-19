@@ -12,7 +12,16 @@ debug build-এ জোর করে libmpv চালানো যায়: `adb
 
 queue (একবারে একটা ফাইল খোলে, তাই fd জমে না), seek, speed, next/previous, অডিও/সাবটাইটেল ট্র্যাক বাছা, সাইডকার সাবটাইটেল (cache-এ কপি করে `sub-add`), সাবটাইটেল delay (`sub-delay`), সাবটাইটেল স্টাইল (আকার, রং, পটভূমি), resize মোড, A-B repeat, sleep timer, ভলিউম boost (`volume` ১০০–২০০), resume অবস্থান (`start=`)।
 
-**সীমা:** ব্যাকগ্রাউন্ড প্লেব্যাক ও notification নেই (surface চলে গেলে pause), অডিও delay UI নেই, libmpv-র জন্য MediaSession নেই।
+**সীমা:** অডিও delay UI নেই।
+
+## ব্যাকগ্রাউন্ড অডিও ([~], ফোনে যাচাই হয়নি)
+
+- `MpvHolder` প্রক্রিয়ায় একটাই `MpvEngine` রাখে, ঠিক `PlayerHolder`-এর মতো। activity এটা ছাড়ে না, `PlaybackService.onDestroy` ছাড়ে (Back চাপলে `stopService` তাই libmpv-ও বন্ধ)।
+- surface চলে গেলে (Home, অন্য অ্যাপ) ভিডিও আউটপুট ও ডিকোড বন্ধ (`vo=null`, `vid=no`), অডিও চলতে থাকে। surface ফিরলে `vid=auto`।
+- `MpvSessionPlayer` (`SimpleBasePlayer`) engine-এর অবস্থা Media3-কে `Player` হিসেবে দেখায়। `PlaybackService` `MpvHolder.active` দেখে MediaSession-এর player ExoPlayer থেকে এটাতে বদলায়, তাই notification, lock screen আর হেডসেট বোতাম libmpv-তেও চলে। playlist শুধু বর্তমান ফাইল, next/previous seek কমান্ড দিয়ে।
+- mpv নিজে audio focus বা "হেডফোন খুলে গেল" জানে না, তাই `MpvEngine` নিজে সামলায়: focus হারালে pause (সাময়িক হলে ফিরলে চালু), duck হলে ভলিউম ২০%, `ACTION_AUDIO_BECOMING_NOISY`-এ pause।
+- notification থেকে activity খুললে `FailoverEngine` চলমান `MpvEngine` তুলে নেয়।
+- **যাচাই হয়নি:** ফোন লক থাকায় চালিয়ে দেখা যায়নি। বিল্ড ও lint পাস করেছে মাত্র।
 
 ## ফোনে যাচাই হয়েছে
 
