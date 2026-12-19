@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.abdullah.omniplay"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
@@ -61,6 +61,8 @@ dependencies {
     // Software audio decoders (AC3, E-AC3, DTS, TrueHD) that MediaCodec lacks on many phones.
     // Built by .github/workflows/ffmpeg-decoder.yml; see docs/ffmpeg-decoder.md.
     implementation(files("libs/media3-decoder-ffmpeg.aar"))
+    // LGPL libmpv, arm64-v8a only. Built by the omniplay-libmpv repo; see docs/libmpv.md.
+    implementation(files("libs/libmpv-lgpl-arm64.aar"))
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.common)

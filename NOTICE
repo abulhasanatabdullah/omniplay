@@ -9,3 +9,13 @@ This product includes software developed by third parties:
   audio decoding. FFmpeg is built without --enable-gpl and --enable-nonfree. The exact FFmpeg
   commit, build flags and the recipe to rebuild it are in docs/ffmpeg-decoder.md,
   app/libs/media3-decoder-ffmpeg.build-info.txt and .github/workflows/ffmpeg-decoder.yml.
+
+* mpv (GNU Lesser General Public License, version 2.1 or later) - https://mpv.io
+  Built with -Dgpl=false and used through libmpv.so.
+* FFmpeg 9.1 inside libmpv (GNU Lesser General Public License, version 3 or later, because it is
+  built with --enable-version3, without --enable-gpl and --enable-nonfree) - https://ffmpeg.org
+  Linked into libmpv as libavcodec.so, libavformat.so and the other libav*/libsw* libraries.
+* libass (ISC), libplacebo (LGPL 2.1+), dav1d (BSD-2-Clause), FriBidi (LGPL 2.1+), HarfBuzz, FreeType,
+  Fontconfig, libunibreak, libxml2, Lua, curl, Mbed TLS (Apache-2.0), all linked into libmpv.
+  The exact versions, the upstream commit and the changes made are in
+  app/libs/libmpv-lgpl-arm64.build-info.txt; the build recipe is in docs/libmpv.md.

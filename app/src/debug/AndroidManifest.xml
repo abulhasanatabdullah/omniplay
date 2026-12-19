@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug-only entry point for trying libmpv on a file; see docs/libmpv.md. -->
+    <application>
+        <activity
+            android:name="com.abdullah.omniplay.MpvSpikeActivity"
+            android:exported="true" />
+    </application>
+</manifest>

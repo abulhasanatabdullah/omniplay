@@ -152,8 +152,10 @@ README "The architecture decision that matters".
 
 Pinned in `gradle/libs.versions.toml`, matched to the toolchain already proven on this machine
 (see the sibling `snapgrab` project): AGP 9.5.3, Kotlin 2.4.21, Gradle 9.6.0,
-Compose BOM 2026.06.01, Media3 1.11.1, Room 2.8.5 via KSP 2.3.6. minSdk 24, target/compile 36,
+Compose BOM 2026.06.01, Media3 1.11.1, Room 2.8.5 via KSP 2.3.6. minSdk 26, target/compile 36,
 JVM 17.
 
-No native libraries and no ABI splits yet. Once libmpv lands (Phase 4), ABI splits become
-mandatory.
+Native libraries: the Media3 FFmpeg audio decoder (`app/libs/media3-decoder-ffmpeg.aar`, all ABIs) and an
+LGPL libmpv (`app/libs/libmpv-lgpl-arm64.aar`, arm64 only, not used by any engine yet; see
+`docs/libmpv.md`). Never swap in a prebuilt libmpv from Maven: those are built with `--enable-gpl`.
+There are no ABI splits yet; they become mandatory once libmpv backs a real engine.
