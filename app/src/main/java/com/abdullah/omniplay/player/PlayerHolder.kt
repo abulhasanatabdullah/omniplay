@@ -26,6 +26,10 @@ object PlayerHolder {
 
     private var player: ExoPlayer? = null
     private var booster: LoudnessBooster? = null
+    private var sleepTimer: SleepTimer? = null
+
+    /** Sleep timer for the running player, or null when there is none. */
+    fun sleepTimer(): SleepTimer? = sleepTimer
 
     /** Volume boost for the running player, or null when there is none. */
     fun loudnessBooster(): LoudnessBooster? = booster
@@ -53,12 +57,17 @@ object PlayerHolder {
                 /* handleAudioFocus = */ true,
             )
             setHandleAudioBecomingNoisy(true)
-        }.also { booster = LoudnessBooster(it) }
+        }.also {
+            booster = LoudnessBooster(it)
+            sleepTimer = SleepTimer(it)
+        }
     }
 
     fun release() {
         booster?.release()
         booster = null
+        sleepTimer?.release()
+        sleepTimer = null
         player?.release()
         player = null
     }

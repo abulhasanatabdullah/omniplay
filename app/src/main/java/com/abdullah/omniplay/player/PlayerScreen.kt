@@ -24,10 +24,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.os.SystemClock
 import android.widget.Toast
 import com.abdullah.omniplay.data.SubtitleStore
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Brightness6
@@ -59,6 +61,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.TextButton
@@ -86,6 +89,7 @@ import kotlin.math.roundToInt
 
 private const val DOUBLE_TAP_SEEK_MS = 10_000L
 private const val CONTROLS_TIMEOUT_MS = 3_500L
+private val SLEEP_MINUTES = listOf(15, 30, 60)
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
 /** What the transient centre HUD is currently reporting. */
@@ -118,6 +122,7 @@ fun PlayerScreen(
     var speedMenuOpen by remember { mutableStateOf(false) }
     var audioMenuOpen by remember { mutableStateOf(false) }
     var textMenuOpen by remember { mutableStateOf(false) }
+    var sleepMenuOpen by remember { mutableStateOf(false) }
     val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val subtitle = SubtitleStore.describe(context, uri)
@@ -271,6 +276,10 @@ fun PlayerScreen(
                     audioMenuOpen = audioMenuOpen,
                     onAudioMenu = { audioMenuOpen = it },
                     onAudioTrack = { engine.selectAudioTrack(it); audioMenuOpen = false },
+                    sleepMenuOpen = sleepMenuOpen,
+                    onSleepMenu = { sleepMenuOpen = it },
+                    onSleepTimer = { engine.setSleepTimer(it); sleepMenuOpen = false },
+                    onSleepAtEnd = { engine.setSleepAtEndOfFile(); sleepMenuOpen = false },
                     textMenuOpen = textMenuOpen,
                     onTextMenu = { textMenuOpen = it },
                     onTextTrack = { engine.selectTextTrack(it); textMenuOpen = false },
@@ -523,6 +532,10 @@ private fun Controls(
     audioMenuOpen: Boolean,
     onAudioMenu: (Boolean) -> Unit,
     onAudioTrack: (String) -> Unit,
+    sleepMenuOpen: Boolean,
+    onSleepMenu: (Boolean) -> Unit,
+    onSleepTimer: (Int?) -> Unit,
+    onSleepAtEnd: () -> Unit,
     textMenuOpen: Boolean,
     onTextMenu: (Boolean) -> Unit,
     onTextTrack: (String?) -> Unit,
@@ -708,6 +721,52 @@ private fun Controls(
                                 onClick = onPickSubtitle,
                             )
                         }
+                    }
+                }
+                Box {
+                    val sleep = state.sleepTimer
+                    IconButton(onClick = { onSleepMenu(true) }) {
+                        Icon(
+                            Icons.Rounded.Bedtime,
+                            contentDescription = "Sleep timer",
+                            tint = if (sleep.active) Color(0xFFFFB74D) else Color.White,
+                        )
+                    }
+                    DropdownMenu(expanded = sleepMenuOpen, onDismissRequest = { onSleepMenu(false) }) {
+                        // Counts down on screen only while the menu is open; the timer itself runs
+                        // in the player's service.
+                        val now by produceState(SystemClock.elapsedRealtime(), sleep.endsAtMs) {
+                            while (true) {
+                                value = SystemClock.elapsedRealtime()
+                                delay(1000)
+                            }
+                        }
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    when {
+                                        sleep.endsAtMs >= 0 ->
+                                            "Off (" + formatDuration((sleep.endsAtMs - now).coerceAtLeast(0L)) + " left)"
+                                        sleep.atEndOfFile -> "Off (at end of file)"
+                                        else -> "Off"
+                                    },
+                                )
+                            },
+                            trailingIcon = {
+                                if (!sleep.active) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                            },
+                            onClick = { onSleepTimer(null) },
+                        )
+                        SLEEP_MINUTES.forEach { minutes ->
+                            DropdownMenuItem(
+                                text = { Text("$minutes minutes") },
+                                onClick = { onSleepTimer(minutes) },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text("End of this file") },
+                            onClick = onSleepAtEnd,
+                        )
                     }
                 }
                 Box {
