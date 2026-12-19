@@ -72,6 +72,8 @@ data class PlaybackState(
     val textTracks: List<TrackInfo> = emptyList(),
     /** How much later (positive) or earlier (negative) subtitles show, in ms. */
     val subtitleDelayMs: Long = 0L,
+    /** Volume above the system maximum: 0 is none, 1 is the most (twice the signal). */
+    val loudnessBoost: Float = 0f,
 )
 
 /**
@@ -109,6 +111,9 @@ interface PlaybackEngine {
     fun retry()
     fun previous()
     fun setSpeed(speed: Float)
+
+    /** Plays louder than the system volume allows. [level] runs from 0 (off) to 1 (the most). */
+    fun setLoudnessBoost(level: Float)
 
     /** Switches to the audio track with this [TrackInfo.id]; playback position is kept. */
     fun selectAudioTrack(id: String)

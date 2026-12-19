@@ -82,6 +82,7 @@ import com.abdullah.omniplay.ui.formatOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val DOUBLE_TAP_SEEK_MS = 10_000L
 private const val CONTROLS_TIMEOUT_MS = 3_500L
@@ -201,11 +202,16 @@ fun PlayerScreen(
                     // every event going down. Accumulate in our own float and write the
                     // rounded step. If the system value is not the one we last wrote, the user
                     // used the hardware buttons: start again from where it really is.
+                    // The scale runs 0..2: up to 1 it is the system volume, past 1 the system
+                    // volume stays at its maximum and the rest is added as gain (see
+                    // LoudnessBooster).
                     if (volume < 0f || context.volumeFraction() != volumeWritten) {
-                        volume = context.volumeFraction()
+                        val system = context.volumeFraction()
+                        volume = if (system >= 1f) 1f + engine.state.value.loudnessBoost else system
                     }
-                    volume = (volume + delta).coerceIn(0f, 1f)
-                    context.setVolumeFraction(volume)
+                    volume = (volume + delta).coerceIn(0f, 2f)
+                    context.setVolumeFraction(volume.coerceAtMost(1f))
+                    engine.setLoudnessBoost((volume - 1f).coerceAtLeast(0f))
                     volumeWritten = context.volumeFraction()
                     hudValue = volume
                     hud = Hud.VOLUME
@@ -475,19 +481,28 @@ private fun Hud(hud: Hud, value: Float, seekMs: Long, absoluteMs: Long, label: S
                     }
                 }
                 Hud.BRIGHTNESS, Hud.VOLUME -> {
+                    val scale = if (hud == Hud.VOLUME) 2f else 1f
                     Icon(
                         if (hud == Hud.BRIGHTNESS) Icons.Rounded.Brightness6 else Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = null,
                         tint = Color.White,
                     )
                     LinearProgressIndicator(
-                        progress = { value },
-                        color = Color.White,
+                        progress = { value / scale },
+                        color = if (value > 1f) Color(0xFFFFB74D) else Color.White,
                         trackColor = Color.White.copy(alpha = 0.3f),
                         modifier = Modifier
                             .padding(top = 10.dp)
                             .size(width = 120.dp, height = 4.dp),
                     )
+                    if (hud == Hud.VOLUME) {
+                        Text(
+                            "${(value * 100).roundToInt()}%",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                 }
                 Hud.BOOST -> Text("2x", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Hud.RESIZE -> Text(label, color = Color.White, style = MaterialTheme.typography.titleMedium)
