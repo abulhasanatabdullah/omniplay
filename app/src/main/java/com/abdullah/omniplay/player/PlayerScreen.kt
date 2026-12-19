@@ -30,6 +30,7 @@ import com.abdullah.omniplay.data.SubtitleStore
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Brightness6
@@ -276,6 +277,7 @@ fun PlayerScreen(
                     audioMenuOpen = audioMenuOpen,
                     onAudioMenu = { audioMenuOpen = it },
                     onAudioTrack = { engine.selectAudioTrack(it); audioMenuOpen = false },
+                    onCycleLoop = { engine.cycleLoop() },
                     sleepMenuOpen = sleepMenuOpen,
                     onSleepMenu = { sleepMenuOpen = it },
                     onSleepTimer = { engine.setSleepTimer(it); sleepMenuOpen = false },
@@ -532,6 +534,7 @@ private fun Controls(
     audioMenuOpen: Boolean,
     onAudioMenu: (Boolean) -> Unit,
     onAudioTrack: (String) -> Unit,
+    onCycleLoop: () -> Unit,
     sleepMenuOpen: Boolean,
     onSleepMenu: (Boolean) -> Unit,
     onSleepTimer: (Int?) -> Unit,
@@ -721,6 +724,21 @@ private fun Controls(
                                 onClick = onPickSubtitle,
                             )
                         }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onCycleLoop) {
+                        Icon(
+                            Icons.Rounded.Repeat,
+                            contentDescription = "A-B repeat",
+                            tint = if (state.loopStartMs >= 0) Color(0xFFFFB74D) else Color.White,
+                        )
+                    }
+                    if (state.loopStartMs >= 0) {
+                        Text(
+                            if (state.loopEndMs >= 0) "A–B" else "A",
+                            color = Color(0xFFFFB74D),
+                        )
                     }
                 }
                 Box {

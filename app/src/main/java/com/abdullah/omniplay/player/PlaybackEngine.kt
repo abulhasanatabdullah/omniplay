@@ -75,6 +75,9 @@ data class PlaybackState(
     /** Volume above the system maximum: 0 is none, 1 is the most (twice the signal). */
     val loudnessBoost: Float = 0f,
     val sleepTimer: SleepTimerState = SleepTimerState(),
+    /** A-B repeat: -1 means that point is not set. Both set means the section is looping. */
+    val loopStartMs: Long = -1L,
+    val loopEndMs: Long = -1L,
 )
 
 /**
@@ -121,6 +124,12 @@ interface PlaybackEngine {
 
     /** Pauses playback when the file now playing ends. */
     fun setSleepAtEndOfFile()
+
+    /**
+     * Steps A-B repeat: the first call marks A at the current position, the second marks B and
+     * starts looping A to B, the third clears it. Clears itself when the file changes.
+     */
+    fun cycleLoop()
 
     /** Switches to the audio track with this [TrackInfo.id]; playback position is kept. */
     fun selectAudioTrack(id: String)
