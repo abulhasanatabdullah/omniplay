@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-private const val MIN_LOOP_MS = 500L
+internal const val MIN_LOOP_MS = 500L
 
 /**
  * Media3/ExoPlayer implementation of [PlaybackEngine].
@@ -46,6 +46,9 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     override val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
     private var view: PlayerView? = null
+
+    /** Whether anything is queued in the shared player. */
+    val hasMedia: Boolean get() = player.mediaItemCount > 0
     private var resize: ResizeMode = ResizeMode.FIT
 
     private val listener = object : Player.Listener {
