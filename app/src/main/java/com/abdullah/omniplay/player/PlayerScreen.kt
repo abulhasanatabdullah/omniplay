@@ -68,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -102,6 +103,9 @@ fun PlayerScreen(
 
     var controlsVisible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
+    val zoom = remember { ZoomState() }
+    // Zoom belongs to the picture in front of you; a different file starts unzoomed.
+    LaunchedEffect(state.currentId) { zoom.reset() }
     var resizeMode by remember { mutableStateOf(ResizeMode.FIT) }
     val resizeLabel = stringResource(
         when (resizeMode) {
@@ -165,12 +169,20 @@ fun PlayerScreen(
     ) {
         AndroidView(
             factory = { ctx -> engine.createView(ctx) },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = zoom.scale
+                    scaleY = zoom.scale
+                    translationX = zoom.translationX
+                    translationY = zoom.translationY
+                },
         )
 
         if (!inPip) {
             GestureLayer(
                 locked = locked,
+                zoom = zoom,
                 onToggleControls = { controlsVisible = !controlsVisible },
                 onDoubleTapSeek = { forward ->
                     engine.seekBy(if (forward) DOUBLE_TAP_SEEK_MS else -DOUBLE_TAP_SEEK_MS)
@@ -278,6 +290,7 @@ fun PlayerScreen(
                     onResize = {
                         resizeMode = ResizeMode.entries[(resizeMode.ordinal + 1) % ResizeMode.entries.size]
                         engine.setResizeMode(resizeMode)
+                        zoom.reset()
                         hud = Hud.RESIZE
                     },
                     onPrevious = { engine.previous() },
@@ -364,6 +377,7 @@ private fun ErrorOverlay(
 @Composable
 private fun GestureLayer(
     locked: Boolean,
+    zoom: ZoomState,
     onToggleControls: () -> Unit,
     onDoubleTapSeek: (forward: Boolean) -> Unit,
     onBrightness: (delta: Float) -> Unit,
@@ -376,11 +390,15 @@ private fun GestureLayer(
     Box(
         Modifier
             .fillMaxSize()
+            // First, so it sees every touch before the handlers below; see zoomGestures.
+            .zoomGestures(zoom, enabled = !locked)
             .pointerInput(locked) {
                 if (locked) return@pointerInput
                 detectTapGestures(
-                    onTap = { onToggleControls() },
-                    onDoubleTap = { offset -> onDoubleTapSeek(offset.x > size.width / 2f) },
+                    onTap = { if (!zoom.gestureActive) onToggleControls() },
+                    onDoubleTap = { offset ->
+                        if (!zoom.gestureActive) onDoubleTapSeek(offset.x > size.width / 2f)
+                    },
                 )
             }
             .pointerInput(locked) {
@@ -401,6 +419,8 @@ private fun GestureLayer(
                         axis = 0
                     },
                 ) { change, drag ->
+                    // A pinch, or dragging a zoomed picture, is not a seek or a level change.
+                    if (zoom.gestureActive) return@detectDragGestures
                     if (axis == 0) {
                         axis = if (abs(drag.x) > abs(drag.y)) 1 else 2
                     }
@@ -422,7 +442,7 @@ private fun GestureLayer(
                     val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         waitForUpOrCancellation()
                     }
-                    if (released == null) {
+                    if (released == null && !zoom.gestureActive) {
                         onBoostStart()
                         waitForUpOrCancellation()
                         onBoostEnd()
