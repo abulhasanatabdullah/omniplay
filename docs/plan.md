@@ -267,7 +267,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - **করতে হবে:** render view-তে scale/translation বসানো। resize মোড বদলালে zoom রিসেট।
 
 ### C3 — ১০০%-এর বেশি ভলিউম
-- [ ] অবস্থা
+- [~] অবস্থা: ভলিউম gesture-এর পরিসর ০–২০০%। ১০০% পর্যন্ত সিস্টেম ভলিউম, তার উপরে সিস্টেম ভলিউম সর্বোচ্চে রেখে `LoudnessEnhancer`-এ gain (২০০% = +৬ dB, `LoudnessBooster`)। `PlayerHolder` এটা player-এর সাথে বানায় ও ছাড়ে, আর `onAudioSessionIdChanged`-এ আবার বসায়। পর্দায় ১০০%-এর বেশি হলে কমলা বার ও শতাংশ দেখায়। প্লেয়ার পর্দা খুললে boost ০ থেকে শুরু। ফোনে যাচাই: gesture-এ ১৩৯% দেখায়, সিস্টেম ভলিউম ১৬/১৬-ই থাকে, audio_flinger-এ Loudness Enhancer effect চালু (`Enabled y`) দেখা গেছে, নিচে টানলে কমে। **সত্যিই জোরে শোনায় কিনা কানে শোনা হয়নি**, আর ব্যাকগ্রাউন্ডে (নোটিফিকেশন থেকে) boost যাচাই হয়নি
 - **করতে হবে:**
   - player-এর audio session id-তে `LoudnessEnhancer` বসানো, ভলিউম gesture ১০০%-এর উপরে গেলে gain বাড়ানো (সর্বোচ্চ ~২০০%)।
   - session id বদলালে আবার বসানো।

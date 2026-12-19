@@ -25,6 +25,10 @@ import androidx.media3.exoplayer.ExoPlayer
 object PlayerHolder {
 
     private var player: ExoPlayer? = null
+    private var booster: LoudnessBooster? = null
+
+    /** Volume boost for the running player, or null when there is none. */
+    fun loudnessBooster(): LoudnessBooster? = booster
 
     fun get(context: Context): ExoPlayer = player ?: create(context).also { player = it }
 
@@ -49,10 +53,12 @@ object PlayerHolder {
                 /* handleAudioFocus = */ true,
             )
             setHandleAudioBecomingNoisy(true)
-        }
+        }.also { booster = LoudnessBooster(it) }
     }
 
     fun release() {
+        booster?.release()
+        booster = null
         player?.release()
         player = null
     }

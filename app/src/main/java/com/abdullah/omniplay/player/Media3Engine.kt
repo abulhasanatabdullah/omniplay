@@ -77,6 +77,8 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     init {
         player.addListener(listener)
+        // The boost belongs to what the user is doing on this screen: open it at normal volume.
+        PlayerHolder.loudnessBooster()?.set(0f)
         pushState()
         // Position is polled rather than pushed; Player has no continuous progress callback.
         scope.launch {
@@ -215,6 +217,12 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         // Match every other player: restart the current file unless already near its start.
         if (player.currentPosition > 3_000L || !player.hasPreviousMediaItem()) player.seekTo(0L)
         else player.seekToPreviousMediaItem()
+    }
+
+    override fun setLoudnessBoost(level: Float) {
+        val clamped = level.coerceIn(0f, 1f)
+        PlayerHolder.loudnessBooster()?.set(clamped)
+        _state.value = _state.value.copy(loudnessBoost = clamped)
     }
 
     override fun setSpeed(speed: Float) {
