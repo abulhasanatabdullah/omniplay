@@ -79,6 +79,9 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         player.addListener(listener)
         // The boost belongs to what the user is doing on this screen: open it at normal volume.
         PlayerHolder.loudnessBooster()?.set(0f)
+        PlayerHolder.sleepTimer()?.let { timer ->
+            scope.launch { timer.state.collect { _state.value = _state.value.copy(sleepTimer = it) } }
+        }
         pushState()
         // Position is polled rather than pushed; Player has no continuous progress callback.
         scope.launch {
@@ -217,6 +220,15 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         // Match every other player: restart the current file unless already near its start.
         if (player.currentPosition > 3_000L || !player.hasPreviousMediaItem()) player.seekTo(0L)
         else player.seekToPreviousMediaItem()
+    }
+
+    override fun setSleepTimer(minutes: Int?) {
+        val timer = PlayerHolder.sleepTimer() ?: return
+        if (minutes == null) timer.cancel() else timer.startIn(minutes)
+    }
+
+    override fun setSleepAtEndOfFile() {
+        PlayerHolder.sleepTimer()?.startAtEndOfFile()
     }
 
     override fun setLoudnessBoost(level: Float) {

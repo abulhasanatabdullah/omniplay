@@ -74,6 +74,7 @@ data class PlaybackState(
     val subtitleDelayMs: Long = 0L,
     /** Volume above the system maximum: 0 is none, 1 is the most (twice the signal). */
     val loudnessBoost: Float = 0f,
+    val sleepTimer: SleepTimerState = SleepTimerState(),
 )
 
 /**
@@ -114,6 +115,12 @@ interface PlaybackEngine {
 
     /** Plays louder than the system volume allows. [level] runs from 0 (off) to 1 (the most). */
     fun setLoudnessBoost(level: Float)
+
+    /** Pauses playback after [minutes], or null for no timer. See [setSleepAtEndOfFile]. */
+    fun setSleepTimer(minutes: Int?)
+
+    /** Pauses playback when the file now playing ends. */
+    fun setSleepAtEndOfFile()
 
     /** Switches to the audio track with this [TrackInfo.id]; playback position is kept. */
     fun selectAudioTrack(id: String)
