@@ -261,7 +261,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - **যাচাই:** অটো-রোটেট বন্ধ রাখা ফোনেও ল্যান্ডস্কেপ ভিডিও আড়াআড়ি চলে।
 
 ### C2 — Pinch zoom আর pan
-- [~] অবস্থা: দুই আঙুলে zoom (১x–৫x) ও pan; zoom করা অবস্থায় এক আঙুলেও ছবি সরে। আলাদা `zoomGestures` handler (`PlayerZoom.kt`), অন্য handler-গুলোকে `ZoomState.gestureActive` দিয়ে থামায়, নিজে কিছু consume করে না (consume করলে long-press handler চাপা ধরে নিয়ে 2x boost চালু করত)। resize মোড বদলালে বা নতুন ফাইলে zoom রিসেট। বিল্ড ও lint পাস করেছে, কিন্তু **কোনো ডিভাইসে যাচাই হয়নি** (এমুলেটর নেই, ফোন সংযুক্ত ছিল না)। যাচাইয়ে দেখতে হবে: SurfaceView-এ graphicsLayer-এর scale ঠিক দেখায় কিনা, pinch-এ seek/ভলিউম/boost চালু হয় না কিনা
+- [~] অবস্থা: দুই আঙুলে zoom (১x–৫x) ও pan; zoom করা অবস্থায় এক আঙুলেও ছবি সরে। আলাদা `zoomGestures` handler (`PlayerZoom.kt`), অন্য handler-গুলোকে `ZoomState.gestureActive` দিয়ে থামায়, নিজে কিছু consume করে না (consume করলে long-press handler চাপা ধরে নিয়ে 2x boost চালু করত)। resize মোড বদলালে বা নতুন ফাইলে zoom রিসেট। বিল্ড ও lint পাস করেছে। ফোনে একটি অস্থায়ী বিল্ডে (zoom আগে থেকে ২x) দেখা গেছে `graphicsLayer`-এর scale/translation SurfaceView-এর ওপর ঠিকমতো কাজ করে। **আঙুলের ইশারা (pinch, pan, আর pinch-এ seek/ভলিউম/boost চালু না হওয়া) যাচাই হয়নি**: adb-র `input` এক আঙুলের, আর `sendevent`-এ shell-এর অনুমতি নেই, তাই দুই আঙুলের ইশারা হাতে চালিয়ে দেখতে হবে
 - **সতর্কতা:** `GestureLayer`-এর invariant মানতে হবে। এটা হবে আলাদা একটা `pointerInput`, এখনকার detector-গুলোর সাথে মেশানো যাবে না।
   দুই আঙুলের সময় এক আঙুলের drag (seek / ভলিউম) যেন চালু না হয়, তা নিশ্চিত করতে হবে।
 - **করতে হবে:** render view-তে scale/translation বসানো। resize মোড বদলালে zoom রিসেট।
