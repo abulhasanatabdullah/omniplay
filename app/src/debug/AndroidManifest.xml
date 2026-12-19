@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Spike only: the libmpv AAR declares minSdk 26, the app 24. -->
-    <uses-sdk tools:overrideLibrary="dev.jdtech.mpv" />
-
+    <!-- Debug-only entry point for trying libmpv on a file; see docs/libmpv.md. -->
     <application>
         <activity
             android:name="com.abdullah.omniplay.MpvSpikeActivity"
