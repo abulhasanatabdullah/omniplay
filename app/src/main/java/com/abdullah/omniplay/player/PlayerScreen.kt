@@ -78,6 +78,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah.omniplay.R
@@ -726,7 +727,9 @@ private fun Controls(
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The A / A-B label sits on the icon rather than beside it, so the buttons to its
+                // right do not shift when it appears (a second tap would miss).
+                Box {
                     IconButton(onClick = onCycleLoop) {
                         Icon(
                             Icons.Rounded.Repeat,
@@ -736,8 +739,10 @@ private fun Controls(
                     }
                     if (state.loopStartMs >= 0) {
                         Text(
-                            if (state.loopEndMs >= 0) "A–B" else "A",
+                            if (state.loopEndMs >= 0) "A-B" else "A",
                             color = Color(0xFFFFB74D),
+                            fontSize = 10.sp,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp),
                         )
                     }
                 }
