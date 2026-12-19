@@ -433,7 +433,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
                 label = mpv.getPropertyString("track-list/$i/title")?.takeIf { it.isNotBlank() },
                 codec = shortCodecName(mpv.getPropertyString("track-list/$i/codec")),
                 channels = if (type == "audio") mpv.getPropertyInt("track-list/$i/demux-channel-count") ?: 0 else 0,
-                selected = mpv.getPropertyBoolean("track-list/$i/selected") == true,
+                selected = mpv.getPropertyString("track-list/$i/selected") == "yes",
             )
             if (type == "audio") audio += info else text += info
         }
