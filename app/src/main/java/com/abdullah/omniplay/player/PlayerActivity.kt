@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -50,7 +51,7 @@ import kotlin.math.roundToInt
  */
 class PlayerActivity : ComponentActivity() {
 
-    private lateinit var engine: Media3Engine
+    private lateinit var engine: FailoverEngine
     private var inPip by mutableStateOf(false)
 
     /** Last position seen for the current file, so a queue transition can bank it. */
@@ -76,8 +77,13 @@ class PlayerActivity : ComponentActivity() {
         }
         hideSystemBars()
 
-        val player = PlayerHolder.get(this)
-        engine = Media3Engine(player)
+        // `--es engine mpv` on a debuggable build plays through libmpv straight away.
+        val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        engine = FailoverEngine(
+            this,
+            Media3Engine(PlayerHolder.get(this)),
+            startOnMpv = debuggable && intent.getStringExtra("engine") == "mpv",
+        )
 
         if (!applyIntent(intent)) {
             finish()
@@ -113,9 +119,8 @@ class PlayerActivity : ComponentActivity() {
      */
     private fun applyIntent(intent: Intent): Boolean {
         val uri: Uri? = mediaUriOf(intent)
-        val player = PlayerHolder.get(this)
 
-        if (uri == null) return player.mediaItemCount > 0
+        if (uri == null) return engine.hasMedia
 
         val mediaId = intent.getLongExtra(EXTRA_MEDIA_ID, -1L)
 
@@ -127,7 +132,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         // Reopening the file that is already loaded should resume it, not restart it.
-        if (player.mediaItemCount > 0 && player.currentMediaItem?.mediaId == mediaId.toString()) {
+        if (engine.hasMedia && engine.state.value.currentId == mediaId) {
             return true
         }
 
@@ -167,8 +172,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
 
-        val player = PlayerHolder.get(this)
-        if (player.mediaItemCount > 0 && player.currentMediaItem?.mediaId == match.id.toString()) {
+        if (engine.hasMedia && engine.state.value.currentId == match.id) {
             return
         }
 

@@ -1,0 +1,155 @@
+package com.abdullah.omniplay.player
+
+import android.content.Context
+import android.view.View
+import android.widget.FrameLayout
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * The engine the player screen talks to. It starts on [Media3Engine] and, if Media3 reports that
+ * it cannot read or decode the file ([PlaybackError.UnsupportedFormat], [PlaybackError.DecoderFailed]),
+ * moves the same queue, at the same position, to a [MpvEngine]. The screen never learns.
+ *
+ * Once on libmpv it stays there for the rest of this screen's life; a switch back per file would
+ * mean tearing down mpv between files. A file that libmpv cannot play either shows libmpv's error.
+ */
+class FailoverEngine(
+    private val context: Context,
+    private val media3: Media3Engine,
+    /** Debug builds only: skip Media3 and go straight to libmpv, to try libmpv on any file. */
+    private val startOnMpv: Boolean = false,
+) : PlaybackEngine {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private var active: PlaybackEngine = media3
+    private var mpv: MpvEngine? = null
+
+    private val _state = MutableStateFlow(media3.state.value)
+    override val state: StateFlow<PlaybackState> = _state.asStateFlow()
+    private var relay: Job? = null
+
+    private var queue: List<MediaEntry> = emptyList()
+    private var container: FrameLayout? = null
+    private var resize = ResizeMode.FIT
+    private var boost = 0f
+
+    /** True while libmpv is the one playing. */
+    val usingMpv: Boolean get() = active !== media3
+
+    /** Whether anything is loaded, for "open the file that is already playing" checks. */
+    val hasMedia: Boolean get() = if (usingMpv) _state.value.currentId != -1L || queue.isNotEmpty() else media3.hasMedia
+
+    init {
+        follow(media3)
+    }
+
+    private fun follow(engine: PlaybackEngine) {
+        relay?.cancel()
+        relay = scope.launch {
+            engine.state.collect { s ->
+                _state.value = s
+                if (engine === media3 && s.error.isFailoverWorthy()) switchToMpv(s)
+            }
+        }
+    }
+
+    private fun PlaybackError?.isFailoverWorthy() =
+        this == PlaybackError.UnsupportedFormat || this == PlaybackError.DecoderFailed
+
+    private fun switchToMpv(from: PlaybackState) {
+        if (usingMpv || queue.isEmpty()) return
+        val index = queue.indexOfFirst { it.id == from.currentId }.coerceAtLeast(0)
+        val position = from.positionMs
+        val engine = activateMpv() ?: return
+        media3.stop()
+        engine.setQueue(queue, index, position)
+    }
+
+    /** Creates libmpv and makes it the active engine, moving the render view over. */
+    private fun activateMpv(): MpvEngine? {
+        val engine = runCatching { MpvEngine(context) }.getOrNull() ?: return null
+        mpv = engine
+        active = engine
+        follow(engine)
+        engine.setResizeMode(resize)
+        engine.setLoudnessBoost(boost)
+        container?.let { host ->
+            host.removeAllViews()
+            host.addView(engine.createView(host.context))
+        }
+        return engine
+    }
+
+    // ---- view -------------------------------------------------------------------------------
+
+    override fun createView(context: Context): View =
+        FrameLayout(context).also { host ->
+            container = host
+            host.addView(active.createView(context))
+        }
+
+    override fun detachView() {
+        container?.removeAllViews()
+        container = null
+        active.detachView()
+    }
+
+    // ---- everything else goes to whoever is playing -----------------------------------------
+
+    override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
+        queue = items
+        if (startOnMpv && !usingMpv) activateMpv()
+        active.setQueue(items, startIndex, startPositionMs)
+    }
+
+    override fun play() = active.play()
+    override fun pause() = active.pause()
+    override fun togglePlay() = active.togglePlay()
+    override fun seekTo(positionMs: Long) = active.seekTo(positionMs)
+    override fun seekBy(deltaMs: Long) = active.seekBy(deltaMs)
+    override fun next() = active.next()
+    override fun retry() = active.retry()
+    override fun previous() = active.previous()
+    override fun setSpeed(speed: Float) = active.setSpeed(speed)
+
+    override fun setLoudnessBoost(level: Float) {
+        boost = level
+        active.setLoudnessBoost(level)
+    }
+
+    override fun setSleepTimer(minutes: Int?) = active.setSleepTimer(minutes)
+    override fun setSleepAtEndOfFile() = active.setSleepAtEndOfFile()
+    override fun cycleLoop() = active.cycleLoop()
+    override fun selectAudioTrack(id: String) = active.selectAudioTrack(id)
+    override fun selectTextTrack(id: String?) = active.selectTextTrack(id)
+    override fun addSubtitle(subtitle: ExternalSubtitle) = active.addSubtitle(subtitle)
+    override fun setSubtitleDelay(delayMs: Long) = active.setSubtitleDelay(delayMs)
+
+    override fun setResizeMode(mode: ResizeMode) {
+        resize = mode
+        active.setResizeMode(mode)
+    }
+
+    override fun stop() {
+        queue = emptyList()
+        active.stop()
+    }
+
+    /** Detaches from the shared Media3 player and frees libmpv, if it was used. */
+    fun dispose() {
+        scope.cancel()
+        detachView()
+        mpv?.dispose()
+        mpv = null
+        media3.dispose()
+    }
+}

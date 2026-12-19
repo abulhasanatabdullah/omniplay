@@ -1,6 +1,26 @@
-# libmpv (Phase 4, প্রথম ধাপ)
+# libmpv (Phase 4)
 
-অ্যাপে এখন একটা LGPL libmpv আছে, কিন্তু **কোনো engine এখনও তা ব্যবহার করে না**। `PlaybackEngine`-এর libmpv implementation, Media3 ব্যর্থ হলে স্বয়ংক্রিয় failover, আর সাবটাইটেল/অডিও delay পরের কাজ।
+অ্যাপে একটা LGPL libmpv আছে, আর `MpvEngine` সেটা `PlaybackEngine`-এর পেছনে চালায়।
+
+## engine কীভাবে বাছা হয়
+
+`PlayerActivity` সরাসরি `FailoverEngine` ধরে। সে `Media3Engine` দিয়ে শুরু করে। Media3 `UnsupportedFormat` বা `DecoderFailed` জানালে একই queue, একই অবস্থানে `MpvEngine`-এ চলে যায় (`FailoverEngine.kt`)। UI কিছু টের পায় না: render view একটা `FrameLayout`-এর ভেতরে বদলে যায়। একবার libmpv-তে গেলে ওই স্ক্রিনের বাকি সময় সেখানেই থাকে।
+
+debug build-এ জোর করে libmpv চালানো যায়: `adb shell am start -a android.intent.action.VIEW -d <uri> -t video/x-matroska --es engine mpv -n com.abdullah.omniplay/.player.PlayerActivity`।
+
+## `MpvEngine` যা করে
+
+queue (একবারে একটা ফাইল খোলে, তাই fd জমে না), seek, speed, next/previous, অডিও/সাবটাইটেল ট্র্যাক বাছা, সাইডকার সাবটাইটেল (cache-এ কপি করে `sub-add`), সাবটাইটেল delay (`sub-delay`), সাবটাইটেল স্টাইল (আকার, রং, পটভূমি), resize মোড, A-B repeat, sleep timer, ভলিউম boost (`volume` ১০০–২০০), resume অবস্থান (`start=`)।
+
+**সীমা:** ব্যাকগ্রাউন্ড প্লেব্যাক ও notification নেই (surface চলে গেলে pause), অডিও delay UI নেই, libmpv-র জন্য MediaSession নেই।
+
+## এখনও যাচাই হয়নি
+
+সাবটাইটেল দেখানো (libass-এর ফন্টের জন্য `fonts.conf` লিখে `FONTCONFIG_FILE` বসানো হয়েছে, কিন্তু ফোনে দেখা হয়নি, এর আগের চেষ্টায় লেখা আসেনি), ট্র্যাক বদল, A-B, sleep timer, boost, resize, speed।
+
+## আগের ধাপ: libmpv যোগ করা
+
+অ্যাপে এখন একটা LGPL libmpv আছে।
 
 ## কী আছে
 

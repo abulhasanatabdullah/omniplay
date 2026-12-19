@@ -1,0 +1,542 @@
+package com.abdullah.omniplay.player
+
+import android.content.ContentUris
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.MediaStore
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.View
+import com.abdullah.omniplay.data.SubtitleStyleStore
+import dev.jdtech.mpv.MPVLib
+import dev.jdtech.mpv.MPVLib.MpvEndFileReason
+import dev.jdtech.mpv.MPVLib.MpvError
+import dev.jdtech.mpv.MPVLib.MpvEvent
+import dev.jdtech.mpv.MPVLib.MpvFormat
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
+
+/**
+ * libmpv implementation of [PlaybackEngine], for the files Media3 refuses (see [FailoverEngine]).
+ *
+ * Unlike [Media3Engine] it owns its player: one mpv instance, created with the engine and
+ * destroyed with it. The queue is kept here, one file loaded at a time, because mpv's own
+ * playlist would need every file opened up front. There is no background playback and no
+ * notification yet: when the render surface goes away the file is paused.
+ */
+class MpvEngine(context: Context) : PlaybackEngine {
+
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val main = Handler(Looper.getMainLooper())
+
+    private val _state = MutableStateFlow(PlaybackState())
+    override val state: StateFlow<PlaybackState> = _state.asStateFlow()
+
+    private val mpv: MPVLib = (createMpv() ?: error("MPVLib.create returned null")).also {
+        // No video output until a surface exists; see createView.
+        it.setOptionString("vo", "null")
+        it.setOptionString("gpu-context", "android")
+        it.setOptionString("opengl-es", "yes")
+        it.setOptionString("hwdec", "mediacodec,mediacodec-copy")
+        it.setOptionString("ao", "audiotrack,opensles")
+        // Stay on the last frame at the end instead of going idle; eof-reached tells us.
+        it.setOptionString("keep-open", "yes")
+        it.setOptionString("volume-max", "200")
+        it.init()
+    }
+
+    private fun createMpv(): MPVLib? {
+        writeFontConfig()
+        return MPVLib.create(appContext)
+    }
+
+    /**
+     * libass finds fonts through fontconfig, and the libmpv build ships no fontconfig file, so
+     * without one there are no fonts and no subtitle text. Point it at the system fonts.
+     */
+    private fun writeFontConfig() = runCatching {
+        val cache = File(appContext.cacheDir, "fontconfig").apply { mkdirs() }
+        val conf = File(appContext.filesDir, "fonts.conf")
+        conf.writeText(
+            """<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>/system/fonts</dir>
+  <dir>/product/fonts</dir>
+  <cachedir>${cache.absolutePath}</cachedir>
+</fontconfig>
+""",
+        )
+        android.system.Os.setenv("FONTCONFIG_FILE", conf.absolutePath, true)
+    }
+
+    private var surfaceView: SurfaceView? = null
+    private var resize = ResizeMode.FIT
+
+    private var queue: List<MediaEntry> = emptyList()
+    private var index = 0
+
+    /** Bumped on every load, so a slow source lookup for an old file cannot start over a newer one. */
+    private var loadToken = 0
+
+    private var pausedForCache = false
+    private var userPaused = false
+    private var released = false
+    private var sleepTask: Runnable? = null
+
+    private val observer = object : MPVLib.EventObserver {
+        override fun eventProperty(property: String) {
+            if (property == "track-list") main.post { refreshTracks() }
+        }
+
+        override fun eventProperty(property: String, value: Long) {
+            main.post {
+                when (property) {
+                    "video-params/w" -> _state.update { it.copy(videoWidth = value.toInt()) }
+                    "video-params/h" -> _state.update { it.copy(videoHeight = value.toInt()) }
+                }
+            }
+        }
+
+        override fun eventProperty(property: String, value: Boolean) {
+            main.post {
+                when (property) {
+                    "pause" -> {
+                        userPaused = value
+                        publishPlaying()
+                    }
+                    "paused-for-cache" -> {
+                        pausedForCache = value
+                        publishPlaying()
+                    }
+                    "eof-reached" -> if (value) onEndOfFile()
+                }
+            }
+        }
+
+        override fun eventProperty(property: String, value: Double) {
+            main.post {
+                when (property) {
+                    "time-pos" -> onPosition((value * 1000).toLong())
+                    "duration" -> _state.update { it.copy(durationMs = (value * 1000).toLong()) }
+                    "speed" -> _state.update { it.copy(speed = value.toFloat()) }
+                    "demuxer-cache-time" -> _state.update { it.copy(bufferedMs = (value * 1000).toLong()) }
+                }
+            }
+        }
+
+        override fun event(eventId: Int) {
+            main.post {
+                when (eventId) {
+                    MpvEvent.MPV_EVENT_START_FILE -> onStartFile()
+                    MpvEvent.MPV_EVENT_FILE_LOADED -> onFileLoaded()
+                }
+            }
+        }
+
+        override fun eventEndFile(reason: Int, error: Int) {
+            if (reason != MpvEndFileReason.MPV_END_FILE_REASON_ERROR) return
+            main.post { _state.update { it.copy(error = error.toPlaybackError(), playing = false) } }
+        }
+    }
+
+    init {
+        mpv.addObserver(observer)
+        mpv.observeProperty("time-pos", MpvFormat.MPV_FORMAT_DOUBLE)
+        mpv.observeProperty("duration", MpvFormat.MPV_FORMAT_DOUBLE)
+        mpv.observeProperty("speed", MpvFormat.MPV_FORMAT_DOUBLE)
+        mpv.observeProperty("demuxer-cache-time", MpvFormat.MPV_FORMAT_DOUBLE)
+        mpv.observeProperty("pause", MpvFormat.MPV_FORMAT_FLAG)
+        mpv.observeProperty("paused-for-cache", MpvFormat.MPV_FORMAT_FLAG)
+        mpv.observeProperty("eof-reached", MpvFormat.MPV_FORMAT_FLAG)
+        mpv.observeProperty("video-params/w", MpvFormat.MPV_FORMAT_INT64)
+        mpv.observeProperty("video-params/h", MpvFormat.MPV_FORMAT_INT64)
+        mpv.observeProperty("track-list", MpvFormat.MPV_FORMAT_NONE)
+        applySubtitleStyle()
+    }
+
+    // ---- view -------------------------------------------------------------------------------
+
+    override fun createView(context: Context): View =
+        SurfaceView(context).also { view ->
+            surfaceView = view
+            view.holder.addCallback(object : SurfaceHolder.Callback {
+                override fun surfaceCreated(holder: SurfaceHolder) {
+                    if (released) return
+                    mpv.attachSurface(holder.surface)
+                    mpv.setPropertyString("vo", "gpu")
+                }
+
+                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                    if (released) return
+                    mpv.setPropertyString("android-surface-size", "${width}x$height")
+                }
+
+                override fun surfaceDestroyed(holder: SurfaceHolder) {
+                    if (released) return
+                    // No background playback from this engine yet: without a surface, pause.
+                    mpv.setPropertyBoolean("pause", true)
+                    mpv.setPropertyString("vo", "null")
+                    mpv.detachSurface()
+                }
+            })
+        }
+
+    override fun detachView() {
+        surfaceView = null
+    }
+
+    override fun setResizeMode(mode: ResizeMode) {
+        resize = mode
+        mpv.setPropertyBoolean("keepaspect", mode != ResizeMode.STRETCH)
+        mpv.setPropertyDouble("panscan", if (mode == ResizeMode.CROP) 1.0 else 0.0)
+    }
+
+    // ---- queue ------------------------------------------------------------------------------
+
+    override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
+        if (items.isEmpty()) return
+        queue = items
+        index = startIndex.coerceIn(0, items.lastIndex)
+        load(startPositionMs)
+    }
+
+    private fun load(startMs: Long) {
+        val entry = queue.getOrNull(index) ?: return
+        val token = ++loadToken
+        _state.update {
+            it.copy(
+                currentId = entry.id,
+                currentTitle = entry.title,
+                hasNext = index < queue.lastIndex,
+                hasPrevious = index > 0,
+                error = null,
+                positionMs = startMs,
+                durationMs = 0L,
+                subtitleDelayMs = 0L,
+                loopStartMs = -1L,
+                loopEndMs = -1L,
+                audioTracks = emptyList(),
+                textTracks = emptyList(),
+            )
+        }
+        scope.launch {
+            val source = withContext(Dispatchers.IO) { sourceFor(entry.uri, entry.id) }
+            if (token != loadToken || released) return@launch
+            if (source == null) {
+                _state.update { it.copy(error = PlaybackError.SourceUnavailable) }
+                return@launch
+            }
+            mpv.setPropertyBoolean("pause", false)
+            if (startMs > 0) {
+                mpv.command(arrayOf("loadfile", source, "replace", "-1", "start=${startMs / 1000.0}"))
+            } else {
+                mpv.command(arrayOf("loadfile", source, "replace"))
+            }
+        }
+    }
+
+    /**
+     * What to hand mpv for a file. A library video is opened by its path (the app may read media
+     * files by path with the media permission, and mpv wants a path). Anything else gets a file
+     * descriptor, which mpv closes itself. Blocking: call off the main thread.
+     */
+    private fun sourceFor(uri: Uri, id: Long): String? {
+        if (uri.scheme == "file") return uri.path
+        if (uri.scheme == "content" && uri.authority == MediaStore.AUTHORITY) {
+            val rowId = if (id >= 0) id else runCatching { ContentUris.parseId(uri) }.getOrNull()
+            if (rowId != null) {
+                val path = runCatching {
+                    appContext.contentResolver.query(
+                        ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, rowId),
+                        arrayOf(MediaStore.Video.Media.DATA), null, null, null,
+                    )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
+                }.getOrNull()
+                if (!path.isNullOrEmpty() && File(path).canRead()) return path
+            }
+        }
+        val pfd = runCatching { appContext.contentResolver.openFileDescriptor(uri, "r") }.getOrNull()
+            ?: return null
+        return "fd://${pfd.detachFd()}"
+    }
+
+    override fun next() {
+        if (index >= queue.lastIndex) return
+        index++
+        load(0L)
+    }
+
+    override fun previous() {
+        // Match every other player: restart the current file unless already near its start.
+        if (_state.value.positionMs > 3_000L || index == 0) seekTo(0L)
+        else {
+            index--
+            load(0L)
+        }
+    }
+
+    override fun retry() {
+        load(_state.value.positionMs)
+    }
+
+    private fun onStartFile() {
+        _state.update { it.copy(ready = false) }
+    }
+
+    private fun onFileLoaded() {
+        _state.update { it.copy(ready = true, error = null) }
+        queue.getOrNull(index)?.subtitle?.let { addSubtitle(it) }
+        refreshTracks()
+        applySubtitleStyle()
+    }
+
+    private fun onEndOfFile() {
+        val s = _state.value
+        if (s.sleepTimer.atEndOfFile) {
+            clearSleep()
+            mpv.setPropertyBoolean("pause", true)
+            return
+        }
+        if (index < queue.lastIndex) next()
+        else _state.update { it.copy(playing = false) }
+    }
+
+    // ---- transport --------------------------------------------------------------------------
+
+    override fun play() {
+        if (_state.value.error != null) return
+        // At the end of the last file, play means start over.
+        if (mpv.getPropertyBoolean("eof-reached") == true) seekTo(0L)
+        mpv.setPropertyBoolean("pause", false)
+    }
+
+    override fun pause() {
+        mpv.setPropertyBoolean("pause", true)
+    }
+
+    override fun togglePlay() {
+        if (userPaused) play() else pause()
+    }
+
+    override fun seekTo(positionMs: Long) {
+        val duration = _state.value.durationMs
+        val target = if (duration > 0) positionMs.coerceIn(0L, duration) else positionMs.coerceAtLeast(0L)
+        mpv.command(arrayOf("seek", (target / 1000.0).toString(), "absolute"))
+        _state.update { it.copy(positionMs = target) }
+    }
+
+    override fun seekBy(deltaMs: Long) = seekTo(_state.value.positionMs + deltaMs)
+
+    override fun setSpeed(speed: Float) {
+        mpv.setPropertyDouble("speed", speed.toDouble())
+        _state.update { it.copy(speed = speed) }
+    }
+
+    private fun publishPlaying() {
+        _state.update {
+            it.copy(playing = !userPaused && !pausedForCache && it.error == null, buffering = pausedForCache)
+        }
+    }
+
+    private var lastPublishedMs = Long.MIN_VALUE
+
+    private fun onPosition(ms: Long) {
+        enforceLoop(ms)
+        // The UI redraws on every state change; position moves per frame, so thin it out.
+        if (abs(ms - lastPublishedMs) < POSITION_STEP_MS) return
+        lastPublishedMs = ms
+        _state.update { it.copy(positionMs = ms) }
+    }
+
+    // ---- loop, sleep, boost -----------------------------------------------------------------
+
+    override fun cycleLoop() {
+        val s = _state.value
+        val now = s.positionMs
+        _state.value = when {
+            s.loopStartMs < 0 -> s.copy(loopStartMs = now)
+            s.loopEndMs < 0 ->
+                if (now - s.loopStartMs < MIN_LOOP_MS) s.copy(loopStartMs = -1L)
+                else s.copy(loopEndMs = now)
+            else -> s.copy(loopStartMs = -1L, loopEndMs = -1L)
+        }
+    }
+
+    private fun enforceLoop(positionMs: Long) {
+        val s = _state.value
+        if (s.loopStartMs < 0 || s.loopEndMs < 0) return
+        if (positionMs >= s.loopEndMs) {
+            mpv.command(arrayOf("seek", (s.loopStartMs / 1000.0).toString(), "absolute+exact"))
+        }
+    }
+
+    override fun setSleepTimer(minutes: Int?) {
+        clearSleep()
+        if (minutes == null) return
+        val delayMs = minutes * 60_000L
+        val task = Runnable {
+            mpv.setPropertyBoolean("pause", true)
+            clearSleep()
+        }
+        sleepTask = task
+        main.postDelayed(task, delayMs)
+        _state.update { it.copy(sleepTimer = SleepTimerState(endsAtMs = SystemClock.elapsedRealtime() + delayMs)) }
+    }
+
+    override fun setSleepAtEndOfFile() {
+        clearSleep()
+        _state.update { it.copy(sleepTimer = SleepTimerState(atEndOfFile = true)) }
+    }
+
+    private fun clearSleep() {
+        sleepTask?.let { main.removeCallbacks(it) }
+        sleepTask = null
+        _state.update { it.copy(sleepTimer = SleepTimerState()) }
+    }
+
+    override fun setLoudnessBoost(level: Float) {
+        val clamped = level.coerceIn(0f, 1f)
+        // mpv's volume is a software gain: 100 is the file as it is, 200 is twice the signal,
+        // the same +6 dB the Media3 path gets from its loudness enhancer.
+        mpv.setPropertyDouble("volume", 100.0 + 100.0 * clamped)
+        _state.update { it.copy(loudnessBoost = clamped) }
+    }
+
+    // ---- tracks and subtitles ---------------------------------------------------------------
+
+    private fun refreshTracks() {
+        if (released) return
+        val count = mpv.getPropertyInt("track-list/count") ?: return
+        val audio = mutableListOf<TrackInfo>()
+        val text = mutableListOf<TrackInfo>()
+        for (i in 0 until count) {
+            val type = mpv.getPropertyString("track-list/$i/type") ?: continue
+            if (type != "audio" && type != "sub") continue
+            val id = mpv.getPropertyInt("track-list/$i/id") ?: continue
+            val info = TrackInfo(
+                id = id.toString(),
+                language = mpv.getPropertyString("track-list/$i/lang")?.takeIf { it.isNotBlank() && it != "und" },
+                label = mpv.getPropertyString("track-list/$i/title")?.takeIf { it.isNotBlank() },
+                codec = shortCodecName(mpv.getPropertyString("track-list/$i/codec")),
+                channels = if (type == "audio") mpv.getPropertyInt("track-list/$i/demux-channel-count") ?: 0 else 0,
+                selected = mpv.getPropertyBoolean("track-list/$i/selected") == true,
+            )
+            if (type == "audio") audio += info else text += info
+        }
+        _state.update { it.copy(audioTracks = audio, textTracks = text) }
+    }
+
+    private fun shortCodecName(codec: String?): String? = when (codec?.lowercase()) {
+        null, "" -> null
+        "ac3" -> "AC3"
+        "eac3" -> "E-AC3"
+        "dts" -> "DTS"
+        "truehd" -> "TrueHD"
+        "subrip" -> "SRT"
+        "ass", "ssa" -> "ASS"
+        "webvtt" -> "VTT"
+        "mov_text" -> "Text"
+        else -> codec.uppercase()
+    }
+
+    override fun selectAudioTrack(id: String) {
+        mpv.setPropertyString("aid", id)
+        refreshTracks()
+    }
+
+    override fun selectTextTrack(id: String?) {
+        mpv.setPropertyString("sid", id ?: "no")
+        refreshTracks()
+    }
+
+    override fun addSubtitle(subtitle: ExternalSubtitle) {
+        scope.launch {
+            val file = withContext(Dispatchers.IO) { copyToCache(subtitle) } ?: return@launch
+            mpv.command(arrayOf("sub-add", file.absolutePath, "select", subtitle.name))
+            refreshTracks()
+        }
+    }
+
+    /** mpv needs a path for a subtitle, and the picked file only has a URI. */
+    private fun copyToCache(subtitle: ExternalSubtitle): File? = runCatching {
+        val ext = when {
+            subtitle.mimeType.contains("subrip") -> "srt"
+            subtitle.mimeType.contains("vtt") -> "vtt"
+            subtitle.mimeType.contains("ssa") || subtitle.mimeType.contains("ass") -> "ass"
+            else -> "sub"
+        }
+        val file = File(appContext.cacheDir, "mpv-sub-${subtitle.uri.hashCode()}.$ext")
+        appContext.contentResolver.openInputStream(subtitle.uri)?.use { input ->
+            file.outputStream().use { input.copyTo(it) }
+        } ?: return null
+        file
+    }.getOrNull()
+
+    override fun setSubtitleDelay(delayMs: Long) {
+        val clamped = delayMs.coerceIn(-MAX_SUBTITLE_DELAY_MS, MAX_SUBTITLE_DELAY_MS)
+        mpv.setPropertyDouble("sub-delay", clamped / 1000.0)
+        _state.update { it.copy(subtitleDelayMs = clamped) }
+    }
+
+    private fun applySubtitleStyle() {
+        val style = SubtitleStyleStore.get(appContext)
+        mpv.setPropertyDouble("sub-scale", style.sizePercent / 100.0)
+        mpv.setPropertyString("sub-color", "#%08X".format(style.textColor))
+        mpv.setPropertyString("sub-back-color", "#%08X".format(style.backgroundColor))
+        if ((style.backgroundColor ushr 24) != 0) mpv.setPropertyString("sub-border-style", "background-box")
+    }
+
+    // ---- end --------------------------------------------------------------------------------
+
+    override fun stop() {
+        loadToken++
+        queue = emptyList()
+        mpv.command(arrayOf("stop"))
+        _state.update { PlaybackState() }
+    }
+
+    /** Frees mpv. The engine cannot be used afterwards. */
+    fun dispose() {
+        if (released) return
+        released = true
+        clearSleep()
+        scope.cancel()
+        main.removeCallbacksAndMessages(null)
+        mpv.removeObserver(observer)
+        mpv.detachSurface()
+        mpv.destroy()
+    }
+
+    private fun Int.toPlaybackError(): PlaybackError = when (this) {
+        MpvError.MPV_ERROR_UNKNOWN_FORMAT,
+        MpvError.MPV_ERROR_UNSUPPORTED,
+        MpvError.MPV_ERROR_NOTHING_TO_PLAY,
+        -> PlaybackError.UnsupportedFormat
+
+        MpvError.MPV_ERROR_LOADING_FAILED -> PlaybackError.SourceUnavailable
+
+        MpvError.MPV_ERROR_AO_INIT_FAILED,
+        MpvError.MPV_ERROR_VO_INIT_FAILED,
+        -> PlaybackError.DecoderFailed
+
+        else -> PlaybackError.Unknown
+    }
+
+    private companion object {
+        const val POSITION_STEP_MS = 150L
+    }
+}
