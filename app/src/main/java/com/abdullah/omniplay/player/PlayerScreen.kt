@@ -146,9 +146,14 @@ fun PlayerScreen(
     var volume by remember { mutableFloatStateOf(-1f) }
     var volumeWritten by remember { mutableFloatStateOf(-1f) }
 
+    // Any popup menu being open keeps the controls on screen: the menus live inside the controls,
+    // so hiding them would pull a menu away from under the user's finger. Closing the last menu
+    // flips this flag, which restarts the hide timer below from that moment.
+    val anyMenuOpen = speedMenuOpen || audioMenuOpen || textMenuOpen || sleepMenuOpen
+
     // Auto-hide the chrome while something is actually playing.
-    LaunchedEffect(controlsVisible, state.playing, locked) {
-        if (controlsVisible && state.playing && !locked) {
+    LaunchedEffect(controlsVisible, state.playing, locked, anyMenuOpen) {
+        if (controlsVisible && state.playing && !locked && !anyMenuOpen) {
             delay(CONTROLS_TIMEOUT_MS)
             controlsVisible = false
         }
