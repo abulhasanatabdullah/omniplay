@@ -21,7 +21,8 @@ queue (একবারে একটা ফাইল খোলে, তাই fd �
 - `MpvSessionPlayer` (`SimpleBasePlayer`) engine-এর অবস্থা Media3-কে `Player` হিসেবে দেখায়। `PlaybackService` `MpvHolder.active` দেখে MediaSession-এর player ExoPlayer থেকে এটাতে বদলায়, তাই notification, lock screen আর হেডসেট বোতাম libmpv-তেও চলে। playlist শুধু বর্তমান ফাইল, next/previous seek কমান্ড দিয়ে।
 - mpv নিজে audio focus বা "হেডফোন খুলে গেল" জানে না, তাই `MpvEngine` নিজে সামলায়: focus হারালে pause (সাময়িক হলে ফিরলে চালু), duck হলে ভলিউম ২০%, `ACTION_AUDIO_BECOMING_NOISY`-এ pause।
 - notification থেকে activity খুললে `FailoverEngine` চলমান `MpvEngine` তুলে নেয়।
-- **যাচাই হয়নি:** ফোন লক থাকায় চালিয়ে দেখা যায়নি। বিল্ড ও lint পাস করেছে মাত্র।
+- **ফোনে যাচাই হয়েছে (WMV, Media3 যা পারে না):** Home চাপলে PiP-তে চলে; PiP বন্ধ করলে (X) ছবি যায় কিন্তু প্লেব্যাক চলতে থাকে (অবস্থান ৪২s→৪৮s এগোয়), service foreground ও media notification আছে (category transport, ২টি action), MediaSession `PLAYING`। `cmd media_session dispatch` দিয়ে pause/play কাজ করেছে (pause-এ অবস্থান থামে, play-তে এগোয়)। notification-এর মতো করে activity আবার খুললে চলমান ফাইলেই ফেরে (১:১২ থেকে, শুরু থেকে নয়) ও ছবি ফিরে আসে। Back চাপলে service, MediaSession, audio focus আর notification সব যায়, crash নেই।
+- **যাচাই হয়নি:** notification-এর আসল বোতাম আঙুলে চেপে, lock screen-এর বোতাম, `next` (একটা ফাইলে তাই কিছু দেখার নেই), audio focus হারানো/duck (অন্য অ্যাপ চালিয়ে), হেডফোন খোলা, ব্যাকগ্রাউন্ডে কানে অডিও শোনা। Back-এর পরপর notification-এর রেকর্ড এক মুহূর্ত দেখা গিয়েছিল, `force-stop`-এর পর নেই; Back-এ নিজে থেকেই যায় কিনা আলাদা করে দেখা হয়নি।
 
 ## ফোনে যাচাই হয়েছে
 
