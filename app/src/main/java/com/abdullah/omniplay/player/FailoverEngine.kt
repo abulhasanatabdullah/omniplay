@@ -49,7 +49,16 @@ class FailoverEngine(
     val hasMedia: Boolean get() = if (usingMpv) _state.value.currentId != -1L || queue.isNotEmpty() else media3.hasMedia
 
     init {
-        follow(media3)
+        // Libmpv may already be playing in the background (the screen was closed and reopened
+        // from the notification): pick it up instead of starting over on Media3.
+        val running = MpvHolder.peek()?.takeIf { it.state.value.currentId >= 0 }
+        if (running != null) {
+            mpv = running
+            active = running
+            follow(running)
+        } else {
+            follow(media3)
+        }
     }
 
     private fun follow(engine: PlaybackEngine) {
@@ -76,7 +85,7 @@ class FailoverEngine(
 
     /** Creates libmpv and makes it the active engine, moving the render view over. */
     private fun activateMpv(): MpvEngine? {
-        val engine = runCatching { MpvEngine(context) }.getOrNull() ?: return null
+        val engine = MpvHolder.get(context) ?: return null
         mpv = engine
         active = engine
         follow(engine)
@@ -144,11 +153,10 @@ class FailoverEngine(
         active.stop()
     }
 
-    /** Detaches from the shared Media3 player and frees libmpv, if it was used. */
+    /** Detaches from the shared players. [PlaybackService] owns their lifetime, libmpv's included. */
     fun dispose() {
         scope.cancel()
         detachView()
-        mpv?.dispose()
         mpv = null
         media3.dispose()
     }

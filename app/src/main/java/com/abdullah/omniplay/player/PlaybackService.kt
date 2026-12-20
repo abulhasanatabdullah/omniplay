@@ -2,8 +2,16 @@ package com.abdullah.omniplay.player
 
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 /**
  * Keeps playback alive outside the player screen and owns the notification / lock-screen controls.
@@ -12,10 +20,15 @@ import androidx.media3.session.MediaSessionService
  * notification and the on-screen surface are the same playback. Media3 posts and updates the
  * media notification itself once a session exists, and promotes the service to the foreground
  * while something is playing; there is no notification code of our own to maintain.
+ *
+ * When playback moved to libmpv ([MpvHolder]) the session is pointed at an [MpvSessionPlayer]
+ * instead, so the notification and lock-screen controls follow whichever engine is playing.
  */
 class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
+    private var mpvBridge: MpvSessionPlayer? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
@@ -38,6 +51,20 @@ class PlaybackService : MediaSessionService() {
             // MediaController cannot render video, so the activity drives the player directly.
             // Without this the service never goes foreground and no notification is ever posted.
             .also { addSession(it) }
+
+        scope.launch {
+            MpvHolder.active.collect { mpv -> useEngine(mpv) }
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun useEngine(mpv: MpvEngine?) {
+        val current = session ?: return
+        val old = mpvBridge
+        val bridge = mpv?.let { MpvSessionPlayer(it) }
+        mpvBridge = bridge
+        current.player = bridge ?: PlayerHolder.get(this)
+        old?.release()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -53,12 +80,17 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onDestroy() {
+        scope.cancel()
         session?.run {
             player.stop()
             release()
         }
         session = null
+        mpvBridge?.release()
+        mpvBridge = null
+        MpvHolder.release()
         PlayerHolder.release()
         super.onDestroy()
     }
