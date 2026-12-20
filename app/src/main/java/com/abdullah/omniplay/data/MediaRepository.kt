@@ -1,6 +1,9 @@
 package com.abdullah.omniplay.data
 
 import android.content.Context
+import android.os.Build
+import android.provider.MediaStore
+import androidx.core.content.edit
 import com.abdullah.omniplay.data.db.FolderEntity
 import com.abdullah.omniplay.data.db.OmniPlayDatabase
 import com.abdullah.omniplay.data.db.VideoEntity
@@ -44,10 +47,34 @@ class MediaRepository private constructor(private val appContext: Context) {
         }
     }
 
-    /** Re-reads MediaStore and syncs Room. Safe to call repeatedly; overlapping calls are serialised. */
+    /**
+     * MediaStore's change counter for the whole volume (API 30+), or null where it does not
+     * exist. It only ever goes up, whenever any media row is added, changed or removed.
+     */
+    private fun currentGeneration(): Long? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return runCatching { MediaStore.getGeneration(appContext, MediaStore.VOLUME_EXTERNAL) }.getOrNull()
+    }
+
+    private val prefs get() = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * Re-reads MediaStore and syncs Room. Safe to call repeatedly; overlapping calls are
+     * serialised. On API 30+ the scan is skipped when MediaStore's generation has not moved
+     * since the last scan that was fully written to Room, and the library is not empty.
+     */
     fun refresh() {
         scope.launch {
             refreshLock.withLock {
+                // Read before scanning: a change made during the scan then shows up next time.
+                val generation = currentGeneration()
+                if (generation != null &&
+                    generation == prefs.getLong(KEY_GENERATION, -1L) &&
+                    _state.value.videos.isNotEmpty()
+                ) {
+                    _state.value = _state.value.copy(loading = false)
+                    return@withLock
+                }
                 if (_state.value.videos.isEmpty()) {
                     _state.value = _state.value.copy(loading = true)
                 }
@@ -60,11 +87,15 @@ class MediaRepository private constructor(private val appContext: Context) {
                     }
                 val folders = MediaStoreScanner.foldersOf(scanned)
 
-                // Sync to Room in background
-                runCatching {
+                // Sync to Room in background. The generation is remembered only once the cache
+                // holds this scan, so a failed write cannot make a later scan look unnecessary.
+                val synced = runCatching {
                     val videoEntities = scanned.map { VideoEntity.fromVideoItem(it) }
                     val folderEntities = folders.map { FolderEntity.fromVideoFolder(it) }
                     videoDao.syncLibrary(videoEntities, folderEntities)
+                }.isSuccess
+                if (generation != null && synced) {
+                    prefs.edit { putLong(KEY_GENERATION, generation) }
                 }
 
                 _state.value = LibraryState(
@@ -77,6 +108,9 @@ class MediaRepository private constructor(private val appContext: Context) {
     }
 
     companion object {
+        private const val PREFS = "library_scan"
+        private const val KEY_GENERATION = "media_generation"
+
         @Volatile
         private var instance: MediaRepository? = null
 
