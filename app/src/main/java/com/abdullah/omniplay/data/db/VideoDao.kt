@@ -22,8 +22,8 @@ interface VideoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVideos(videos: List<VideoEntity>)
 
-    @Query("DELETE FROM videos WHERE id NOT IN (:currentIds)")
-    suspend fun deleteRemovedVideos(currentIds: List<Long>)
+    @Query("DELETE FROM videos WHERE id IN (:ids)")
+    suspend fun deleteVideosByIds(ids: List<Long>)
 
     @Query("DELETE FROM videos")
     suspend fun clearVideos()
@@ -37,22 +37,39 @@ interface VideoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFolders(folders: List<FolderEntity>)
 
-    @Query("DELETE FROM folders WHERE `key` NOT IN (:currentKeys)")
-    suspend fun deleteRemovedFolders(currentKeys: List<String>)
+    @Query("DELETE FROM folders WHERE `key` IN (:keys)")
+    suspend fun deleteFoldersByKeys(keys: List<String>)
 
     @Query("DELETE FROM folders")
     suspend fun clearFolders()
 
+    /**
+     * Brings the cache in line with a fresh scan by writing only what differs: new and changed
+     * rows are upserted, rows that are gone are deleted. Rewriting every row on each scan costs
+     * a lot on a library of hundreds of files and changes nothing.
+     *
+     * Deletes are done by explicit id in chunks: a `NOT IN (...)` over the whole library hits
+     * SQLite's bound-variable limit (999 on older Android) on big libraries.
+     */
     @Transaction
     suspend fun syncLibrary(videos: List<VideoEntity>, folders: List<FolderEntity>) {
         if (videos.isEmpty()) {
             clearVideos()
             clearFolders()
-        } else {
-            insertVideos(videos)
-            deleteRemovedVideos(videos.map { it.id })
-            insertFolders(folders)
-            deleteRemovedFolders(folders.map { it.key })
+            return
         }
+        val oldVideos = getAllVideosSync().associateBy { it.id }
+        insertVideos(videos.filter { oldVideos[it.id] != it })
+        val newIds = videos.mapTo(HashSet()) { it.id }
+        oldVideos.keys.filter { it !in newIds }.chunked(CHUNK).forEach { deleteVideosByIds(it) }
+
+        val oldFolders = getAllFoldersSync().associateBy { it.key }
+        insertFolders(folders.filter { oldFolders[it.key] != it })
+        val newKeys = folders.mapTo(HashSet()) { it.key }
+        oldFolders.keys.filter { it !in newKeys }.chunked(CHUNK).forEach { deleteFoldersByKeys(it) }
+    }
+
+    private companion object {
+        const val CHUNK = 500
     }
 }
