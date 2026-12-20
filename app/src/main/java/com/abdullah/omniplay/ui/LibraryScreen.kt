@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -47,6 +49,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +57,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -72,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.SettingsActivity
 import com.abdullah.omniplay.data.LibraryState
+import com.abdullah.omniplay.data.ResumeStore
 import com.abdullah.omniplay.data.VideoFolder
 import com.abdullah.omniplay.data.VideoItem
 import kotlinx.coroutines.Dispatchers
@@ -329,6 +334,18 @@ fun LibraryScreen(
                     val displayed = remember(state.videos, searchQuery, sortOrder) {
                         sortAndFilterVideos(state.videos, searchQuery, sortOrder)
                     }
+                    val resumeTick by ResumeStore.changes.collectAsState()
+                    val continueItems = remember(state.videos, resumeTick) {
+                        continueWatching(context, state.videos)
+                    }
+                    // Only on the plain Videos list: not while searching, and not as a fixture of
+                    // a folder, where it would show videos from other folders.
+                    val header: (@Composable () -> Unit)? =
+                        if (searchQuery.isBlank() && continueItems.isNotEmpty()) {
+                            { ContinueRow(continueItems) { onOpen(it, displayed) } }
+                        } else {
+                            null
+                        }
                     when {
                         displayed.isEmpty() && searchQuery.isNotBlank() -> Centered { Text(stringResource(R.string.search_empty)) }
                         displayed.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
@@ -336,11 +353,13 @@ fun LibraryScreen(
                             items = displayed,
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
+                            header = header,
                         )
                         else -> VideoList(
                             items = displayed,
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
+                            header = header,
                         )
                     }
                 }
@@ -419,11 +438,75 @@ private fun MusicPlaceholder() {
     }
 }
 
+/** A video with a saved position, and how far through it that is (0..1). */
+private data class ContinueItem(val video: VideoItem, val progress: Float)
+
+/** Unfinished videos, most recently watched first. Ones no longer in the library are skipped. */
+private fun continueWatching(context: android.content.Context, videos: List<VideoItem>): List<ContinueItem> {
+    val byId = videos.associateBy { it.id }
+    return ResumeStore.inProgress(context).mapNotNull { (id, position) ->
+        val video = byId[id] ?: return@mapNotNull null
+        val progress = if (video.durationMs > 0) (position.toFloat() / video.durationMs).coerceIn(0f, 1f) else 0f
+        ContinueItem(video, progress)
+    }.take(MAX_CONTINUE)
+}
+
+private const val MAX_CONTINUE = 10
+
+@Composable
+private fun ContinueRow(items: List<ContinueItem>, onOpen: (VideoItem) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            text = stringResource(R.string.continue_watching),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp),
+        ) {
+            items(items, key = { it.video.id }) { entry ->
+                Column(
+                    modifier = Modifier
+                        .width(160.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onOpen(entry.video) },
+                ) {
+                    Box {
+                        VideoThumb(
+                            item = entry.video,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(10.dp)),
+                        )
+                        LinearProgressIndicator(
+                            progress = { entry.progress },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(3.dp),
+                        )
+                    }
+                    Text(
+                        text = entry.video.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun VideoGrid(
     items: List<VideoItem>,
     onOpen: (VideoItem) -> Unit,
     onInfo: (VideoItem) -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 150.dp),
@@ -432,6 +515,9 @@ private fun VideoGrid(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (header != null) {
+            item(key = "continue-header", span = { GridItemSpan(maxLineSpan) }) { header() }
+        }
         items(items, key = { it.id }) { item ->
             Column(
                 modifier = Modifier
@@ -500,11 +586,13 @@ private fun VideoList(
     items: List<VideoItem>,
     onOpen: (VideoItem) -> Unit,
     onInfo: (VideoItem) -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(vertical = 8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (header != null) item(key = "continue-header") { header() }
         items(items, key = { it.id }) { item ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,

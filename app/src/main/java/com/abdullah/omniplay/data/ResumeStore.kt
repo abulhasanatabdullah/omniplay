@@ -2,31 +2,66 @@ package com.abdullah.omniplay.data
 
 import android.content.Context
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Remembers where each file was left off so reopening resumes instead of restarting.
  *
  * A position within the last 5 s or final 15 s of a file is treated as "finished" and cleared,
  * which is what stops a completed video from resuming one frame before its end.
+ *
+ * Every saved position also gets the time it was saved, which is what the library's
+ * "Continue watching" row sorts by. Positions saved before that was added have no time and
+ * sort last.
  */
 object ResumeStore {
 
     private const val PREFS = "resume_positions"
+    private const val PREFS_TIMES = "resume_times"
     private const val MIN_POSITION_MS = 5_000L
     private const val END_SLACK_MS = 15_000L
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    private fun times(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_TIMES, Context.MODE_PRIVATE)
+
+    private val _changes = MutableStateFlow(0)
+
+    /** Ticks whenever a position is saved or cleared, so screens showing resume data can redraw. */
+    val changes: StateFlow<Int> = _changes.asStateFlow()
+
     fun save(context: Context, id: Long, positionMs: Long, durationMs: Long) {
         val finished = durationMs > 0 && positionMs >= durationMs - END_SLACK_MS
-        prefs(context).edit {
-            if (positionMs < MIN_POSITION_MS || finished) remove(id.toString())
-            else putLong(id.toString(), positionMs)
+        val key = id.toString()
+        if (positionMs < MIN_POSITION_MS || finished) {
+            prefs(context).edit { remove(key) }
+            times(context).edit { remove(key) }
+        } else {
+            prefs(context).edit { putLong(key, positionMs) }
+            times(context).edit { putLong(key, System.currentTimeMillis()) }
         }
+        _changes.value++
     }
 
     fun position(context: Context, id: Long): Long = prefs(context).getLong(id.toString(), 0L)
 
-    fun clear(context: Context, id: Long) = prefs(context).edit { remove(id.toString()) }
+    fun clear(context: Context, id: Long) {
+        prefs(context).edit { remove(id.toString()) }
+        times(context).edit { remove(id.toString()) }
+        _changes.value++
+    }
+
+    /** Files with a saved position, as (id, position), most recently watched first. */
+    fun inProgress(context: Context): List<Pair<Long, Long>> {
+        val t = times(context)
+        return prefs(context).all.mapNotNull { (key, value) ->
+            val id = key.toLongOrNull() ?: return@mapNotNull null
+            val pos = value as? Long ?: return@mapNotNull null
+            Triple(id, pos, t.getLong(key, 0L))
+        }.sortedByDescending { it.third }.map { it.first to it.second }
+    }
 }
