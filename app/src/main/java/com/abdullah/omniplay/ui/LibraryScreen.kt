@@ -109,6 +109,8 @@ fun LibraryScreen(
     state: LibraryState,
     currentTab: LibraryNavTab,
     modifier: Modifier = Modifier,
+    hasHiddenFolders: Boolean = false,
+    onHideFolder: (VideoFolder) -> Unit = {},
     onOpen: (VideoItem, List<VideoItem>) -> Unit,
 ) {
     val context = LocalContext.current
@@ -310,9 +312,16 @@ fun LibraryScreen(
                 currentTab == LibraryNavTab.MUSIC -> MusicPlaceholder()
                 currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
                     if (state.folders.isEmpty()) {
-                        Centered { Text(stringResource(R.string.empty_videos)) }
+                        EmptyLibrary(hasHiddenFolders)
                     } else {
-                        FolderList(state.folders) { openFolderKey = it.key }
+                        FolderList(
+                            folders = state.folders,
+                            onOpen = { openFolderKey = it.key },
+                            onHide = { folder ->
+                                if (openFolderKey == folder.key) openFolderKey = null
+                                onHideFolder(folder)
+                            },
+                        )
                     }
                 }
                 currentTab == LibraryNavTab.FOLDERS && openFolder != null -> {
@@ -339,7 +348,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                state.videos.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
+                state.videos.isEmpty() -> EmptyLibrary(hasHiddenFolders)
                 else -> {
                     val displayed = remember(state.videos, searchQuery, sortOrder) {
                         sortAndFilterVideos(state.videos, searchQuery, sortOrder)
@@ -410,6 +419,18 @@ private fun sortAndFilterVideos(
         VideoSortOrder.SIZE -> filtered.sortedByDescending { it.sizeBytes }
         VideoSortOrder.NAME -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         VideoSortOrder.DURATION -> filtered.sortedByDescending { it.durationMs }
+    }
+}
+
+/** Nothing to show. When that is because folders are hidden, say where to bring them back. */
+@Composable
+private fun EmptyLibrary(hasHiddenFolders: Boolean) {
+    Centered {
+        Text(
+            stringResource(if (hasHiddenFolders) R.string.empty_all_hidden else R.string.empty_videos),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 32.dp),
+        )
     }
 }
 
@@ -684,7 +705,11 @@ private fun VideoList(
 }
 
 @Composable
-private fun FolderList(folders: List<VideoFolder>, onOpen: (VideoFolder) -> Unit) {
+private fun FolderList(
+    folders: List<VideoFolder>,
+    onOpen: (VideoFolder) -> Unit,
+    onHide: (VideoFolder) -> Unit,
+) {
     LazyColumn(Modifier.fillMaxSize()) {
         items(folders, key = { it.key }) { folder ->
             Row(
@@ -709,7 +734,11 @@ private fun FolderList(folders: List<VideoFolder>, onOpen: (VideoFolder) -> Unit
                         modifier = Modifier.size(48.dp),
                     )
                 }
-                Column(Modifier.padding(start = 14.dp)) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 14.dp),
+                ) {
                     Text(
                         folder.name,
                         style = MaterialTheme.typography.bodyLarge,
@@ -721,6 +750,25 @@ private fun FolderList(folders: List<VideoFolder>, onOpen: (VideoFolder) -> Unit
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                Box {
+                    var menuOpen by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(
+                            Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.folder_options),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.folder_hide)) },
+                            onClick = {
+                                menuOpen = false
+                                onHide(folder)
+                            },
+                        )
+                    }
                 }
             }
         }

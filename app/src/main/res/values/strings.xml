@@ -10,6 +10,9 @@
     <string name="tab_music">Music</string>
     <string name="tab_folders">Folders</string>
     <string name="empty_videos">No videos found on this device.</string>
+    <string name="empty_all_hidden">All folders with videos are hidden. Show them again in Settings › Hidden folders.</string>
+    <string name="folder_options">Folder options</string>
+    <string name="folder_hide">Hide folder</string>
     <string name="scanning">Scanning…</string>
     <string name="search_hint">Search videos…</string>
     <string name="search_empty">No matching videos found</string>
@@ -49,5 +52,8 @@
     <string name="settings_text_color">Text colour</string>
     <string name="settings_background_color">Background colour</string>
     <string name="settings_reset">Reset to default</string>
+    <string name="settings_hidden_folders">Hidden folders</string>
+    <string name="settings_hidden_folders_empty">No folders are hidden. Hide one from its menu on the Folders tab.</string>
+    <string name="settings_show_folder">Show</string>
     <string name="settings_preview_text">This is how subtitles will look.</string>
 </resources>

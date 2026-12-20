@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,17 +46,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
+import com.abdullah.omniplay.data.HiddenFolders
 import com.abdullah.omniplay.data.SubtitleStyle
 import com.abdullah.omniplay.data.SubtitleStyleStore
 import com.abdullah.omniplay.player.applyStyle
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 
-/** App settings. Today that is only how subtitles look. */
+/** App settings: how subtitles look, and which folders are hidden from the library. */
 class SettingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -149,6 +153,56 @@ private fun SettingsScreen(onBack: () -> Unit) {
 
             TextButton(onClick = { update(SubtitleStyle()) }) {
                 Text(stringResource(R.string.settings_reset))
+            }
+
+            HiddenFoldersSection()
+        }
+    }
+}
+
+/** Folders hidden from the library, each with a way to bring it back. */
+@Composable
+private fun HiddenFoldersSection() {
+    val context = LocalContext.current
+    val hidden by HiddenFolders.state(context).collectAsState()
+    val entries = remember(hidden) { hidden.entries.sortedBy { it.value.lowercase() } }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.settings_hidden_folders),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (entries.isEmpty()) {
+            Text(
+                stringResource(R.string.settings_hidden_folders_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        entries.forEach { (key, name) ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    Icons.Rounded.FolderOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                )
+                TextButton(onClick = { HiddenFolders.show(context, key) }) {
+                    Text(stringResource(R.string.settings_show_folder))
+                }
             }
         }
     }

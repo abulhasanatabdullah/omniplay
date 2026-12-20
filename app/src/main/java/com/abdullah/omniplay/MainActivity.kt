@@ -44,8 +44,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abdullah.omniplay.data.HiddenFolders
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.VideoItem
+import com.abdullah.omniplay.data.visibleWith
 import com.abdullah.omniplay.player.PlayerActivity
 import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
@@ -134,7 +136,11 @@ private fun Root() {
         return
     }
 
-    val state by MediaRepository.get(context).state.collectAsStateWithLifecycle()
+    val fullState by MediaRepository.get(context).state.collectAsStateWithLifecycle()
+    val hiddenFolders by HiddenFolders.state(context).collectAsStateWithLifecycle()
+    // The one place hidden folders are applied: every tab, search, folder cover/count and the
+    // Continue watching row read from this filtered state.
+    val state = remember(fullState, hiddenFolders) { fullState.visibleWith(hiddenFolders.keys) }
     var currentTab by rememberSaveable { mutableStateOf(LibraryNavTab.VIDEOS) }
 
     Scaffold(
@@ -164,6 +170,8 @@ private fun Root() {
         LibraryScreen(
             state = state,
             currentTab = currentTab,
+            hasHiddenFolders = hiddenFolders.isNotEmpty(),
+            onHideFolder = { HiddenFolders.hide(context, it.key, it.name) },
             modifier = Modifier.padding(padding),
             onOpen = { item, queue -> openPlayer(activity, item, queue) },
         )
