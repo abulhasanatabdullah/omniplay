@@ -362,7 +362,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 
 - **Phase 3:** Music mode (লাইব্রেরি, lyrics, sleep timer), সিস্টেম equalizer। সাবটাইটেলের অংশ M3-এ আগেই চলে এসেছে।
 - **Phase 4:** libmpv engine, Media3 ব্যর্থ হলে স্বয়ংক্রিয়ভাবে libmpv-তে চলে যাওয়া (P2-এর error ধরন ব্যবহার করে)।
-  **হয়েছে** ([~]): LGPL libmpv AAR (arm64), minSdk ২৬, `MpvEngine` আর `FailoverEngine` (Media3 ব্যর্থ হলে স্ক্রিনের ভেতরেই libmpv)। ফোনে যাচাই: WMV ফাইল Media3 না পেরে libmpv-তে চলে ছবিসহ চলেছে, পজিশন এগিয়েছে। সাবটাইটেল (SRT, বাংলাসহ) ফোনে দেখা গেছে। **যাচাই বাকি:** ASS, অডিও ট্র্যাক, A-B, boost ইত্যাদি। ব্যাকগ্রাউন্ড অডিও ও notification (`MpvHolder`, `MpvSessionPlayer`) `[~]`: ফোনে WMV-তে PiP বন্ধের পর প্লেব্যাক, notification, pause/play, ফিরে আসা, Back-এ বন্ধ দেখা গেছে; focus, হেডফোন, lock screen, কানে শোনা বাকি। বিবরণ `docs/libmpv.md`-এ।
+  **হয়েছে** ([~]): LGPL libmpv AAR (arm64), minSdk ২৬, `MpvEngine` আর `FailoverEngine` (Media3 ব্যর্থ হলে স্ক্রিনের ভেতরেই libmpv)। ফোনে যাচাই: WMV ফাইল Media3 না পেরে libmpv-তে চলে ছবিসহ চলেছে, পজিশন এগিয়েছে। সাবটাইটেল (SRT, বাংলাসহ) ফোনে দেখা গেছে। **ফোনে যাচাই (২০২৬-১২-২০, নিজের ফাইলে):** embedded ASS শৈলী, অডিও ট্র্যাক বদল (টিক ও mpv লগ), A-B, sleep timer "ফাইলের শেষ", speed ২×, resize, সাবটাইটেল delay (+), Settings-এর সাবটাইটেল স্টাইল। **যাচাই বাকি:** ভলিউম boost, audio focus, কানে শোনা, সময়ভিত্তিক sleep timer (বিবরণ `docs/libmpv.md`-এ)। ব্যাকগ্রাউন্ড অডিও ও notification (`MpvHolder`, `MpvSessionPlayer`) `[~]`: ফোনে WMV-তে PiP বন্ধের পর প্লেব্যাক, notification, pause/play, ফিরে আসা, Back-এ বন্ধ দেখা গেছে; focus, হেডফোন, lock screen, কানে শোনা বাকি। বিবরণ `docs/libmpv.md`-এ।
   ABI splits আগেই P3-তে চালু হবে।
 - **Phase 5:** Private vault, MP4 → MP3, theme, নেটওয়ার্ক stream (SMB/FTP/WebDAV)।
 
