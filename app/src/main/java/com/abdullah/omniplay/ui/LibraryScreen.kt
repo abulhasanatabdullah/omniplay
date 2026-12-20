@@ -58,6 +58,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,10 +134,25 @@ fun LibraryScreen(
         { video -> resumePositions[video.id]?.let { watchProgress(video, it) } }
     }
 
-    BackHandler(enabled = isSearchActive) {
+    // The one way search is closed: hiding the box always drops the query with it, so a filter
+    // can never stay applied while the box is out of sight.
+    fun closeSearch() {
         isSearchActive = false
         searchQuery = ""
     }
+
+    // Search belongs to the list it was opened on. Switching tab, or opening or leaving a folder,
+    // closes it. The last scope is saved, so rotation (same scope) keeps an open search.
+    val searchScope = "${currentTab.name}/${openFolder?.key.orEmpty()}"
+    var lastSearchScope by rememberSaveable { mutableStateOf(searchScope) }
+    LaunchedEffect(searchScope) {
+        if (lastSearchScope != searchScope) {
+            lastSearchScope = searchScope
+            closeSearch()
+        }
+    }
+
+    BackHandler(enabled = isSearchActive) { closeSearch() }
 
     BackHandler(enabled = !isSearchActive && currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
         openFolderKey = null
@@ -170,7 +186,7 @@ fun LibraryScreen(
                             Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_open))
                         }
                         if (currentTab == LibraryNavTab.VIDEOS || (currentTab == LibraryNavTab.FOLDERS && openFolder != null)) {
-                            IconButton(onClick = { isSearchActive = !isSearchActive }) {
+                            IconButton(onClick = { if (isSearchActive) closeSearch() else isSearchActive = true }) {
                                 Icon(
                                     if (isSearchActive) Icons.Rounded.Close else Icons.Rounded.Search,
                                     contentDescription = "Search",
