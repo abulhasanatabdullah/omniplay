@@ -55,6 +55,14 @@ object ResumeStore {
         _changes.value++
     }
 
+    /** Every saved position, as id -> position. Read once per [changes] tick, not per item. */
+    fun positions(context: Context): Map<Long, Long> =
+        prefs(context).all.mapNotNull { (key, value) ->
+            val id = key.toLongOrNull() ?: return@mapNotNull null
+            val pos = value as? Long ?: return@mapNotNull null
+            id to pos
+        }.toMap()
+
     /** Files with a saved position, as (id, position), most recently watched first. */
     fun inProgress(context: Context): List<Pair<Long, Long>> {
         val t = times(context)

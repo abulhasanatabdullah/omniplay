@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -122,6 +123,13 @@ fun LibraryScreen(
     var isGridView by rememberSaveable { mutableStateOf(true) }
     var selectedVideoForInfo by remember { mutableStateOf<VideoItem?>(null) }
     var showSortMenu by remember { mutableStateOf(false) }
+
+    // Saved positions, re-read only when ResumeStore ticks (e.g. on return from the player).
+    val resumeTick by ResumeStore.changes.collectAsState()
+    val resumePositions = remember(resumeTick) { ResumeStore.positions(context) }
+    val progressOf: (VideoItem) -> Float? = remember(resumePositions) {
+        { video -> resumePositions[video.id]?.let { watchProgress(video, it) } }
+    }
 
     BackHandler(enabled = isSearchActive) {
         isSearchActive = false
@@ -319,11 +327,13 @@ fun LibraryScreen(
                         displayed.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
                         isGridView -> VideoGrid(
                             items = displayed,
+                            progressOf = progressOf,
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
                         )
                         else -> VideoList(
                             items = displayed,
+                            progressOf = progressOf,
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
                         )
@@ -334,7 +344,6 @@ fun LibraryScreen(
                     val displayed = remember(state.videos, searchQuery, sortOrder) {
                         sortAndFilterVideos(state.videos, searchQuery, sortOrder)
                     }
-                    val resumeTick by ResumeStore.changes.collectAsState()
                     val continueItems = remember(state.videos, resumeTick) {
                         continueWatching(context, state.videos)
                     }
@@ -354,12 +363,14 @@ fun LibraryScreen(
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
                             header = header,
+                            progressOf = progressOf,
                         )
                         else -> VideoList(
                             items = displayed,
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
                             header = header,
+                            progressOf = progressOf,
                         )
                     }
                 }
@@ -446,12 +457,27 @@ private fun continueWatching(context: android.content.Context, videos: List<Vide
     val byId = videos.associateBy { it.id }
     return ResumeStore.inProgress(context).mapNotNull { (id, position) ->
         val video = byId[id] ?: return@mapNotNull null
-        val progress = if (video.durationMs > 0) (position.toFloat() / video.durationMs).coerceIn(0f, 1f) else 0f
-        ContinueItem(video, progress)
+        ContinueItem(video, watchProgress(video, position) ?: 0f)
     }.take(MAX_CONTINUE)
 }
 
 private const val MAX_CONTINUE = 10
+
+/** How far through [video] a saved [positionMs] is (0..1), or null when the duration is unknown. */
+private fun watchProgress(video: VideoItem, positionMs: Long): Float? =
+    if (video.durationMs > 0) (positionMs.toFloat() / video.durationMs).coerceIn(0f, 1f) else null
+
+/** The thin watch-progress line along the bottom of a thumbnail. Place it inside the thumb's Box. */
+@Composable
+private fun BoxScope.WatchProgressBar(progress: Float) {
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(3.dp),
+    )
+}
 
 @Composable
 private fun ContinueRow(items: List<ContinueItem>, onOpen: (VideoItem) -> Unit) {
@@ -480,13 +506,7 @@ private fun ContinueRow(items: List<ContinueItem>, onOpen: (VideoItem) -> Unit) 
                                 .aspectRatio(16f / 9f)
                                 .clip(RoundedCornerShape(10.dp)),
                         )
-                        LinearProgressIndicator(
-                            progress = { entry.progress },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(3.dp),
-                        )
+                        WatchProgressBar(entry.progress)
                     }
                     Text(
                         text = entry.video.title,
@@ -507,6 +527,7 @@ private fun VideoGrid(
     onOpen: (VideoItem) -> Unit,
     onInfo: (VideoItem) -> Unit,
     header: (@Composable () -> Unit)? = null,
+    progressOf: (VideoItem) -> Float? = { null },
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 150.dp),
@@ -524,7 +545,8 @@ private fun VideoGrid(
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { onOpen(item) }
             ) {
-                Box {
+                // Clipped here too, so the progress line follows the thumb's rounded corners.
+                Box(Modifier.clip(RoundedCornerShape(12.dp))) {
                     VideoThumb(
                         item = item,
                         modifier = Modifier
@@ -543,6 +565,7 @@ private fun VideoGrid(
                             .background(Color.Black.copy(alpha = 0.65f))
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                     )
+                    progressOf(item)?.let { WatchProgressBar(it) }
                 }
                 Row(
                     modifier = Modifier
@@ -587,6 +610,7 @@ private fun VideoList(
     onOpen: (VideoItem) -> Unit,
     onInfo: (VideoItem) -> Unit,
     header: (@Composable () -> Unit)? = null,
+    progressOf: (VideoItem) -> Float? = { null },
 ) {
     LazyColumn(
         contentPadding = PaddingValues(vertical = 8.dp),
@@ -621,6 +645,7 @@ private fun VideoList(
                             .background(Color.Black.copy(alpha = 0.65f))
                             .padding(horizontal = 4.dp, vertical = 1.dp),
                     )
+                    progressOf(item)?.let { WatchProgressBar(it) }
                 }
                 Column(
                     modifier = Modifier
