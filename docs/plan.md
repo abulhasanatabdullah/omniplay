@@ -308,12 +308,15 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - **নির্ভরতা:** L2-এর সিদ্ধান্ত (resume-এর ডেটা কোথা থেকে পড়া হবে)
 
 ### L4 — ফাইলের কাজ
-- [ ] অবস্থা
-- **করতে হবে:** শেয়ার (সহজ), নাম বদলানো, মোছা।
-  - API 30+: `MediaStore.createDeleteRequest` / `createWriteRequest` (সিস্টেমের নিশ্চিতকরণ ডায়ালগ)।
-  - API 29: `RecoverableSecurityException`।
-  - API 24–28: সরাসরি, কিন্তু `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion=28`) অনুমতি লাগবে — **সিদ্ধান্ত বাকি।**
-- **যাচাই:** তিন রকম API-র ফোন বা emulator-এ পরীক্ষা।
+- [~] অবস্থা: কোড হয়েছে, `:app:assembleDebug` আর `:app:lint` পাস, Android 14 ফোনে নিজের test ফাইলে যাচাই (নিচে)। লাইব্রেরিতে ভিডিওর "details" শিটে এখন Share / Rename / Delete বোতাম (`media/VideoFileActions.kt`, UI `LibraryScreen.kt`)। সিদ্ধান্ত (মালিকের, চূড়ান্ত): `WRITE_EXTERNAL_STORAGE` নেওয়া হবে না, কোনো নতুন অনুমতি নেই।
+  - Share (সব API): `ACTION_SEND` + MediaStore `content://` Uri, chooser দিয়ে।
+  - API 30+: Rename = `createWriteRequest`-এর সিস্টেম প্রম্পট, তারপর `DISPLAY_NAME` update; Delete = `createDeleteRequest` (সিস্টেম ডায়ালগই নিশ্চিতকরণ, আলাদা ডায়ালগ নেই)।
+  - API 29: সরাসরি চেষ্টা, `RecoverableSecurityException` এলে সিস্টেম প্রম্পট, তারপর আবার চেষ্টা; Delete-এর আগে অ্যাপের নিজের নিশ্চিতকরণ ডায়ালগ।
+  - API 26–28: Rename/Delete দেখানো হয় না, শুধু Share।
+  - Rename ডায়ালগে এক্সটেনশন ছাড়া নাম, এক্সটেনশন আগেরটাই থাকে; খালি নাম আর `/ \ : * ? " < > |` বাতিল; একই ফোল্ডারে একই নাম থাকলে ত্রুটির লেখা। শেষে `MediaRepository.refresh()`; Delete-এ `ResumeStore.clear`। Room বদলায়নি।
+  - **ফোনে যাচাই হয়েছে (Android 14, API 34 পথ, ২০২৬-১২-২০, নিজের test ফাইলে):** Share চাপলে সিস্টেমের chooser আসে, আর তার intent-এ ঠিক ওই ভিডিওর `content://media/external/video/media/<id>` (শেষ করিনি, Back দিয়ে বাতিল)। Rename ডায়ালগ এক্সটেনশন ছাড়া নাম দেখায়; খালি নামে "Enter a name"; `1/2` নামে অক্ষরের ত্রুটি; একই ফোল্ডারে থাকা নামে "A video with this name already exists…" (সিস্টেম প্রম্পট ছাড়াই); বৈধ নামে সিস্টেমের "Allow OmniPlay to modify this video?" প্রম্পট, Allow-এর পর MediaStore-এ নাম বদলায় (id একই), লাইব্রেরি ও Continue watching-এ নতুন নাম, resume এন্ট্রি (১১১২৬ ms) অক্ষত। Delete চাপলে সিস্টেমের "Allow OmniPlay to delete this video?" ডায়ালগই একমাত্র নিশ্চিতকরণ; Deny-তে ফাইল থাকে; Allow-তে ফাইল, MediaStore row আর লাইব্রেরির আইটেম যায়; resume থাকা ভিডিও মুছলে resume এন্ট্রি আর Continue watching-এর সারিও যায়।
+  - **যাচাই হয়নি:** প্রম্পট চলার সময় স্ক্রিন ঘোরানো, ব্যাকগ্রাউন্ড queue-র ফাইল মুছলে প্লেয়ারের আচরণ, Rename-এর প্রম্পটে Deny, এক্সটেনশনহীন ফাইলের নাম, landscape-এ chooser, API 29 আর API 26–28 পথ (এই ফোনে চালানো যাবে না)।
+  - **লক্ষ্য করা:** portrait-এ details শিট প্রথমে অর্ধেক খোলা থাকে, তাই Play/Share/Rename/Delete বোতাম নিচে ঢাকা পড়ে; উপরে টেনে শিট পুরো খুললে দেখা যায়।
 
 ### L5 — ফোল্ডার লুকানো
 - [~] অবস্থা: লুকানো ফোল্ডারের key আর নাম `HiddenFolders`-এ (SharedPreferences `hidden_folders`, সাথে `StateFlow`)। Room ছোঁয়া হয়নি: স্ক্যান আর cache পুরো লাইব্রেরিই রাখে, ছাঁকা হয় শুধু `MainActivity`-তে এক জায়গায় (`LibraryState.visibleWith`), তাই Videos, Folders, সার্চ, ফোল্ডারের cover/গণনা আর Continue watching সব একই ছাঁকা ডেটা পায়। Folders ট্যাবে প্রতিটা ফোল্ডারের তিন-বিন্দু মেনুতে "Hide folder"; Settings-এ "Hidden folders" অংশে নাম আর "Show", কিছু না থাকলে খালি-অবস্থার লেখা। সব ফোল্ডার লুকানো থাকলে Folders/Videos ট্যাবে Settings দেখানো ইঙ্গিত। যে ফোল্ডারের সব ভিডিও মুছে গেছে সেটা Settings-এর তালিকায় থেকে যায়, যতক্ষণ না ব্যবহারকারী Show করেন। Hide শুধু ফোল্ডার তালিকা থেকে করা যায়; খোলা ফোল্ডারটাই লুকালে খোলা অবস্থা মুছে যায়। প্লেয়ার বা queue-তে কোনো বদল নেই। ফোনে যাচাই (Android 14, নিজের `OmniPlayL5` ফোল্ডার): portrait ও landscape-এ লুকালে ফোল্ডার Folders থেকে, আর তার ভিডিও Videos ট্যাবের পুরো তালিকা থেকে সরে যায়; Continue watching-এর ভিডিওও সরে যায়, Show করলে ফেরে; force-stop করে আবার খুললেও লুকানো থাকে; Settings-এ নাম আর Show দেখায় (portrait ও landscape), Show করলে সব ফেরে আর খালি-অবস্থার লেখা আসে; ফোল্ডারের ভিডিও background-এ চলার সময় লুকালে crash নেই। **যাচাই হয়নি:** সার্চ আলাদা করে (ফোনের Bangla keyboard-এ ইংরেজি লেখা যায়নি; সার্চ একই ছাঁকা তালিকা থেকে চলে), সব ফোল্ডার লুকানোর ইঙ্গিত (মালিকের ফোল্ডার লুকানো যাবে না), সব ভিডিও মুছে যাওয়া লুকানো ফোল্ডার, বাইরে থেকে খোলা ফাইল, API ২৪–২৯। সীমা: Show করার পর Folders তালিকা আগের স্ক্রল অবস্থানে থাকে, তাই ফিরে আসা ফোল্ডার উপরে থাকলে স্ক্রল না করলে চোখে পড়ে না।
@@ -375,5 +378,5 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 | U3 | targetSdk 37 কখন? (Play Store-এর সময়সীমা দেখে) |
 | P3 | FFmpeg decoder নিজে build করা, নাকি prebuilt? কোন decoder চালু থাকবে (লাইসেন্স)? |
 | L2 | দেখার ইতিহাস Room-এ (migration লাগবে), নাকি `ResumeStore`-এ? |
-| L4 | API 24–28-এ মোছার জন্য `WRITE_EXTERNAL_STORAGE` নেওয়া হবে কি? |
+| L4 | **সিদ্ধান্ত হয়েছে:** `WRITE_EXTERNAL_STORAGE` নেওয়া হবে না; API 26–28-এ শুধু Share, Rename/Delete নেই |
 | Q1 | অ্যাপের ডিফল্ট ভাষা বাংলা, নাকি ইংরেজি? |
