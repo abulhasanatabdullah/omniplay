@@ -110,4 +110,12 @@
     <string name="settings_hidden_folders_empty">কোনো ফোল্ডার লুকানো নেই। ফোল্ডার ট্যাবে এর মেনু থেকে লুকাতে পারবেন।</string>
     <string name="settings_show_folder">দেখান</string>
     <string name="settings_preview_text">সাবটাইটেল দেখতে এমন হবে।</string>
+    <string name="settings_about">সম্পর্কে</string>
+    <string name="about_title">সম্পর্কে ও ওপেন-সোর্স লাইসেন্স</string>
+    <string name="about_version">সংস্করণ %1$s</string>
+    <string name="about_notice_title">লাইসেন্স বিজ্ঞপ্তি</string>
+    <string name="about_components_title">ওপেন-সোর্স উপাদান</string>
+    <string name="licences_notice">এই অ্যাপ FFmpeg ও mpv ব্যবহার করে GNU Lesser General Public License (LGPL) অনুযায়ী, যথাক্রমে সংস্করণ ২.১ বা পরবর্তী এবং ৩ বা পরবর্তী। এগুলো --enable-gpl ও --enable-nonfree ছাড়া বানানো এবং আলাদা shared library (.so ফাইল) হিসেবে জোড়া, যা বদলানো যায়।</string>
+    <string name="licences_source_offer">LGPL উপাদানগুলোর সোর্স কোড এবং সেগুলো আবার বানানোর নির্দেশনা অনুরোধ করলে দেওয়া হবে।</string>
+    <string name="licences_contact">সোর্স চাওয়ার যোগাযোগ: [এখনো ঠিক করা হয়নি - অ্যাপ কাউকে দেওয়ার আগে লেখককে এটা পূরণ করতে হবে]</string>
 </resources>

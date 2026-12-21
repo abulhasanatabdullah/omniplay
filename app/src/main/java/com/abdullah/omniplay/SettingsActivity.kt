@@ -1,5 +1,6 @@
 package com.abdullah.omniplay
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -156,6 +157,20 @@ private fun SettingsScreen(onBack: () -> Unit) {
             }
 
             HiddenFoldersSection()
+
+            Text(
+                stringResource(R.string.settings_about),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                stringResource(R.string.about_title),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { context.startActivity(Intent(context, AboutActivity::class.java)) }
+                    .padding(vertical = 12.dp),
+            )
         }
     }
 }

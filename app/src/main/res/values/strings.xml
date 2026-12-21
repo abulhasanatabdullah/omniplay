@@ -110,4 +110,12 @@
     <string name="settings_hidden_folders_empty">No folders are hidden. Hide one from its menu on the Folders tab.</string>
     <string name="settings_show_folder">Show</string>
     <string name="settings_preview_text">This is how subtitles will look.</string>
+    <string name="settings_about">About</string>
+    <string name="about_title">About and open-source licences</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_notice_title">Licence notice</string>
+    <string name="about_components_title">Open-source components</string>
+    <string name="licences_notice">This app uses FFmpeg and mpv under the GNU Lesser General Public License (LGPL), version 2.1 or later and version 3 or later respectively. They are built without --enable-gpl and --enable-nonfree and are linked as separate shared libraries (.so files) that can be replaced.</string>
+    <string name="licences_source_offer">The source code of the LGPL components and the instructions to rebuild them are provided on request.</string>
+    <string name="licences_contact">Contact for the source request: [NOT SET YET - the author must fill this in before the app is handed out]</string>
 </resources>
