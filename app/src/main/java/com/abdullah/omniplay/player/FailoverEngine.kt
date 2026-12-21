@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 /**
  * The engine the player screen talks to. It starts on [Media3Engine] and, if Media3 reports that
  * it cannot read or decode the file ([PlaybackError.UnsupportedFormat], [PlaybackError.DecoderFailed]),
+ * or when the file plays but none of its video tracks can be decoded ([PlaybackState.videoUnsupported]),
  * moves the same queue, at the same position, to a [MpvEngine]. The screen never learns.
  *
  * Once on libmpv it stays there for the rest of this screen's life; a switch back per file would
@@ -66,7 +67,7 @@ class FailoverEngine(
         relay = scope.launch {
             engine.state.collect { s ->
                 _state.value = s
-                if (engine === media3 && s.error.isFailoverWorthy() && MpvHolder.isAvailable()) switchToMpv(s)
+                if (engine === media3 && (s.error.isFailoverWorthy() || s.videoUnsupported) && MpvHolder.isAvailable()) switchToMpv(s)
             }
         }
     }

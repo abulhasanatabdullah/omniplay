@@ -68,6 +68,12 @@ data class PlaybackState(
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
     val error: PlaybackError? = null,
+    /**
+     * The file has a video track and none of its video tracks can be decoded, while playback
+     * still goes on (usually audio only). Not an error, so the error screen stays out of it; it
+     * lets [FailoverEngine] hand the file to libmpv.
+     */
+    val videoUnsupported: Boolean = false,
     val audioTracks: List<TrackInfo> = emptyList(),
     val textTracks: List<TrackInfo> = emptyList(),
     /** How much later (positive) or earlier (negative) subtitles show, in ms. */
