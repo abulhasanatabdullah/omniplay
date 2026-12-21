@@ -1,6 +1,8 @@
 package com.abdullah.omniplay.player
 
 import android.content.Context
+import android.os.Build
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,9 +24,35 @@ object MpvHolder {
 
     fun peek(): MpvEngine? = _active.value
 
-    /** Creates the engine on first use. Null if libmpv cannot start on this device. */
-    fun get(context: Context): MpvEngine? =
-        _active.value ?: runCatching { MpvEngine(context) }.getOrNull()?.also { _active.value = it }
+    /** Set when libmpv failed to start once, so nothing tries again for the rest of the process. */
+    private var failed = false
+
+    /**
+     * Whether libmpv can be used here at all: the device runs the one ABI its libraries are built
+     * for ([libmpvSupported]) and starting it has not already failed in this process.
+     */
+    fun isAvailable(): Boolean = !failed && libmpvSupported(Build.SUPPORTED_ABIS)
+
+    /**
+     * Creates the engine on first use. Null if libmpv cannot start on this device. A missing native
+     * library is an [Error] ([UnsatisfiedLinkError]), not an [Exception], so this catches
+     * [Throwable]: the caller then keeps showing the original Media3 error instead of crashing.
+     */
+    fun get(context: Context): MpvEngine? {
+        _active.value?.let { return it }
+        if (!isAvailable()) return null
+        val engine = try {
+            MpvEngine(context)
+        } catch (t: Throwable) {
+            failed = true
+            Log.w(TAG, "libmpv could not start; not trying again in this process", t)
+            return null
+        }
+        _active.value = engine
+        return engine
+    }
+
+    private const val TAG = "MpvHolder"
 
     fun release() {
         val engine = _active.value ?: return

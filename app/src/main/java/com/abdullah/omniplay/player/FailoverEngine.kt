@@ -66,7 +66,7 @@ class FailoverEngine(
         relay = scope.launch {
             engine.state.collect { s ->
                 _state.value = s
-                if (engine === media3 && s.error.isFailoverWorthy()) switchToMpv(s)
+                if (engine === media3 && s.error.isFailoverWorthy() && MpvHolder.isAvailable()) switchToMpv(s)
             }
         }
     }
