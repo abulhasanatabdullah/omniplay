@@ -12,7 +12,11 @@ behaviour in that area.
 ## Status
 
 Phases 0 and 2 are done and verified on hardware (Realme RMX3395, Android 14, arm64-v8a,
-density 480). Phase 1 is mostly implemented but not yet verified on a device — see below.
+density 480). Phase 1 is implemented and partly verified. Work since then (tracks and subtitles,
+player controls, library features, a second engine) is built, and most of it has been run on
+that one phone; the exact state of each task, verified or only built, is in
+[docs/plan.md](docs/plan.md), which is the source of truth. Everything here was checked on a
+single device, so treat other Android versions, screen sizes and cheap phones as unverified.
 
 Working today:
 
@@ -41,7 +45,21 @@ long-press boost returns to the speed that was set (B4), the three resize modes 
 their name (B5), and a video opened from a `content://` or `file://` URI resumes and gets the
 folder queue (B6). Brightness (B3) and the share intent (B1) are only partly covered on the phone.
 
-Implemented, builds, **not yet verified on a device** (Phase 1):
+Built since Phase 2 (status of each item, including what is still unverified, is in
+[docs/plan.md](docs/plan.md)):
+
+- Two playback engines: Media3, and an LGPL libmpv engine (arm64 only) that `FailoverEngine`
+  switches to when Media3 cannot play a file. A software FFmpeg audio decoder for AC3, E-AC3,
+  DTS and TrueHD.
+- Audio and subtitle track menus, loading a subtitle file, subtitle delay and styling, and a
+  friendly error screen with retry and next-file.
+- Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
+  timer, A-B repeat.
+- Library: skipping redundant scans, Continue watching, progress bars on thumbnails,
+  share / rename / delete, hiding folders. English and Bangla strings.
+
+Phase 1 items, implemented and builds; checked on an emulator and in part on the phone, but
+cold-start timing and a full phone pass are still open (task V1 in the plan):
 
 - Room library cache (`omniplay.db`): the library is shown from the cache on cold start, then
   replaced by a fresh MediaStore scan.
@@ -156,10 +174,15 @@ installing on a test phone before merging.
 The Gradle daemon runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`). If that JDK is not
 installed, Gradle downloads it on the first build.
 
-No ABI splits yet — there are no native libraries in the APK. That changes the moment libmpv
-lands, at which point splits become mandatory (each ABI carries its own libmpv).
+The APK now carries native libraries: the FFmpeg audio decoder (all ABIs) and libmpv (arm64
+only; `MpvHolder.isAvailable()` guards other ABIs and a failed start, so those devices simply
+have no libmpv fallback). There are no ABI splits yet; whether to add them is undecided. See
+[docs/libmpv.md](docs/libmpv.md) and [docs/ffmpeg-decoder.md](docs/ffmpeg-decoder.md).
 
-There is no test source set. Every feature above was verified by hand on a physical device.
+There is a small local unit test source set (`app/src/test`, JUnit 4 only) for the pure logic:
+resume rules, sorting and filtering, folder grouping, file-name checks, hidden folders. Run it
+with `./gradlew :app:testDebugUnitTest`. CI does not run it yet. Anything that needs a `Context`,
+a cursor or the player is verified by hand on a device.
 
 ---
 
@@ -169,24 +192,25 @@ The phases below are the long-range shape. The near-term order of work — bug f
 reporting, FFmpeg audio, track and subtitle selection, ahead of new features — is the task list
 in [docs/plan.md](docs/plan.md), with the reasoning in [docs/analysis.md](docs/analysis.md).
 
-**Phase 1 — library depth** — *implemented, awaiting device verification*
+**Phase 1 — library depth** — *implemented, phone verification still open*
 Room index so a 750-file scan is instant on cold start, search, sort orders, grid/list toggle,
-per-file info sheet. Still to do: recently-played.
+per-file info sheet, Continue watching.
 
 **Phase 2 — the native service layer** ✅ *done*
 `MediaSessionService` + foreground service, media notification, lock-screen controls, background
 audio, and the playback queue moved into the player.
 
-**Phase 3 — subtitles and audio**
+**Phase 3 — subtitles and audio** — *subtitles and tracks built (see the plan); Music mode,
+equalizer and subtitle download not started*
 External SRT/ASS loading, track selection, sync offset, styling; OpenSubtitles auto-download.
 Music mode: library, lyrics (`.lrc` + embedded ID3), sleep timer.
 Equalizer via `ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL` — launch the *system* equalizer with
 our audio session id rather than building sliders. Days of work saved, and it respects whatever
 DSP the OEM ships.
 
-**Phase 4 — the second engine**
+**Phase 4 — the second engine** — *built, partly verified on the phone*
 libmpv behind `PlaybackEngine`, with automatic failover when Media3 reports an unsupported
-format. ABI splits become mandatory here.
+format. libmpv is arm64 only for now; ABI splits are still undecided.
 
 **Phase 5 — the rest**
 Private vault (app-private storage + `local_auth`), MP4→MP3 via an FFmpeg fork (LGPL build —
