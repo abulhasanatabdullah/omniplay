@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,11 +126,12 @@ fun PlayerScreen(
     var audioMenuOpen by remember { mutableStateOf(false) }
     var textMenuOpen by remember { mutableStateOf(false) }
     var sleepMenuOpen by remember { mutableStateOf(false) }
+    val notSubtitleMessage = stringResource(R.string.subtitle_not_supported, SubtitleStore.EXTENSIONS)
     val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val subtitle = SubtitleStore.describe(context, uri)
         if (subtitle == null) {
-            Toast.makeText(context, "Not a subtitle file. Supported: ${SubtitleStore.EXTENSIONS}", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, notSubtitleMessage, Toast.LENGTH_LONG).show()
         } else {
             SubtitleStore.save(context, state.currentId, uri)
             engine.addSubtitle(subtitle)
@@ -264,7 +266,7 @@ fun PlayerScreen(
                         .safeDrawingPadding()
                         .padding(16.dp),
                 ) {
-                    Icon(Icons.Rounded.Lock, contentDescription = "Unlock", tint = Color.White)
+                    Icon(Icons.Rounded.Lock, contentDescription = stringResource(R.string.player_unlock), tint = Color.White)
                 }
             }
 
@@ -588,7 +590,7 @@ private fun Controls(
                 .padding(horizontal = 6.dp),
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.player_back), tint = Color.White)
             }
             Text(
                 text = title,
@@ -601,13 +603,13 @@ private fun Controls(
                     .padding(horizontal = 4.dp),
             )
             IconButton(onClick = onRotate) {
-                Icon(Icons.Rounded.ScreenRotation, contentDescription = "Rotate", tint = Color.White)
+                Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.player_rotate), tint = Color.White)
             }
             IconButton(onClick = onLock) {
-                Icon(Icons.Rounded.LockOpen, contentDescription = "Lock", tint = Color.White)
+                Icon(Icons.Rounded.LockOpen, contentDescription = stringResource(R.string.player_lock), tint = Color.White)
             }
             IconButton(onClick = onPip) {
-                Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = "Picture in picture", tint = Color.White)
+                Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = stringResource(R.string.player_pip), tint = Color.White)
             }
         }
 
@@ -619,7 +621,7 @@ private fun Controls(
             IconButton(onClick = onPrevious) {
                 Icon(
                     Icons.Rounded.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(R.string.player_previous),
                     tint = Color.White,
                     modifier = Modifier.size(38.dp),
                 )
@@ -627,7 +629,7 @@ private fun Controls(
             IconButton(onClick = onTogglePlay) {
                 Icon(
                     if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = "Play or pause",
+                    contentDescription = stringResource(R.string.player_play_pause),
                     tint = Color.White,
                     modifier = Modifier.size(58.dp),
                 )
@@ -635,7 +637,7 @@ private fun Controls(
             IconButton(onClick = onNext, enabled = state.hasNext) {
                 Icon(
                     Icons.Rounded.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(R.string.player_next),
                     tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.35f),
                     modifier = Modifier.size(38.dp),
                 )
@@ -670,14 +672,14 @@ private fun Controls(
                 if (state.audioTracks.size > 1) {
                     Box {
                         IconButton(onClick = { onAudioMenu(true) }) {
-                            Icon(Icons.Rounded.Audiotrack, contentDescription = "Audio track", tint = Color.White)
+                            Icon(Icons.Rounded.Audiotrack, contentDescription = stringResource(R.string.player_audio_track), tint = Color.White)
                         }
                         DropdownMenu(expanded = audioMenuOpen, onDismissRequest = { onAudioMenu(false) }) {
                             state.audioTracks.forEachIndexed { index, track ->
                                 DropdownMenuItem(
                                     text = { Text(trackName(track, index)) },
                                     trailingIcon = {
-                                        if (track.selected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                                        if (track.selected) Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.player_selected))
                                     },
                                     onClick = { onAudioTrack(track.id) },
                                 )
@@ -689,14 +691,14 @@ private fun Controls(
                 run {
                     Box {
                         IconButton(onClick = { onTextMenu(true) }) {
-                            Icon(Icons.Rounded.Subtitles, contentDescription = "Subtitles", tint = Color.White)
+                            Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.player_subtitles), tint = Color.White)
                         }
                         DropdownMenu(expanded = textMenuOpen, onDismissRequest = { onTextMenu(false) }) {
                             val anySelected = state.textTracks.any { it.selected }
                             DropdownMenuItem(
-                                text = { Text("Off") },
+                                text = { Text(stringResource(R.string.menu_off)) },
                                 trailingIcon = {
-                                    if (!anySelected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                                    if (!anySelected) Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.player_selected))
                                 },
                                 onClick = { onTextTrack(null) },
                             )
@@ -704,7 +706,7 @@ private fun Controls(
                                 DropdownMenuItem(
                                     text = { Text(trackName(track, index)) },
                                     trailingIcon = {
-                                        if (track.selected) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                                        if (track.selected) Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.player_selected))
                                     },
                                     onClick = { onTextTrack(track.id) },
                                 )
@@ -716,7 +718,7 @@ private fun Controls(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             TextButton(onClick = { onSubtitleDelay(subtitleDelayMs - SUBTITLE_DELAY_STEP_MS) }) { Text("−") }
                                             Text(
-                                                "Delay %+.1f s".format(subtitleDelayMs / 1000f),
+                                                stringResource(R.string.subtitle_delay, subtitleDelayMs / 1000f),
                                                 modifier = Modifier.clickable { onSubtitleDelay(0L) },
                                             )
                                             TextButton(onClick = { onSubtitleDelay(subtitleDelayMs + SUBTITLE_DELAY_STEP_MS) }) { Text("+") }
@@ -726,7 +728,7 @@ private fun Controls(
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Load from file…") },
+                                text = { Text(stringResource(R.string.menu_load_from_file)) },
                                 onClick = onPickSubtitle,
                             )
                         }
@@ -738,7 +740,7 @@ private fun Controls(
                     IconButton(onClick = onCycleLoop) {
                         Icon(
                             Icons.Rounded.Repeat,
-                            contentDescription = "A-B repeat",
+                            contentDescription = stringResource(R.string.player_ab_repeat),
                             tint = if (state.loopStartMs >= 0) Color(0xFFFFB74D) else Color.White,
                         )
                     }
@@ -756,7 +758,7 @@ private fun Controls(
                     IconButton(onClick = { onSleepMenu(true) }) {
                         Icon(
                             Icons.Rounded.Bedtime,
-                            contentDescription = "Sleep timer",
+                            contentDescription = stringResource(R.string.player_sleep_timer),
                             tint = if (sleep.active) Color(0xFFFFB74D) else Color.White,
                         )
                     }
@@ -773,45 +775,47 @@ private fun Controls(
                             text = {
                                 Text(
                                     when {
-                                        sleep.endsAtMs >= 0 ->
-                                            "Off (" + formatDuration((sleep.endsAtMs - now).coerceAtLeast(0L)) + " left)"
-                                        sleep.atEndOfFile -> "Off (at end of file)"
-                                        else -> "Off"
+                                        sleep.endsAtMs >= 0 -> stringResource(
+                                            R.string.sleep_off_remaining,
+                                            formatDuration((sleep.endsAtMs - now).coerceAtLeast(0L)),
+                                        )
+                                        sleep.atEndOfFile -> stringResource(R.string.sleep_off_at_end)
+                                        else -> stringResource(R.string.menu_off)
                                     },
                                 )
                             },
                             trailingIcon = {
-                                if (!sleep.active) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                                if (!sleep.active) Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.player_selected))
                             },
                             onClick = { onSleepTimer(null) },
                         )
                         SLEEP_MINUTES.forEach { minutes ->
                             DropdownMenuItem(
-                                text = { Text("$minutes minutes") },
+                                text = { Text(pluralStringResource(R.plurals.sleep_minutes, minutes, minutes)) },
                                 onClick = { onSleepTimer(minutes) },
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("End of this file") },
+                            text = { Text(stringResource(R.string.sleep_end_of_file)) },
                             onClick = onSleepAtEnd,
                         )
                     }
                 }
                 Box {
                     IconButton(onClick = { onSpeedMenu(true) }) {
-                        Icon(Icons.Rounded.Speed, contentDescription = "Playback speed", tint = Color.White)
+                        Icon(Icons.Rounded.Speed, contentDescription = stringResource(R.string.player_speed), tint = Color.White)
                     }
                     DropdownMenu(expanded = speedMenuOpen, onDismissRequest = { onSpeedMenu(false) }) {
                         SPEEDS.forEach { speed ->
                             DropdownMenuItem(
-                                text = { Text(if (speed == 1f) "Normal" else "${speed}x") },
+                                text = { Text(if (speed == 1f) stringResource(R.string.speed_normal) else "${speed}x") },
                                 onClick = { onSpeed(speed) },
                             )
                         }
                     }
                 }
                 IconButton(onClick = onResize) {
-                    Icon(Icons.Rounded.AspectRatio, contentDescription = "Resize", tint = Color.White)
+                    Icon(Icons.Rounded.AspectRatio, contentDescription = stringResource(R.string.player_resize), tint = Color.White)
                 }
             }
         }
@@ -819,18 +823,19 @@ private fun Controls(
 }
 
 /** "English · AC3 · 5.1", built from whatever the container told us; starts "Track 2" if no name. */
+@Composable
 private fun trackName(track: TrackInfo, index: Int): String {
     val language = track.language
         ?.let { java.util.Locale.forLanguageTag(it).displayLanguage.takeIf { name -> name.isNotBlank() } }
     val channels = when (track.channels) {
         0 -> null
-        1 -> "Mono"
-        2 -> "Stereo"
+        1 -> stringResource(R.string.track_mono)
+        2 -> stringResource(R.string.track_stereo)
         6 -> "5.1"
         8 -> "7.1"
-        else -> "${track.channels} ch"
+        else -> stringResource(R.string.track_channels, track.channels)
     }
-    return listOfNotNull(track.label ?: language ?: "Track ${index + 1}", track.codec, channels)
+    return listOfNotNull(track.label ?: language ?: stringResource(R.string.track_unnamed, index + 1), track.codec, channels)
         .joinToString(" · ")
 }
 

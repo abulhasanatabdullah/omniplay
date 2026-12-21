@@ -89,6 +89,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -285,7 +286,7 @@ fun LibraryScreen(
                             IconButton(onClick = { if (isSearchActive) closeSearch() else isSearchActive = true }) {
                                 Icon(
                                     if (isSearchActive) Icons.Rounded.Close else Icons.Rounded.Search,
-                                    contentDescription = "Search",
+                                    contentDescription = stringResource(R.string.action_search),
                                 )
                             }
                             IconButton(onClick = { isGridView = !isGridView }) {
@@ -399,7 +400,7 @@ fun LibraryScreen(
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
                                 }
                             }
                         },
@@ -964,7 +965,7 @@ private fun FolderList(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "${folder.count} videos",
+                        pluralStringResource(R.plurals.folder_video_count, folder.count, folder.count),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1039,7 +1040,7 @@ private fun VideoInfoSheet(
             )
             DetailRow(
                 label = stringResource(R.string.details_resolution),
-                value = if (item.width > 0 && item.height > 0) "${item.width} × ${item.height}" else "Unknown",
+                value = if (item.width > 0 && item.height > 0) "${item.width} × ${item.height}" else stringResource(R.string.unknown),
             )
             DetailRow(
                 label = stringResource(R.string.details_codec),
@@ -1069,7 +1070,7 @@ private fun VideoInfoSheet(
                 onClick = onPlay,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Play Video")
+                Text(stringResource(R.string.video_play))
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
