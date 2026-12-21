@@ -162,6 +162,7 @@ Compose BOM 2026.06.01, Media3 1.11.1, Room 2.8.5 via KSP 2.3.6. minSdk 26, targ
 JVM 17.
 
 Native libraries: the Media3 FFmpeg audio decoder (`app/libs/media3-decoder-ffmpeg.aar`, all ABIs) and an
-LGPL libmpv (`app/libs/libmpv-lgpl-arm64.aar`, arm64 only, not used by any engine yet; see
-`docs/libmpv.md`). Never swap in a prebuilt libmpv from Maven: those are built with `--enable-gpl`.
-There are no ABI splits yet; they become mandatory once libmpv backs a real engine.
+LGPL libmpv (`app/libs/libmpv-lgpl-arm64.aar`, arm64 only, backs `MpvEngine`; `MpvHolder.isAvailable()`
+guards against other ABIs and a failed start; see `docs/libmpv.md`). Never swap in a prebuilt libmpv
+from Maven: those are built with `--enable-gpl`. There are no ABI splits yet; whether to add them is
+the owner's call.
