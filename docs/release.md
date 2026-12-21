@@ -52,5 +52,7 @@ keyPassword=YOUR_KEY_PASSWORD
 
 ## বিতরণের আগে যা এখনো বাকি
 
-- অ্যাপের ভেতরে লাইসেন্স স্ক্রিন, আর সোর্স/build recipe পাওয়ার ব্যবস্থা (FFmpeg ও mpv LGPL; দেখুন `docs/libmpv.md` "যা এখনও বাকি")।
+- [ ] **`licences_contact` স্ট্রিং বদলান** (`res/values/strings.xml` ও `res/values-bn/strings.xml`): এখন চিহ্নিত placeholder; আসল যোগাযোগ বসান, যেখানে কেউ LGPL উপাদানের সোর্স চাইতে পারবে।
+- [ ] keystore বানানো ও সই করা APK (ওপরে)।
+- [x] অ্যাপের ভেতরে লাইসেন্স স্ক্রিন (Settings → About); সোর্স অনুরোধে দেওয়া হয় (FFmpeg ও mpv LGPL; দেখুন `docs/libmpv.md` "যা এখনও বাকি")।
 - ABI সিদ্ধান্ত: APK-তে x86 ও 32-bit ARM লাইব্রেরিও আছে, কিন্তু libmpv শুধু arm64। `abiFilters` দিয়ে arm64-only করলে APK অনেক ছোট হবে, কিন্তু অন্য ABI-র ফোন আর চলবে না। এটা মালিকের সিদ্ধান্ত।
