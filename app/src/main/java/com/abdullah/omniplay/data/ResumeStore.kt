@@ -34,10 +34,18 @@ object ResumeStore {
     /** Ticks whenever a position is saved or cleared, so screens showing resume data can redraw. */
     val changes: StateFlow<Int> = _changes.asStateFlow()
 
-    fun save(context: Context, id: Long, positionMs: Long, durationMs: Long) {
+    /**
+     * Whether a position is worth resuming from: not in the first 5 s, and (when the duration is
+     * known) not within the last 15 s, where the file counts as finished.
+     */
+    internal fun shouldKeep(positionMs: Long, durationMs: Long): Boolean {
         val finished = durationMs > 0 && positionMs >= durationMs - END_SLACK_MS
+        return !(positionMs < MIN_POSITION_MS || finished)
+    }
+
+    fun save(context: Context, id: Long, positionMs: Long, durationMs: Long) {
         val key = id.toString()
-        if (positionMs < MIN_POSITION_MS || finished) {
+        if (!shouldKeep(positionMs, durationMs)) {
             prefs(context).edit { remove(key) }
             times(context).edit { remove(key) }
         } else {

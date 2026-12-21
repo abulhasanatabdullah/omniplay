@@ -78,9 +78,15 @@ is fine to merge. It also runs on push to `main`, but only to fill the Gradle ca
 `main`'s cache, not another branch's); without that every PR starts cold and takes about 5
 minutes. Don't add jobs, matrix builds or extra triggers without the user's agreement.
 
-There is **no test source set** — no `androidTest`, no `test`, no test dependencies. Features are
-verified by hand on a device. Don't go looking for a test command; if you add tests you are
-creating the source set from scratch.
+There is a small local-JVM unit test source set, `app/src/test` (JUnit 4 only; no Robolectric, no
+mocking library, no `androidTest`). It covers **pure logic only**: the resume rules
+(`ResumeStore.shouldKeep`), `sortAndFilterVideos`, `MediaStoreScanner.foldersOf` and
+`folderOfPath`, `VideoFileActions.splitName`/`checkName`, and `LibraryState.visibleWith`. Run it with
+`./gradlew :app:testDebugUnitTest` (PowerShell: `.\gradlew.bat :app:testDebugUnitTest`). Anything that
+needs `Context`, a real `Uri`, a cursor or the player stays verified by hand on a device — local
+tests run against stubbed Android classes (see `TestVideos.kt` for how a `VideoItem` is built
+without a `Uri`). When logic is worth testing but tangled with Android, extract the pure part into
+a small function rather than adding a mocking library. CI does not run these tests yet.
 
 ## Architecture
 
