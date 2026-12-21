@@ -337,13 +337,10 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - **শেষে:** CLAUDE.md-র "no test source set" অংশ হালনাগাদ হয়েছে।
 
 ### Q3 — Release build
-- [ ] অবস্থা
-- **করতে হবে:**
-  - R8 minify চালু, Media3 আর Room-এর keep rules যাচাই।
+- [~] অবস্থা: Play Store ছাড়া **একটা সই করা APK** (মালিক ও যাদের দেন তাদের জন্য)। `release` build type-এ R8 minify ও resource shrinking চালু। **বাড়তি keep rule লাগেনি:** libmpv AAR নিজে `-keep class dev.jdtech.mpv.MPVLib { *; }` (JNI native ও native থেকে ডাকা `event`, `eventProperty`, `eventEndFile`, `logMessage`) আনে, FFmpeg decoder AAR নিজের native আর `growOutputBuffer` রাখে, Room/Media3/Compose-এর consumer rule আছে; `app/proguard-rules.pro`-তে শুধু এই কারণটা লেখা। সই: `app/build.gradle.kts` মূল ফোল্ডারের `keystore.properties` (gitignored; `storeFile`, `storePassword`, `keyAlias`, `keyPassword`) থাকলেই সই করে, না থাকলে `app-release-unsigned.apk` হয় (CI আর অন্য মেশিনে ভাঙে না); কোনো চাবি বা পাসওয়ার্ড repository-তে নেই, আর কোনো চাবি বানানো হয়নি। শুধু স্থানীয় পরীক্ষার জন্য `-PsignReleaseWithDebugKey=true` (ডিফল্টে বন্ধ, debug চাবিতে সই; বিতরণের APK-তে কখনো নয়)। `docs/release.md`-তে `keystore.properties`-এর ফরম্যাট (placeholder), মালিকের একবারের `keytool -genkeypair` কমান্ড, আর সংস্করণের নিয়ম (`versionName` সেমান্টিক, `versionCode` প্রতিটা বিতরণ করা APK-তে একটা করে বাড়ে; এখন কিছু বাড়ানো হয়নি)। APK-র আকার: debug ৫৩.২ MB, release ৩৩.৬ MB। **ফোনে যাচাই (Realme, Android ১৪, arm64; debug চাবিতে সই করা release, `adb install -r` দিয়ে debug অ্যাপের ওপর, নিজের বানানো test ফাইলে):** বিদ্যমান ডেটাবেসসহ cold start-এ crash বা Room error নেই (logcat); লাইব্রেরি খোলে; MP4 চলে (Media3) আর আবার খুললে resume হয় (~১৪ s থেকে); Media3-র extractor নেই এমন WMV (ASF) থেকে libmpv-তে ফেল-ওভার হয় — ছবি আসে, position এগোয়, `libmpv.so` লোড হয়; `UnsatisfiedLinkError`, `NoSuchMethodError`, `ClassNotFoundException`, `FATAL` নেই; FFmpeg decoder-এর JNI চলে (`FfmpegLibrary` লগ আসে); ব্যাকগ্রাউন্ড অডিও — Home-এর পরেও session `PLAYING` (৪৪ s→৪৭ s), `PlaybackService` foreground, transport নোটিফিকেশন (বিষয়বস্তু পড়া হয়নি); ফোল্ডার লুকানো, Settings-এর "Hidden folders", Show; details sheet-এ Share (chooser আসে, বাতিল), Rename (সিস্টেম প্রম্পট, Allow-এর পর নাম বদলায়, id একই) ও Delete (সিস্টেম প্রম্পট, Allow-এর পর ফাইল, MediaStore row ও লাইব্রেরির সারি যায়); Settings খোলে; প্লেয়ারের speed মেনু খোলে। **যাচাই হয়নি:** libmpv-তে embedded SRT সাবটাইটেল release build-এ (debug-only `--es engine mpv` release-এ কাজ করে না, আর যে MKV/AVI-তে অসমর্থিত ভিডিও কোডেক থাকে সেখানে Media3 ফেল না করে শুধু অডিও চালায়, তাই libmpv-তে যায়নি); FFmpeg-এ AC3/DTS অডিও শোনা; নোটিফিকেশনের বোতামে আঙুল; লক স্ক্রিন; পুরোনো (API ২৬–২৯) ফোন; ১০০০+ ভিডিওর বড় লাইব্রেরি। **বাকি (এই কাজের বাইরে):** Baseline Profile; `abiFilters` (arm64-only করলে APK অনেক ছোট, কিন্তু অন্য ABI-র ফোন আর চলবে না — মালিকের সিদ্ধান্ত); বিতরণের আগে অ্যাপের ভেতরে লাইসেন্স স্ক্রিন (`docs/libmpv.md`); মালিকের নিজের keystore বানানো।
+- **করতে হবে (বাকি):**
   - Baseline Profile (cold start)।
-  - signing config — keystore আগে থেকেই gitignored।
-  - `versionCode` / `versionName`-এর নিয়ম ঠিক করা।
-- **যাচাই:** release APK-তে পুরো যাচাই তালিকা চালানো। R8-এর কারণে Room বা Media3 ভাঙছে কি না দেখা।
+  - চাবি বানিয়ে সই করা APK বানানো (মালিক)।
 
 ### Q4 — Play Store
 - [ ] অবস্থা

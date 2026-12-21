@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// Release signing comes from keystore.properties in the repo root (gitignored; format and the
+// one-time keytool command are in docs/release.md). Without that file the release build still
+// assembles, just unsigned, so CI and other machines need no secrets.
+val keystoreFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
 }
 
 android {
@@ -17,10 +27,32 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                fun prop(key: String) = requireNotNull(keystoreProps.getProperty(key)) {
+                    "keystore.properties is missing '$key' (see docs/release.md)"
+                }
+                storeFile = rootProject.file(prop("storeFile"))
+                storePassword = prop("storePassword")
+                keyAlias = prop("keyAlias")
+                keyPassword = prop("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = when {
+                keystoreFile.exists() -> signingConfigs.getByName("release")
+                // For local testing of the minified build only (installs over the debug app).
+                // Never use this for an APK that is handed to anyone.
+                project.findProperty("signReleaseWithDebugKey") == "true" -> signingConfigs.getByName("debug")
+                else -> null
+            }
         }
     }
 
