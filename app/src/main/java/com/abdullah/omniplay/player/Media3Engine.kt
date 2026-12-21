@@ -65,12 +65,10 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             pushState()
-            val unplayable = isVideoTrackUnplayable(
-                videoTrackSupport(player.currentTracks),
-                player.playbackState == Player.STATE_READY,
-            )
-            if (unplayable != _state.value.videoUnsupported) {
-                _state.value = _state.value.copy(videoUnsupported = unplayable)
+            val support = videoTrackSupport(player.currentTracks)
+            val unplayable = isVideoTrackUnplayable(support, player.playbackState == Player.STATE_READY)
+            if (unplayable != _state.value.videoUnsupported || support.size != _state.value.videoTrackCount) {
+                _state.value = _state.value.copy(videoUnsupported = unplayable, videoTrackCount = support.size)
             }
         }
 
@@ -82,7 +80,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             // A new file starts clean; an error belongs to the file that raised it, and a
             // subtitle delay was tuned for the previous file.
             SubtitleDelay.ms = 0L
-            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, videoUnsupported = false)
+            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, videoUnsupported = false, videoTrackCount = 0)
         }
 
         override fun onTracksChanged(tracks: Tracks) {

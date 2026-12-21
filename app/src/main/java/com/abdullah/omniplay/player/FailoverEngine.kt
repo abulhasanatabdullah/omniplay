@@ -12,11 +12,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The engine the player screen talks to. It starts on [Media3Engine] and, if Media3 reports that
  * it cannot read or decode the file ([PlaybackError.UnsupportedFormat], [PlaybackError.DecoderFailed]),
- * or when the file plays but none of its video tracks can be decoded ([PlaybackState.videoUnsupported]),
+ * when the file plays but none of its video tracks can be decoded ([PlaybackState.videoUnsupported]),
+ * or when a Matroska file has a video track that Media3 dropped from its track list ([probeMatroskaVideoTracks]),
  * moves the same queue, at the same position, to a [MpvEngine]. The screen never learns.
  *
  * Once on libmpv it stays there for the rest of this screen's life; a switch back per file would
@@ -37,6 +39,7 @@ class FailoverEngine(
     private val _state = MutableStateFlow(media3.state.value)
     override val state: StateFlow<PlaybackState> = _state.asStateFlow()
     private var relay: Job? = null
+    private var probedId = -2L
 
     private var queue: List<MediaEntry> = emptyList()
     private var container: FrameLayout? = null
@@ -68,12 +71,27 @@ class FailoverEngine(
             engine.state.collect { s ->
                 _state.value = s
                 if (engine === media3 && (s.error.isFailoverWorthy() || s.videoUnsupported) && MpvHolder.isAvailable()) switchToMpv(s)
+                if (engine === media3 && MpvHolder.isAvailable() &&
+                    shouldProbeForDroppedVideo(s.ready, s.videoTrackCount, probedId == s.currentId)
+                ) probeDroppedVideo(s)
             }
         }
     }
 
     private fun PlaybackError?.isFailoverWorthy() =
         this == PlaybackError.UnsupportedFormat || this == PlaybackError.DecoderFailed
+
+    private fun probeDroppedVideo(s: PlaybackState) {
+        val entry = queue.firstOrNull { it.id == s.currentId } ?: return
+        probedId = s.currentId
+        scope.launch {
+            val count = withContext(Dispatchers.IO) { probeMatroskaVideoTracks(context, entry.uri) }
+            // Still the same file, still on Media3, and the file really has a video track Media3 lacks.
+            if (shouldFailOverForDroppedVideo(count) && !usingMpv && _state.value.currentId == s.currentId) {
+                switchToMpv(_state.value)
+            }
+        }
+    }
 
     private fun switchToMpv(from: PlaybackState) {
         if (usingMpv || queue.isEmpty()) return

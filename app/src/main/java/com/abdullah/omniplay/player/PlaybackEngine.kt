@@ -74,6 +74,8 @@ data class PlaybackState(
      * lets [FailoverEngine] hand the file to libmpv.
      */
     val videoUnsupported: Boolean = false,
+    /** How many video tracks Media3 lists for the current file (0 for audio-only, or one it dropped). */
+    val videoTrackCount: Int = 0,
     val audioTracks: List<TrackInfo> = emptyList(),
     val textTracks: List<TrackInfo> = emptyList(),
     /** How much later (positive) or earlier (negative) subtitles show, in ms. */
