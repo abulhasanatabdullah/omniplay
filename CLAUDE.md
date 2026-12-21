@@ -82,7 +82,9 @@ There is a small local-JVM unit test source set, `app/src/test` (JUnit 4 only; n
 mocking library, no `androidTest`). It covers **pure logic only**: the resume rules
 (`ResumeStore.shouldKeep`), `sortAndFilterVideos`, `MediaStoreScanner.foldersOf` and
 `folderOfPath`, `VideoFileActions.splitName`/`checkName`, and `LibraryState.visibleWith`. Run it with
-`./gradlew :app:testDebugUnitTest` (PowerShell: `.\gradlew.bat :app:testDebugUnitTest`). Anything that
+`./gradlew :app:testDebugUnitTest` (PowerShell: `.\gradlew.bat :app:testDebugUnitTest`); one class or
+method with `--tests "com.abdullah.omniplay.data.ResumeRulesTest"` (append `.methodName` for a single
+test). Anything that
 needs `Context`, a real `Uri`, a cursor or the player stays verified by hand on a device — local
 tests run against stubbed Android classes (see `TestVideos.kt` for how a `VideoItem` is built
 without a `Uri`). When logic is worth testing but tangled with Android, extract the pure part into
@@ -153,6 +155,12 @@ and the launcher icon, nothing else.
 libmpv engine can be added for the files Media3 refuses, without the UI changing. The engine
 supplies its own render view because the two backends attach to a surface differently. See
 README "The architecture decision that matters".
+
+## Other docs
+
+`docs/libmpv.md` (libmpv build and the LGPL rule), `docs/ffmpeg-decoder.md` (the FFmpeg audio decoder
+AAR; built by the `ffmpeg-decoder.yml` workflow), `docs/test-media.md` with
+`scripts/make-test-media.sh` (generating files for on-device checks).
 
 ## Versions
 
