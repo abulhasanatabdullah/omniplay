@@ -31,6 +31,17 @@ import kotlinx.coroutines.launch
 internal const val MIN_LOOP_MS = 500L
 
 /**
+ * Whether the file has a video track that nothing can decode: at least one video track is listed
+ * and none of them is supported (a track that merely exceeds the device's capabilities counts as
+ * supported, so that is left to Media3). Judged only once playback is ready, when the track list
+ * is final. Audio-only files (no video track) and files with any playable video are never flagged.
+ *
+ * [videoTrackSupported] has one entry per video track.
+ */
+internal fun isVideoTrackUnplayable(videoTrackSupported: List<Boolean>, ready: Boolean): Boolean =
+    ready && videoTrackSupported.isNotEmpty() && videoTrackSupported.none { it }
+
+/**
  * Media3/ExoPlayer implementation of [PlaybackEngine].
  *
  * Wraps a [Player] it does not own — the instance comes from [PlayerHolder] and outlives this
@@ -52,7 +63,16 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     private var resize: ResizeMode = ResizeMode.FIT
 
     private val listener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = pushState()
+        override fun onEvents(player: Player, events: Player.Events) {
+            pushState()
+            val unplayable = isVideoTrackUnplayable(
+                videoTrackSupport(player.currentTracks),
+                player.playbackState == Player.STATE_READY,
+            )
+            if (unplayable != _state.value.videoUnsupported) {
+                _state.value = _state.value.copy(videoUnsupported = unplayable)
+            }
+        }
 
         override fun onPlayerError(error: PlaybackException) {
             _state.value = _state.value.copy(error = error.toPlaybackError())
@@ -62,7 +82,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             // A new file starts clean; an error belongs to the file that raised it, and a
             // subtitle delay was tuned for the previous file.
             SubtitleDelay.ms = 0L
-            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L)
+            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, videoUnsupported = false)
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -386,3 +406,8 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         ResizeMode.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     }
 }
+
+/** One entry per video track in [tracks]: whether Media3 can play it (exceeding capabilities counts). */
+private fun videoTrackSupport(tracks: Tracks): List<Boolean> =
+    tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+        .flatMap { g -> (0 until g.length).map { g.isTrackSupported(it, true) } }
