@@ -332,13 +332,9 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - **নোট:** নতুন কাজগুলোতে শুরু থেকেই `strings.xml` ব্যবহার করলে `values-bn`-এ শুধু তার অনুবাদ যোগ করতে হবে (lint নইলে `MissingTranslation` দেখাবে)।
 
 ### Q2 — Unit test
-- [ ] অবস্থা
-- **করতে হবে:** `test` source set তৈরি (এখন নেই)। প্রথম লক্ষ্য pure logic:
-  - resume-এর নিয়ম (৫ s / ১৫ s) — `ResumeStore` থেকে logic আলাদা ফাংশনে বের করে।
-  - `sortAndFilterVideos`
-  - `MediaStoreScanner.foldersOf`
-  - API 24–28-এর parent path parsing
-- **শেষে:** CLAUDE.md-র "no test source set" অংশ হালনাগাদ করা।
+- [~] অবস্থা: `app/src/test` তৈরি (local JVM, শুধু JUnit 4; Robolectric বা mocking library নেই), `./gradlew :app:testDebugUnitTest`-এ ৪৯টা টেস্ট পাস। যা ঢাকা পড়েছে: resume-এর নিয়ম (৫ s / ১৫ s সীমা, অজানা দৈর্ঘ্য, ১৫ s-এর চেয়ে ছোট ফাইল — `ResumeStore.shouldKeep` আলাদা করে বের করা), `sortAndFilterVideos` (চার রকম সাজানো, সার্চ, ফাঁকা query, সমান মান, বাংলা নাম — শুধু `private` থেকে `internal` করা), `MediaStoreScanner.foldersOf` (গ্রুপ, গণনা, cover, ক্রম), API 26–28-এর parent path parsing (`MediaStoreScanner.folderOfPath` আলাদা করা; root, ফাঁকা path, ফাঁকা জায়গা, বাংলা নাম), `VideoFileActions.splitName`/`checkName` (extension, একাধিক ডট, নিষিদ্ধ অক্ষর, ফাঁকা নাম, `..`), আর `LibraryState.visibleWith` (লুকানো ফোল্ডার)। `main` কোডে বদল শুধু এই দুটো আলাদা করা আর একটা visibility বদল, আচরণ একই। **যা ঢাকা পড়েনি:** `Context`, `Uri`, cursor বা প্লেয়ার লাগে এমন সব (`MediaRepository`, `ResumeStore`-এর SharedPreferences অংশ, `HiddenFolders`-এর সংরক্ষণ, `VideoFileActions`-এর MediaStore অংশ)। **CI এখনো টেস্ট চালায় না**, workflow বদলানো হয়নি; সেটা আলাদা সিদ্ধান্ত। সীমা: local টেস্টে `Uri` পাওয়া যায় না, তাই `VideoItem` constructor না চালিয়ে reflection-এ বানানো হয় (`TestVideos.kt`)।
+- **করতে হবে (বাকি):** CI-তে টেস্ট চালানো (মালিকের সিদ্ধান্ত), আরও pure logic পেলে যোগ করা।
+- **শেষে:** CLAUDE.md-র "no test source set" অংশ হালনাগাদ হয়েছে।
 
 ### Q3 — Release build
 - [ ] অবস্থা

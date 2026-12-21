@@ -623,7 +623,7 @@ private fun RenameDialog(video: VideoItem, onDismiss: () -> Unit, onRename: (Str
     )
 }
 
-private fun sortAndFilterVideos(
+internal fun sortAndFilterVideos(
     videos: List<VideoItem>,
     query: String,
     sortOrder: VideoSortOrder,

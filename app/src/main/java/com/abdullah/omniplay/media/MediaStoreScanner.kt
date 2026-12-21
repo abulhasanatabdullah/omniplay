@@ -104,9 +104,9 @@ object MediaStoreScanner {
                     key = if (bucketIdCol >= 0 && !c.isNull(bucketIdCol)) c.getString(bucketIdCol) else "unknown"
                     folder = if (bucketNameCol >= 0) c.getString(bucketNameCol) ?: "Unknown" else "Unknown"
                 } else {
-                    val parent = if (path.isNotEmpty()) File(path).parentFile else null
-                    key = parent?.absolutePath ?: "unknown"
-                    folder = parent?.name ?: "Unknown"
+                    val (parentKey, parentName) = folderOfPath(path)
+                    key = parentKey
+                    folder = parentName
                 }
 
                 out += VideoItem(
@@ -126,6 +126,12 @@ object MediaStoreScanner {
             }
         } ?: throw IllegalStateException("MediaStore video query returned no cursor")
         return out
+    }
+
+    /** The folder key and display name for a file path, as used where MediaStore has no buckets. */
+    internal fun folderOfPath(path: String): Pair<String, String> {
+        val parent = if (path.isNotEmpty()) File(path).parentFile else null
+        return (parent?.absolutePath ?: "unknown") to (parent?.name ?: "Unknown")
     }
 
     /** Groups an already-scanned list; the newest item in each folder becomes its cover. */
