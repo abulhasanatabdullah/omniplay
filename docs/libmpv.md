@@ -72,7 +72,7 @@ queue (একবারে একটা ফাইল খোলে, তাই fd �
 | FFmpeg থেকে `--enable-gpl` বাদ (`--enable-version3` থাকে) | mbedtls Apache-2.0, তাই version3 লাগে। ফল LGPL-3.0-or-later, GPL নয় |
 | mpv `-Dgpl=false` | GPL-only কোড বাদ |
 | `libpostproc` link বাদ | শুধু GPL build-এ থাকে |
-| শুধু arm64 | ABI splits আগে ঠিক হোক |
+| শুধু arm64 | ABI splits করা হবে না (মালিকের সিদ্ধান্ত); অন্য ABI-তে libmpv ছাড়া Media3 |
 | `compileSdk` ৩৭ → ৩৬ | নইলে AAR অ্যাপকে compileSdk ৩৭ চাইতে বাধ্য করে |
 
 workflow শেষে `.so` ফাইলে `--enable-gpl` বা `--enable-nonfree` পেলে build ফেল করায়।
@@ -84,9 +84,9 @@ libmpv-র native অংশ API ২৬-এ বানানো, তাই অ্�
 
 ## যা এখনও বাকি
 
-- **ABI**: AAR-এ শুধু arm64। অ্যাপের APK-তে x86/armv7-ও থাকে (Media3 FFmpeg AAR-এর জন্য), কিন্তু সেগুলোতে libmpv নেই। ABI splits/`abiFilters` আলাদা কাজ, মালিকের সিদ্ধান্ত (APK-র আকার, Play-র বিতরণ)।
+- **ABI** (মালিকের সিদ্ধান্ত, ২০২৬-১২-২১): AAR-এ শুধু arm64; অ্যাপের APK-তে x86/armv7-ও থাকে, কিন্তু সেগুলোতে libmpv নেই, তাই ওই ফোনে শুধু Media3 চলে। `abiFilters`/ABI splits **করা হবে না**, যাতে পুরোনো ফোনেও অ্যাপ চলে।
 - **ABI guard** [~]: `MpvHolder.isAvailable()` (`FailoverEngine` ফেল-ওভারের আগে দেখে) শুধু তখনই সত্য যখন `Build.SUPPORTED_ABIS`-এর **প্রথম** ABI `arm64-v8a` (`libmpvSupported`, ইউনিট টেস্টসহ; প্রথমটাই ধরা হয় কারণ অ্যাপ সেই ABI-তেই চলে, তাই arm64-অনুবাদ-করা x86_64 এমুলেটর বাদ পড়ে) আর libmpv এই process-এ আগে চালু হতে ব্যর্থ হয়নি। `MpvHolder.get` এখন `Throwable` ধরে (`UnsatisfiedLinkError` একটা `Error`, `Exception` নয়), ব্যর্থ হলে process-এ মনে রাখে ও আর চেষ্টা করে না, আর ব্যবহারকারী Media3-র আসল "চালানো যাচ্ছে না" পর্দাই দেখেন। **যাচাই হয়েছে:** `libmpvSupported`-এর ইউনিট টেস্ট (arm64, armv7, x86, x86_64, অনুবাদসহ x86, খালি তালিকা); arm64 ফোনে (Realme, Android ১৪) ফোনে দেখা হয়েছে: Media3 যে WMV চালাতে পারে না সেটা libmpv-তে ফেল-ওভার হয়ে চলে (`libmpv.so` লোড, position এগোয়) আর `--es engine mpv` দিয়ে জোর করা পথও চলে, কোনো crash বা "could not start" নেই। **যাচাই হয়নি:** armv7/x86 ডিভাইস বা এমুলেটরে (এই ফোনে চালানো যায় না) — guard শুধু কোড পড়ে আর ইউনিট টেস্টে দেখা হয়েছে।
-- **লাইসেন্স স্ক্রিন** [~]: Settings → "About and open-source licences" (`AboutActivity`): অ্যাপের সংস্করণ, `NOTICE`-এর প্রতিটা উপাদান (নাম, লাইসেন্স id, URL; ট্যাপে ব্রাউজারে খোলে) এক জায়গার তালিকা `ui/LicenceList.kt`-এ, আর LGPL বিজ্ঞপ্তি। সোর্স দেওয়া হয় **অনুরোধে** (মালিকের সিদ্ধান্ত, repo দুটো private থাকবে)। **বিতরণের আগে মালিককে** `licences_contact` স্ট্রিং (`values` ও `values-bn`) আসল যোগাযোগ দিয়ে বদলাতে হবে; এখন সেখানে স্পষ্ট চিহ্নিত placeholder। পূর্ণ লাইসেন্স টেক্সট অ্যাপে নেই (ডাউনলোড করা হয়নি, মনে থেকে লেখাও হয়নি)। `NOTICE` হালনাগাদ হয়েছে।
+- **লাইসেন্স স্ক্রিন** [~]: Settings → "About and open-source licences" (`AboutActivity`): অ্যাপের সংস্করণ, `NOTICE`-এর প্রতিটা উপাদান (নাম, লাইসেন্স id, URL; ট্যাপে ব্রাউজারে খোলে) এক জায়গার তালিকা `ui/LicenceList.kt`-এ, আর LGPL বিজ্ঞপ্তি। সোর্স দেওয়া হয় **অনুরোধে** (মালিকের সিদ্ধান্ত, repo দুটো private থাকবে)। যোগাযোগ `licences_contact` স্ট্রিং-এ (`values` ও `values-bn`): `ahabdullah508@gmail.com`। পূর্ণ লাইসেন্স টেক্সট অ্যাপে নেই (ডাউনলোড করা হয়নি, মনে থেকে লেখাও হয়নি)। `NOTICE` হালনাগাদ হয়েছে।
 - এটা আইনি পরামর্শ নয়।
 
 ## যাচাই (২০২৬-১২-১৯)

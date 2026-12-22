@@ -117,5 +117,5 @@
     <string name="about_components_title">Open-source components</string>
     <string name="licences_notice">This app uses FFmpeg and mpv under the GNU Lesser General Public License (LGPL), version 2.1 or later and version 3 or later respectively. They are built without --enable-gpl and --enable-nonfree and are linked as separate shared libraries (.so files) that can be replaced.</string>
     <string name="licences_source_offer">The source code of the LGPL components and the instructions to rebuild them are provided on request.</string>
-    <string name="licences_contact">Contact for the source request: [NOT SET YET - the author must fill this in before the app is handed out]</string>
+    <string name="licences_contact">Contact for the source request: ahabdullah508@gmail.com</string>
 </resources>
