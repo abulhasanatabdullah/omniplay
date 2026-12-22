@@ -1,6 +1,6 @@
 # OmniPlay — Product Blueprint (Stage A)
 
-তারিখ: ২০২৬-১২-২২ · ভিত্তি: `main` @ `468cf4f` · অবস্থা: **প্রস্তাব, মালিকের অনুমোদন বাকি**
+তারিখ: ২০২৬-১২-২২ · ভিত্তি: `main` @ `468cf4f` · অবস্থা: **D1–D7 অনুমোদিত (২০২৬-১২-২২), শর্তসহ (§১১)**
 
 ভিজ্যুয়াল নকশা: [prototype/index.html](prototype/index.html) · রং ও কম্পোনেন্ট: [design-system.md](design-system.md)
 
@@ -244,3 +244,14 @@ R1 আগে, কারণ পরে যোগ হওয়া প্রতি�
 | D5 | ডিফল্ট থিম Cinematic dark; wallpaper রং ঐচ্ছিক (এখন উল্টো: dynamic colour ডিফল্ট)? | হ্যাঁ |
 | D6 | R3 পর্যন্ত Music ট্যাব লুকানো? | হ্যাঁ |
 | D7 | Private vault আদৌ? | আপাতত না |
+
+## ১১. মালিকের সিদ্ধান্ত ও শর্ত (২০২৬-১২-২২)
+
+- **D1** Cinematic Dark ও amber অনুমোদিত; বাস্তব ডিভাইসে বাংলা typography, contrast, TalkBack, touch target যাচাই করতে হবে।
+- **D2** R0 তারপর R1। R0-র ফোন-যাচাইয়ের ফল রিপোর্ট করে থামা; R1 শুরুর আগে আবার অনুমোদন। R1 ছোট ছোট PR-এ।
+- **D3** INTERNET অনুমতি কখনো যোগ হবে না। তাই §৪-এর network stream আর প্রোটোটাইপের "Open network stream" পর্দা বাতিল।
+- **D4** গানে Back = mini player, R3-তে। R1-এর ভিডিও-অডিও mini player আলাদা আচরণ।
+- **D5** Cinematic Dark ডিফল্ট; Light ও System থাকবে; Dynamic colour ঐচ্ছিক, ডিফল্টে বন্ধ।
+- **D6** Music ট্যাব R3 পর্যন্ত লুকানো; কোনো placeholder নয়।
+- **D7** Private vault বাদ; কোনো কোড বা ডেটাবেস নয়।
+- অনুমতি ছাড়া কোনো বিদ্যমান ফিচার বা আচরণ বাদ যাবে না। বড় structural পরিবর্তনের আগে কারণ, ঝুঁকি, migration/test পরিকল্পনা জানাতে হবে।

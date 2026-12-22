@@ -71,6 +71,11 @@ function render() {
 $('view').addEventListener('click', e => {
   const open = e.target.closest('[data-open]');
   if (open) { location.hash = 'screen/' + open.dataset.open; return; }
+  if (e.target.matches('.sheet-wrap, .dialog-wrap')) { location.hash = 'screen/videos'; return; }
+  const dev = e.target.closest('.stage .device');
+  if (dev && dev.querySelector('.panel') && !e.target.closest('.panel, [data-go], button')) { location.hash = 'screen/player'; return; }
+  const pp = e.target.closest('[aria-label="Pause"], [aria-label="Play"]');
+  if (pp && !pp.dataset.go) { const to = pp.getAttribute('aria-label') === 'Pause' ? 'Play' : 'Pause'; pp.setAttribute('aria-label', to); pp.innerHTML = ic(to.toLowerCase()); return; }
   const go = e.target.closest('[data-go]');
   if (go && S[go.dataset.go]) location.hash = 'screen/' + go.dataset.go;
 });
