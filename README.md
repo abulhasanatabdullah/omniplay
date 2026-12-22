@@ -184,7 +184,7 @@ have no libmpv fallback). There are no ABI splits yet; whether to add them is un
 
 There is a small local unit test source set (`app/src/test`, JUnit 4 only) for the pure logic:
 resume rules, sorting and filtering, folder grouping, file-name checks, hidden folders. Run it
-with `./gradlew :app:testDebugUnitTest`. CI does not run it yet. Anything that needs a `Context`,
+with `./gradlew :app:testDebugUnitTest`. CI runs it with the build and lint. Anything that needs a `Context`,
 a cursor or the player is verified by hand on a device.
 
 ---

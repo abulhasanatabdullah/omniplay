@@ -67,7 +67,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Gradle configuration cache and parallel builds are on. `local.properties` is gitignored.
 
-**CI** (`.github/workflows/android.yml`, job "Build and lint") runs the same two Gradle tasks on
+**CI** (`.github/workflows/android.yml`, job "Build and lint") runs `:app:assembleDebug`, `:app:lint` and `:app:testDebugUnitTest` on
 every pull request into `main`. GitHub cannot enforce it as a required check (branch protection
 and rulesets need GitHub Pro for a private repository), so the rule is by convention: never
 merge, or suggest merging, a PR whose "Build and lint" check is failing or still running. Each
@@ -88,7 +88,7 @@ test). Anything that
 needs `Context`, a real `Uri`, a cursor or the player stays verified by hand on a device — local
 tests run against stubbed Android classes (see `TestVideos.kt` for how a `VideoItem` is built
 without a `Uri`). When logic is worth testing but tangled with Android, extract the pure part into
-a small function rather than adding a mocking library. CI does not run these tests yet.
+a small function rather than adding a mocking library. CI runs them in the same job as the build and lint.
 
 ## Architecture
 
