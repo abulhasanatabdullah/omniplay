@@ -7,6 +7,8 @@
     <string name="permission_settings">Open settings</string>
     <string name="tab_videos">Videos</string>
     <string name="continue_watching">Continue watching</string>
+    <string name="continue_minutes_left">%1$d min left</string>
+    <string name="continue_less_than_minute">&lt;1 min left</string>
     <string name="tab_music">Music</string>
     <string name="tab_folders">Folders</string>
     <string name="empty_videos">No videos found on this device.</string>
