@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniPlay — ডিজাইন প্রোটোটাইপ</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side"></aside>
+  <main class="main">
+    <div class="bar" id="bar"></div>
+    <div id="view"></div>
+  </main>
+</div>
+<script src="screens.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const S = Object.fromEntries(SCREENS.map(s => [s[0], s]));
+const groups = [...new Set(SCREENS.map(s => s[1]))];
+const LABEL = { E: 'আছে', P: 'আছে, নতুন নকশা / আংশিক', N: 'নতুন (বানাতে হবে)' };
+let light = new URLSearchParams(location.search).has('light');
+
+const device = s => {
+  const player = s[0].startsWith('p_') || s[0] === 'player';
+  return `<div class="device ${s[5]} ${player ? 'player' : ''} ${light && !player ? 'light' : ''}">${s[7]()}</div>`;
+};
+const cards = group => SCREENS.filter(s => s[1] === group).map(s =>
+  `<div class="card" data-open="${s[0]}"><div class="mini">${device(s)}</div><div class="cap"><span class="dot ${s[3]}"></span><span>${s[2]} · ${s[4]}</span></div></div>`).join('');
+
+function designSystem() {
+  const colors = [['bg','#0B0D12'],['surface','#13161E'],['surface2','#1C202B'],['line','#2B3040'],['text','#F2EFE9'],['muted','#A6AAB8'],['accent','#F2B35A'],['info','#86BDD0'],['error','#F28B82'],['ok','#86C9A2']];
+  const lights = [['bg','#F7F5F1'],['surface','#FFFFFF'],['surface2','#EEEAE3'],['line','#D8D3C9'],['text','#191B22'],['muted','#575B68'],['accent','#855000'],['info','#1F5F74'],['error','#B3261E'],['ok','#21663F']];
+  const sw = (list, ink) => `<div class="sw-grid">${list.map(c => `<div class="swatch" style="background:${c[1]};color:${ink(c[0])}">${c[0]}<br>${c[1]}</div>`).join('')}</div>`;
+  return `<div class="sys"><h2>রং — Cinematic dark (ডিফল্ট)</h2>${sw(colors, n => ['text','muted','accent','info','error','ok'].includes(n) ? '#0B0D12' : '#F2EFE9')}
+    <h2>রং — Light</h2>${sw(lights, n => ['text','muted','accent','info','error','ok'].includes(n) ? '#FFFFFF' : '#191B22')}
+    <h2>টাইপোগ্রাফি</h2><p style="font-size:28px;font-weight:700">Headline 28 / বাংলা শিরোনাম</p><p style="font-size:22px;font-weight:700">Title 22</p><p style="font-size:16px;font-weight:600">Section 16</p><p style="font-size:14px">Body 14 — পাঠ্য লেখা</p><p style="font-size:12px;color:#A6AAB8">Label 12 · 1:52:08 · 1.4 GB</p>
+    <h2>বোতাম ও নিয়ন্ত্রণ</h2><div class="bar"><button class="btn">Primary</button><button class="btn ghost">Secondary</button><button class="btn text">Text</button><span class="ib">${ic('speed')}</span><span class="ib act">${ic('moon')}</span><span class="ib off">${ic('next')}</span><span class="sw on"></span><span class="sw"></span><span class="chip on">Selected</span><span class="chip">Chip</span></div>
+    <p>সাধারণ · সক্রিয় (amber) · নিষ্ক্রিয় (৩৫% স্বচ্ছ)</p>
+    <h2>আইকন</h2><div class="bar">${Object.keys(P).map(n => `<span class="ib" title="${n}">${ic(n)}</span>`).join('')}</div></div>`;
+}
+
+function navMap() {
+  return `<div class="map">${groups.map(g => `<div class="node"><h3>${g}</h3>${SCREENS.filter(s => s[1] === g).map(s => `<a href="#screen/${s[0]}"><span class="dot ${s[3]}"></span>${s[2]}</a>`).join('')}</div>`).join('')}</div>
+  <p class="sys" style="margin-top:18px">মূল কাঠামো: নিচের বার <b>Videos · Music · Playlists · Folders</b>। Settings উপরের বারে। ভিডিও চাপলে পূর্ণ পর্দার প্লেয়ার (ভিডিওতে Back = থামানো ও বের হওয়া)। গান চাপলে Now playing (Back = mini player)।</p>`;
+}
+
+function render() {
+  const [view, arg] = (location.hash.slice(1) || 'screen/videos').split('/');
+  const current = view === 'screen' ? (S[arg] || S.videos) : null;
+  const gi = Number(arg || 0);
+  document.body.classList.toggle('shot', new URLSearchParams(location.search).has('shot'));
+  $('side').innerHTML = `<div class="brand">Omni<span>Play</span> design</div>` + groups.map(g =>
+    `<h4>${g}</h4>` + SCREENS.filter(s => s[1] === g).map(s => `<a href="#screen/${s[0]}" class="${current && current[0] === s[0] ? 'on' : ''}">${s[2]}<span class="dot ${s[3]}"></span></a>`).join('')).join('');
+  $('bar').innerHTML = [['screen/videos','ক্লিক করে দেখুন','screen'],['gallery/0','সব পর্দা','gallery'],['map','নেভিগেশন ম্যাপ','map'],['system','ডিজাইন সিস্টেম','system']]
+    .map(t => `<a href="#${t[0]}" class="${view === t[2] ? 'on' : ''}">${t[1]}</a>`).join('')
+    + `<button id="theme">${light ? 'Dark' : 'Light'} থিম</button><div class="legend">${Object.entries(LABEL).map(([k,v]) => `<span><i class="dot ${k}"></i>${v}</span>`).join('')}</div>`;
+  if (current) {
+    $('view').innerHTML = `<div class="stage">${device(current)}<div class="note"><h2>${current[2]}</h2><span class="tag ${current[3]}">${LABEL[current[3]]}</span><span class="tag ${current[3]}">${current[4]}</span><p>${current[6]}</p><p style="margin-top:14px;color:#8C90A0">পর্দার ভেতরের বোতাম ও তালিকা চাপলে পরের পর্দায় যাবে।</p></div></div>`;
+  } else if (view === 'gallery') {
+    const names = arg === 'all' ? groups : [groups[gi]];
+    $('view').innerHTML = `<div class="bar">${groups.map((g,i) => `<a href="#gallery/${i}" class="${i === gi ? 'on' : ''}">${g}</a>`).join('')}</div>`
+      + `<div class="gallery">${names.map(g => `<h3 class="gtitle">${g}</h3>${cards(g)}`).join('')}</div>`;
+  } else {
+    $('view').innerHTML = view === 'map' ? navMap() : designSystem();
+  }
+  $('theme').onclick = () => { light = !light; render(); };
+}
+
+$('view').addEventListener('click', e => {
+  const open = e.target.closest('[data-open]');
+  if (open) { location.hash = 'screen/' + open.dataset.open; return; }
+  const go = e.target.closest('[data-go]');
+  if (go && S[go.dataset.go]) location.hash = 'screen/' + go.dataset.go;
+});
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+render();
+</script>
+</body>
+</html>
