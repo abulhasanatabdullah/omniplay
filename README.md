@@ -151,6 +151,9 @@ Two consequences that are easy to get wrong:
   cannot be queried (including a null cursor), and `MediaRepository.refresh()` then leaves Room
   and the published state alone. Only a scan that *succeeds* with zero videos clears the cache.
   Folding the two together means one transient failure wipes the whole index.
+- **Backup is off (`allowBackup="false"`).** Resume positions are keyed by MediaStore id, which
+  is different on every phone. A restored backup would resume the wrong videos on a new device.
+  Do not turn backup on without keeping `ResumeStore`, `SubtitleStore` and the Room cache out of it.
 - **The Room schema has no migrations.** `OmniPlayDatabase` is `version = 1` with no migration and
   no destructive fallback. Changing `VideoEntity` or `FolderEntity` without bumping the version
   and adding a migration (or `fallbackToDestructiveMigration` — it is only a cache) crashes
