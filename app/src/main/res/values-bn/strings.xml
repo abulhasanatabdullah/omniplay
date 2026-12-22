@@ -7,6 +7,8 @@
     <string name="permission_settings">সেটিংস খুলুন</string>
     <string name="tab_videos">ভিডিও</string>
     <string name="continue_watching">দেখা চালিয়ে যান</string>
+    <string name="continue_minutes_left">আর %1$d মিনিট বাকি</string>
+    <string name="continue_less_than_minute">১ মিনিটের কম বাকি</string>
     <string name="tab_music">গান</string>
     <string name="tab_folders">ফোল্ডার</string>
     <string name="empty_videos">এই ডিভাইসে কোনো ভিডিও পাওয়া যায়নি।</string>

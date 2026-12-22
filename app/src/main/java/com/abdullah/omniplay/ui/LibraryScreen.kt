@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -49,6 +50,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
@@ -690,14 +693,14 @@ private fun MusicPlaceholder() {
 }
 
 /** A video with a saved position, and how far through it that is (0..1). */
-private data class ContinueItem(val video: VideoItem, val progress: Float)
+private data class ContinueItem(val video: VideoItem, val progress: Float, val positionMs: Long)
 
 /** Unfinished videos, most recently watched first. Ones no longer in the library are skipped. */
 private fun continueWatching(context: android.content.Context, videos: List<VideoItem>): List<ContinueItem> {
     val byId = videos.associateBy { it.id }
     return ResumeStore.inProgress(context).mapNotNull { (id, position) ->
         val video = byId[id] ?: return@mapNotNull null
-        ContinueItem(video, watchProgress(video, position) ?: 0f)
+        ContinueItem(video, watchProgress(video, position) ?: 0f, position)
     }.take(MAX_CONTINUE)
 }
 
@@ -720,21 +723,48 @@ private fun BoxScope.WatchProgressBar(progress: Float) {
 }
 
 @Composable
+private fun RemainingLine(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
 private fun ContinueRow(items: List<ContinueItem>, onOpen: (VideoItem) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text(
-            text = stringResource(R.string.continue_watching),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-        )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f))
+            .padding(vertical = 10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        ) {
+            Icon(
+                Icons.Rounded.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = stringResource(R.string.continue_watching),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
         ) {
             items(items, key = { it.video.id }) { entry ->
                 Column(
                     modifier = Modifier
-                        .width(160.dp)
+                        .width(270.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .clickable { onOpen(entry.video) },
                 ) {
@@ -746,15 +776,35 @@ private fun ContinueRow(items: List<ContinueItem>, onOpen: (VideoItem) -> Unit) 
                                 .aspectRatio(16f / 9f)
                                 .clip(RoundedCornerShape(10.dp)),
                         )
+                        // Only this row has a play button, so it never reads as a copy of the list.
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(48.dp)
+                                .background(Color.Black.copy(alpha = 0.55f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp),
+                            )
+                        }
                         WatchProgressBar(entry.progress)
                     }
                     Text(
                         text = entry.video.title,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
                     )
+                    when (val left = remainingText(entry.video.durationMs, entry.positionMs)) {
+                        RemainingText.None -> Unit
+                        RemainingText.LessThanMinute -> RemainingLine(stringResource(R.string.continue_less_than_minute))
+                        is RemainingText.Minutes -> RemainingLine(stringResource(R.string.continue_minutes_left, left.minutes))
+                    }
                 }
             }
         }
