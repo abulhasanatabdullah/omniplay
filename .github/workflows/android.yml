@@ -45,8 +45,8 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Build debug APK and run lint
-        run: ./gradlew :app:assembleDebug :app:lint --console=plain
+      - name: Build debug APK, run lint and unit tests
+        run: ./gradlew :app:assembleDebug :app:lint :app:testDebugUnitTest --console=plain
 
       - name: Upload debug APK
         if: github.event_name == 'pull_request'
