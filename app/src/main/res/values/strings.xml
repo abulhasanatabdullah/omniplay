@@ -174,7 +174,7 @@
     <string name="settings_appearance_summary">Theme and colours</string>
     <string name="settings_privacy_summary">What OmniPlay stores</string>
     <string name="privacy_title">Everything stays on this phone</string>
-    <string name="privacy_body">OmniPlay has no internet permission, no accounts and no analytics. It stores a cache of your video list, where you stopped in each video, which ones you finished, the subtitle files you picked, your favourites and your settings.</string>
+    <string name="privacy_body">OmniPlay has no internet permission, no accounts and no analytics. It stores a cache of your video list, where you stopped in each video, which ones you finished, the subtitle files you picked, your favourites and playlists, and your settings.</string>
     <string name="color_white">White</string>
     <string name="color_yellow">Yellow</string>
     <string name="color_green">Green</string>
@@ -187,4 +187,20 @@
     <string name="mini_paused">Paused</string>
     <string name="mini_close">Stop playback</string>
     <string name="mini_open">Open player</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="video_play_short">Play</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_create">Create</string>
+    <string name="playlist_add_to">Add to playlist</string>
+    <string name="playlist_rename">Rename playlist</string>
+    <string name="playlist_options">Playlist options</string>
+    <string name="playlist_delete_title">Delete playlist?</string>
+    <string name="playlist_delete_body">\"%1$s\" will be deleted. The videos stay on this phone.</string>
+    <string name="playlist_empty">No videos yet. Add some from a video\'s menu.</string>
+    <string name="playlist_shuffle">Shuffle</string>
+    <string name="playlist_move_up">Move up</string>
+    <string name="playlist_move_down">Move down</string>
+    <string name="playlist_remove">Remove from playlist</string>
+    <string name="playlist_missing">Not found on this phone</string>
+    <string name="playlist_item_options">Options for %1$s</string>
 </resources>

@@ -30,6 +30,38 @@ interface FavouriteDao {
     suspend fun delete(favourites: List<FavouriteEntity>)
 }
 
+@Dao
+interface PlaylistDao {
+
+    @Query("SELECT * FROM playlists ORDER BY createdAtMs")
+    fun observePlaylists(): Flow<List<PlaylistEntity>>
+
+    @Query("SELECT * FROM playlist_items ORDER BY position, rowId")
+    fun observeItems(): Flow<List<PlaylistItemEntity>>
+
+    @Query("SELECT * FROM playlist_items ORDER BY position, rowId")
+    suspend fun allItems(): List<PlaylistItemEntity>
+
+    @Insert
+    suspend fun insert(playlist: PlaylistEntity): Long
+
+    @Query("UPDATE playlists SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    /** Its items go with it (foreign key cascade). */
+    @Query("DELETE FROM playlists WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Insert
+    suspend fun insert(item: PlaylistItemEntity)
+
+    @Update
+    suspend fun update(items: List<PlaylistItemEntity>)
+
+    @Delete
+    suspend fun deleteItems(items: List<PlaylistItemEntity>)
+}
+
 /**
  * The user's own lists. No destructive fallback, ever: a schema change needs a version bump and
  * a real migration (the exported schemas are in app/schemas).
@@ -42,6 +74,8 @@ interface FavouriteDao {
 abstract class UserDatabase : RoomDatabase() {
 
     abstract fun favourites(): FavouriteDao
+
+    abstract fun playlists(): PlaylistDao
 
     companion object {
         @Volatile

@@ -372,7 +372,7 @@ R2-র নকশা-নোট: [design/library-r2.md](design/library-r2.md)।
 ## R2 — আপনার লাইব্রেরি
 
 - [~] R2.1 `userdata.db`, ফাইল আবার চেনা, favourites ও চিপ
-- [ ] R2.2 Playlists ট্যাব ও প্লেলিস্ট
+- [~] R2.2 Playlists ট্যাব ও প্লেলিস্ট
 - [ ] R2.3 History
 - [ ] R2.4 Queue / Up next, Play next
 - [ ] R2.5 Multi-select

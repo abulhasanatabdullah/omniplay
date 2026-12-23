@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -59,6 +60,7 @@ internal fun VideoInfoSheet(
     canResume: Boolean,
     isFavourite: Boolean,
     onToggleFavourite: () -> Unit,
+    onAddToPlaylist: () -> Unit,
     onPlay: () -> Unit,
     onPlayFromStart: () -> Unit,
     onShare: () -> Unit,
@@ -105,6 +107,11 @@ internal fun VideoInfoSheet(
                 if (isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 stringResource(if (isFavourite) R.string.favourite_remove else R.string.favourite_add),
                 onClick = onToggleFavourite,
+            )
+            ActionRow(
+                Icons.AutoMirrored.Rounded.PlaylistAdd,
+                stringResource(R.string.playlist_add_to),
+                onClick = onAddToPlaylist,
             )
             ActionRow(Icons.Rounded.Share, stringResource(R.string.video_share), onClick = onShare)
             if (onRename != null) {
