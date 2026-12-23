@@ -128,6 +128,11 @@ it as a `StateFlow<LibraryState>`:
 Room holds only the library mirror. Resume positions are a separate store: `ResumeStore`,
 in SharedPreferences, keyed by MediaStore id.
 
+What the user makes (favourites; later playlists and history) is in a second Room database,
+`userdata.db` (`data/userdata/`), which cannot be rebuilt from the phone: `exportSchema = true`
+(`app/schemas`), real migrations only, never a destructive fallback. Rows hold a `MediaRef`, and
+`MediaMatcher` finds the file again when its MediaStore id changes.
+
 The database is `version = 1`, `exportSchema = false`, with no migrations and no destructive
 fallback. Any change to `VideoEntity`/`FolderEntity` needs a version bump plus a migration
 (or `fallbackToDestructiveMigration`, acceptable since it is only a cache), or installed

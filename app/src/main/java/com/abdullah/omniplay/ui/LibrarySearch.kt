@@ -1,6 +1,8 @@
 package com.abdullah.omniplay.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,7 +104,8 @@ internal fun <T> ChoiceChips(
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = horizontalPadding),
+        // Scrolls: five chips do not fit a narrow screen or a large font.
+        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = horizontalPadding),
     ) {
         options.forEach { (value, label) ->
             FilterChip(

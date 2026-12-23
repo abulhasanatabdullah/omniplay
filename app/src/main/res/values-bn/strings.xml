@@ -152,6 +152,10 @@
     <string name="filter_unwatched">না-দেখা</string>
     <string name="filter_long">লম্বা</string>
     <string name="filter_hd">HD</string>
+    <string name="filter_favourites">পছন্দের</string>
+    <string name="favourite_add">পছন্দে রাখুন</string>
+    <string name="favourite_remove">পছন্দ থেকে সরান</string>
+    <string name="favourites_empty">এখনো কোনো পছন্দের ভিডিও নেই। ভিডিওর মেনু থেকে যোগ করুন।</string>
     <string name="filter_empty">এই ফিল্টারে কোনো ভিডিও নেই</string>
     <string name="search_close">সার্চ বন্ধ করুন</string>
     <string name="search_nothing">“%1$s” মিলে কিছু পাওয়া যায়নি</string>
@@ -170,7 +174,7 @@
     <string name="settings_appearance_summary">থিম ও রং</string>
     <string name="settings_privacy_summary">OmniPlay কী রাখে</string>
     <string name="privacy_title">সবকিছু এই ফোনেই থাকে</string>
-    <string name="privacy_body">OmniPlay-এর ইন্টারনেট অনুমতি নেই, কোনো অ্যাকাউন্ট বা analytics নেই। এটি রাখে ভিডিও তালিকার একটি cache, কোন ভিডিও কোথায় থামিয়েছিলেন, কোনগুলো শেষ করেছেন, আপনার বেছে নেওয়া সাবটাইটেল ফাইল আর আপনার সেটিংস।</string>
+    <string name="privacy_body">OmniPlay-এর ইন্টারনেট অনুমতি নেই, কোনো অ্যাকাউন্ট বা analytics নেই। এটি রাখে ভিডিও তালিকার একটি cache, কোন ভিডিও কোথায় থামিয়েছিলেন, কোনগুলো শেষ করেছেন, আপনার বেছে নেওয়া সাবটাইটেল ফাইল, আপনার পছন্দের ভিডিওর তালিকা আর আপনার সেটিংস।</string>
     <string name="color_white">সাদা</string>
     <string name="color_yellow">হলুদ</string>
     <string name="color_green">সবুজ</string>

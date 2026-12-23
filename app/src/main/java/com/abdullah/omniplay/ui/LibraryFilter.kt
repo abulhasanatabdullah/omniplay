@@ -3,15 +3,21 @@ package com.abdullah.omniplay.ui
 import com.abdullah.omniplay.data.VideoItem
 
 /** The quick filters above the video list. */
-enum class VideoFilter { ALL, UNWATCHED, LONG, HD }
+enum class VideoFilter { ALL, UNWATCHED, FAVOURITES, LONG, HD }
 
 private const val LONG_VIDEO_MS = 20 * 60_000L
 
 /** [startedIds] are the videos with a saved position or played to the end. */
-internal fun filterVideos(videos: List<VideoItem>, filter: VideoFilter, startedIds: Set<Long>): List<VideoItem> =
+internal fun filterVideos(
+    videos: List<VideoItem>,
+    filter: VideoFilter,
+    startedIds: Set<Long>,
+    favouriteIds: Set<Long> = emptySet(),
+): List<VideoItem> =
     when (filter) {
         VideoFilter.ALL -> videos
         VideoFilter.UNWATCHED -> videos.filterNot { it.id in startedIds }
+        VideoFilter.FAVOURITES -> videos.filter { it.id in favouriteIds }
         VideoFilter.LONG -> videos.filter { it.durationMs >= LONG_VIDEO_MS }
         VideoFilter.HD -> videos.filter { minOf(it.width, it.height) >= 720 || maxOf(it.width, it.height) >= 1280 }
     }

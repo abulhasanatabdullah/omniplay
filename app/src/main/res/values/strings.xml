@@ -152,6 +152,10 @@
     <string name="filter_unwatched">Unwatched</string>
     <string name="filter_long">Long</string>
     <string name="filter_hd">HD</string>
+    <string name="filter_favourites">Favourites</string>
+    <string name="favourite_add">Add to favourites</string>
+    <string name="favourite_remove">Remove from favourites</string>
+    <string name="favourites_empty">No favourites yet. Add one from a video\'s menu.</string>
     <string name="filter_empty">No videos match this filter</string>
     <string name="search_close">Close search</string>
     <string name="search_nothing">Nothing matches “%1$s”</string>
@@ -170,7 +174,7 @@
     <string name="settings_appearance_summary">Theme and colours</string>
     <string name="settings_privacy_summary">What OmniPlay stores</string>
     <string name="privacy_title">Everything stays on this phone</string>
-    <string name="privacy_body">OmniPlay has no internet permission, no accounts and no analytics. It stores a cache of your video list, where you stopped in each video, which ones you finished, the subtitle files you picked and your settings.</string>
+    <string name="privacy_body">OmniPlay has no internet permission, no accounts and no analytics. It stores a cache of your video list, where you stopped in each video, which ones you finished, the subtitle files you picked, your favourites and your settings.</string>
     <string name="color_white">White</string>
     <string name="color_yellow">Yellow</string>
     <string name="color_green">Green</string>
