@@ -28,6 +28,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.abdullah.omniplay.data.History
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.ResumeStore
 import com.abdullah.omniplay.data.SubtitleStore
@@ -264,6 +265,7 @@ class PlayerActivity : ComponentActivity() {
                         ResumeStore.save(this@PlayerActivity, lastId, lastPositionMs, lastDurationMs)
                     }
                     lastId = state.currentId
+                    if (lastId >= 0) History.get(this@PlayerActivity).record(lastId)
                 }
                 if (state.positionMs > 0) lastPositionMs = state.positionMs
                 if (state.durationMs > 0) lastDurationMs = state.durationMs

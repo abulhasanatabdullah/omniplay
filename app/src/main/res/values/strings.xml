@@ -174,7 +174,7 @@
     <string name="settings_appearance_summary">Theme and colours</string>
     <string name="settings_privacy_summary">What OmniPlay stores</string>
     <string name="privacy_title">Everything stays on this phone</string>
-    <string name="privacy_body">OmniPlay has no internet permission, no accounts and no analytics. It stores a cache of your video list, where you stopped in each video, which ones you finished, the subtitle files you picked, your favourites and playlists, and your settings.</string>
+    <string name="privacy_body">OmniPlay has no internet permission, no accounts and no analytics. It stores a cache of your video list, where you stopped in each video, which ones you finished, the subtitle files you picked, your favourites and playlists, what you played in the last 30 days (you can turn that off below), and your settings.</string>
     <string name="color_white">White</string>
     <string name="color_yellow">Yellow</string>
     <string name="color_green">Green</string>
@@ -203,4 +203,18 @@
     <string name="playlist_remove">Remove from playlist</string>
     <string name="playlist_missing">Not found on this phone</string>
     <string name="playlist_item_options">Options for %1$s</string>
+    <string name="history_title">History</string>
+    <string name="history_period">Last 30 days</string>
+    <string name="history_off">Off</string>
+    <string name="history_off_body">History is off. Turn it on in Settings, under Privacy.</string>
+    <string name="history_empty">Videos you play will appear here.</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_percent">%1$d%% watched</string>
+    <string name="history_finished">Finished</string>
+    <string name="history_remove">Remove from history</string>
+    <string name="history_keep">Keep history</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear history?</string>
+    <string name="history_clear_body">The list of what you watched will be erased. Your videos and resume positions stay.</string>
 </resources>

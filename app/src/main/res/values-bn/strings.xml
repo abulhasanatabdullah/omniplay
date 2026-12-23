@@ -174,7 +174,7 @@
     <string name="settings_appearance_summary">থিম ও রং</string>
     <string name="settings_privacy_summary">OmniPlay কী রাখে</string>
     <string name="privacy_title">সবকিছু এই ফোনেই থাকে</string>
-    <string name="privacy_body">OmniPlay-এর ইন্টারনেট অনুমতি নেই, কোনো অ্যাকাউন্ট বা analytics নেই। এটি রাখে ভিডিও তালিকার একটি cache, কোন ভিডিও কোথায় থামিয়েছিলেন, কোনগুলো শেষ করেছেন, আপনার বেছে নেওয়া সাবটাইটেল ফাইল, আপনার পছন্দের ভিডিও ও প্লেলিস্ট, আর আপনার সেটিংস।</string>
+    <string name="privacy_body">OmniPlay-এর ইন্টারনেট অনুমতি নেই, কোনো অ্যাকাউন্ট বা analytics নেই। এটি রাখে ভিডিও তালিকার একটি cache, কোন ভিডিও কোথায় থামিয়েছিলেন, কোনগুলো শেষ করেছেন, আপনার বেছে নেওয়া সাবটাইটেল ফাইল, আপনার পছন্দের ভিডিও ও প্লেলিস্ট, গত ৩০ দিনে কী চালিয়েছেন (নিচে বন্ধ করা যায়), আর আপনার সেটিংস।</string>
     <string name="color_white">সাদা</string>
     <string name="color_yellow">হলুদ</string>
     <string name="color_green">সবুজ</string>
@@ -203,4 +203,18 @@
     <string name="playlist_remove">প্লেলিস্ট থেকে সরান</string>
     <string name="playlist_missing">এই ফোনে পাওয়া যাচ্ছে না</string>
     <string name="playlist_item_options">%1$s-এর অপশন</string>
+    <string name="history_title">ইতিহাস</string>
+    <string name="history_period">গত ৩০ দিন</string>
+    <string name="history_off">বন্ধ</string>
+    <string name="history_off_body">ইতিহাস বন্ধ আছে। সেটিংসের গোপনীয়তা থেকে চালু করুন।</string>
+    <string name="history_empty">যেসব ভিডিও চালাবেন, এখানে দেখা যাবে।</string>
+    <string name="history_today">আজ</string>
+    <string name="history_yesterday">গতকাল</string>
+    <string name="history_percent">%1$d%% দেখা</string>
+    <string name="history_finished">শেষ করেছেন</string>
+    <string name="history_remove">ইতিহাস থেকে সরান</string>
+    <string name="history_keep">ইতিহাস রাখুন</string>
+    <string name="history_clear">ইতিহাস মুছুন</string>
+    <string name="history_clear_title">ইতিহাস মুছবেন?</string>
+    <string name="history_clear_body">কী দেখেছেন সেই তালিকা মুছে যাবে। ভিডিও আর কোথায় থামিয়েছিলেন তা থাকবে।</string>
 </resources>

@@ -62,6 +62,31 @@ interface PlaylistDao {
     suspend fun deleteItems(items: List<PlaylistItemEntity>)
 }
 
+@Dao
+interface HistoryDao {
+
+    @Query("SELECT * FROM history ORDER BY playedAtMs DESC")
+    fun observe(): Flow<List<HistoryEntity>>
+
+    @Query("SELECT * FROM history")
+    suspend fun all(): List<HistoryEntity>
+
+    @Insert
+    suspend fun insert(row: HistoryEntity)
+
+    @Update
+    suspend fun update(rows: List<HistoryEntity>)
+
+    @Delete
+    suspend fun delete(rows: List<HistoryEntity>)
+
+    @Query("DELETE FROM history WHERE playedAtMs < :cutoffMs")
+    suspend fun deleteBefore(cutoffMs: Long)
+
+    @Query("DELETE FROM history")
+    suspend fun clear()
+}
+
 /**
  * The user's own lists. No destructive fallback, ever: a schema change needs a version bump and
  * a real migration (the exported schemas are in app/schemas).
@@ -76,6 +101,8 @@ abstract class UserDatabase : RoomDatabase() {
     abstract fun favourites(): FavouriteDao
 
     abstract fun playlists(): PlaylistDao
+
+    abstract fun history(): HistoryDao
 
     companion object {
         @Volatile
