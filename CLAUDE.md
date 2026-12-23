@@ -97,7 +97,7 @@ MainActivity            permission gate + library host
    └─ LibraryScreen     Videos / Music (placeholder) / Folders tabs, folder drill-down,
                         search + sort + grid/list + info sheet (in-memory, local UI state)
         └─ tap → PlayerActivity (uri + media id + queue ids)
-                    └─ PlayerScreen   all player UI, gestures, controls
+                    └─ PlayerScreen   player UI; controls, gestures and HUD in sibling files
                          └─ PlaybackEngine  ← Media3Engine (libmpv engine later)
 
 PlayerHolder            the single ExoPlayer in the process
