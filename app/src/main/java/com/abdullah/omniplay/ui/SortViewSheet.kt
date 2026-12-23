@@ -1,6 +1,6 @@
 package com.abdullah.omniplay.ui
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -51,12 +50,13 @@ internal fun SortViewSheet(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            ) {
-                FilterChip(isGrid, { onGrid(true) }, { Text(stringResource(R.string.layout_grid)) })
-                FilterChip(!isGrid, { onGrid(false) }, { Text(stringResource(R.string.layout_list)) })
+            Box(Modifier.padding(vertical = 8.dp)) {
+                ChoiceChips(
+                    listOf(true to stringResource(R.string.layout_grid), false to stringResource(R.string.layout_list)),
+                    selected = isGrid,
+                    onSelect = onGrid,
+                    horizontalPadding = 24.dp,
+                )
             }
             Column(Modifier.selectableGroup()) {
                 listOf(
