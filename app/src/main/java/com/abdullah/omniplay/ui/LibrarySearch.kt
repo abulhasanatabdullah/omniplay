@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.data.VideoFolder
@@ -93,10 +94,15 @@ internal fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> 
 
 /** A row of choices of which exactly one is on. */
 @Composable
-internal fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> ChoiceChips(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    horizontalPadding: Dp = 16.dp,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.padding(horizontal = horizontalPadding),
     ) {
         options.forEach { (value, label) ->
             FilterChip(

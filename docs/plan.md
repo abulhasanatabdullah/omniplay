@@ -363,7 +363,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - [~] R1.6 অনুমতি, আংশিক অনুমতি, loading ও খালি পর্দা
 - [~] R1.7 প্লেয়ারের নিয়ন্ত্রণ, seek bar, পাশের প্যানেল
 - [~] R1.8 ফিল্টার চিপ, সার্চ, "Start over", buffering ও error details
-- [ ] R1.9 সেটিংস বিভাগ
+- [~] R1.9 সেটিংস বিভাগ
 - [ ] R1.10 পেছনের ভিডিও-অডিওর mini player (আগে আলাদা নকশা-নোট)
 
 পরে: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
