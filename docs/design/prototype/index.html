@@ -24,6 +24,7 @@ let light = new URLSearchParams(location.search).has('light');
 
 const device = s => {
   const player = s[0].startsWith('p_') || s[0] === 'player';
+  REL = parseInt(s[4].slice(1), 10) || 1;
   return `<div class="device ${s[5]} ${player ? 'player' : ''} ${light && !player ? 'light' : ''}">${s[7]()}</div>`;
 };
 const cards = group => SCREENS.filter(s => s[1] === group).map(s =>

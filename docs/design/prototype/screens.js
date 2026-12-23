@@ -45,8 +45,13 @@ const sw = on => `<span class="sw ${on?'on':''}" style="margin-right:12px"></spa
 const chev = `<span class="ib">${ic('chev')}</span>`;
 const tick = `<span class="ib act">${ic('check')}</span>`;
 
+/* Release of the screen being drawn: later-release items stay hidden on earlier screens. */
+let REL = 1;
+const from = (n, html) => REL >= n ? html : '';
+const libChips = () => chips(['All','Unwatched', ...(REL >= 2 ? ['Favourites'] : []), 'Long','HD']);
 const navTabs = [['videos','video','Videos'],['songs','music','Music'],['playlists','list','Playlists'],['folders','folder','Folders']];
-const nav = on => `<nav class="nav">${navTabs.map(t=>`<button class="${on===t[0]?'on':''}" data-go="${t[0]}"><em>${ic(t[1])}</em>${t[2]}</button>`).join('')}</nav>`;
+const tabRelease = {videos:1, folders:1, playlists:2, songs:3};
+const nav = on => `<nav class="nav">${navTabs.filter(t => REL >= tabRelease[t[0]]).map(t=>`<button class="${on===t[0]?'on':''}" data-go="${t[0]}"><em>${ic(t[1])}</em>${t[2]}</button>`).join('')}</nav>`;
 const mini = (name='Paper Boats', meta='Mitali Sen · Rain Season', go='nowplaying') => `<div class="mp" data-go="${go}">${art(3)}<div class="grow"><div class="name">${name}</div><div class="meta">${meta}</div></div>${ib('pause','Pause')}${ib('next','Next')}<div class="prog"><i style="width:44%"></i></div></div>`;
 const actionsLib = `${ib('search','Search','search')}${ib('sort','Sort and view','sortsheet')}${ib('gear','Settings','settings')}`;
 
@@ -56,16 +61,16 @@ const dialog = (title, text, actions) => `<div class="dialog-wrap"><div class="d
 const state = (icon, title, text, actions='') => `<div class="state"><div class="big">${ic(icon)}</div><h2>${title}</h2><p>${text}</p>${actions}</div>`;
 
 /* screen bodies reused behind sheets */
-const videosBody = () => `${chips(['All','Unwatched','Favourites','Long','HD'])}
+const videosBody = () => `${libChips()}
   <div class="hero" data-go="player">${thumb(1,'',38)}<div class="info"><div><b>The Last Monsoon</b><span>1 h 9 min left · Continue</span></div><div class="play">${ic('play')}</div></div></div>
-  ${sec('Also in progress','History','history')}<div class="hrow">${[VIDS[2],VIDS[3]].map((v,i)=>`<div data-go="player">${thumb(v[0],v[2],i?12:71)}<div class="name">${v[1]}</div></div>`).join('')}</div>
+  ${sec('Also in progress', from(2,'History'),'history')}<div class="hrow">${[VIDS[2],VIDS[3]].map((v,i)=>`<div data-go="player">${thumb(v[0],v[2],i?12:71)}<div class="name">${v[1]}</div></div>`).join('')}</div>
   ${sec('Recently added','6 videos','videos')}<div class="grid">${VIDS.map(card).join('')}</div>`;
 const videos = (o={}) => app(videosBody(), 'videos', {head: topBar('OmniPlay', actionsLib), ...o});
 
 /* player */
 const frame = `<div class="frame"></div>`;
 const controls = (o={}) => `<div class="scrim"></div><div class="ctl">
-  <div class="r">${ib('back','Back','videos')}<div class="title">The Last Monsoon<small>2 of 14 · Movies</small></div>${ib('queue','Queue','p_queue')}${ib('rotate','Rotate','p_portrait')}${ib('pip','Picture in picture','pip')}${ib('lock','Lock controls','p_locked')}</div>
+  <div class="r">${ib('back','Back','videos')}<div class="title">The Last Monsoon<small>2 of 14 · Movies</small></div>${from(2, ib('queue','Queue','p_queue'))}${ib('rotate','Rotate','p_portrait')}${ib('pip','Picture in picture','pip')}${ib('lock','Lock controls','p_locked')}</div>
   <div class="center">${ib('prev','Previous')}<button class="main-btn" aria-label="Pause">${ic('pause')}</button>${ib('next','Next')}</div>
   <div class="seek"><u></u><i></i><b></b>${o.ab?'<s style="left:31%"></s><s style="left:52%"></s>':''}</div>
   <div class="r"><div class="time">47:05 / 1:52:08</div>${ib('audio','Audio track','p_audio')}${ib('cc','Subtitles','p_subs')}${ib('repeat','A-B repeat','p_ab',o.ab?'act':'')}${ib('moon','Sleep timer','p_sleep',o.sleep?'act':'')}${ib('speed','Playback speed','p_speed')}${ib('fit','Resize','p_zoom')}</div></div>`;
@@ -94,29 +99,29 @@ const SCREENS = [
 ['allhidden','প্রথম চালু ও অবস্থা','All folders hidden','E','R1','',`এখনকার লেখার সাথে সরাসরি বোতাম।`,
  ()=>app(state('folder','Every video folder is hidden','Show a folder again to fill your library.',`<button class="btn" data-go="set_library">Manage hidden folders</button>`),'videos',{head:topBar('OmniPlay',ib('gear','Settings','settings'))})],
 
-['videos','ভিডিও লাইব্রেরি','Videos — home','P','R1','',`প্রথম নজরে "যেখানে ছিলেন"। বড় কার্ডের পেছনের আভা থাম্বনেইলের রং থেকে আসে (palette লাইব্রেরি আগেই যোগ করা)। ফিল্টার চিপ নতুন; Favourites চিপ R2-তে।`,
+['videos','ভিডিও লাইব্রেরি','Videos — home','P','R1','',`প্রথম নজরে "যেখানে ছিলেন"। বড় কার্ডের পেছনের আভা থাম্বনেইলের রং থেকে আসে (palette লাইব্রেরি আগেই যোগ করা)। ফিল্টার চিপ নতুন; Favourites চিপ R2 থেকে।`,
  ()=>videos()],
 ['videolist','ভিডিও লাইব্রেরি','Videos — list view','E','R1','',`বড় ফাইল-নাম পড়ার জন্য।`,
- ()=>app(chips(['All','Unwatched','Favourites','Long','HD'])+VIDS.map(v=>vrow(v)).join(''),'videos',{head:topBar('OmniPlay',actionsLib)})],
+ ()=>app(libChips()+VIDS.map(v=>vrow(v)).join(''),'videos',{head:topBar('OmniPlay',actionsLib)})],
 ['sortsheet','ভিডিও লাইব্রেরি','Sort and view','P','R1','',`তিনটা আলাদা বোতামের বদলে এক শিট। পছন্দ সেভ থাকবে (এখন অ্যাপ বন্ধ করলে হারায়)।`,
  ()=>videos({over:sheet('Sort and view', chips(['Grid','List'])+pick('Date added','Newest first',true,'videos')+pick('Name','A to Z',false,'videos')+pick('Duration','Longest first',false,'videos')+pick('Size','Largest first',false,'videos'))})],
 ['search','ভিডিও লাইব্রেরি','Search results','P','R1','',`ভিডিও, ফোল্ডার ও পরে গান — একসাথে। এখন শুধু শিরোনাম।`,
- ()=>app(`<div class="search">${ib('back','Close search','videos')}<span>mon</span>${ib('close','Clear','searchempty')}</div>${chips(['All','Videos','Music','Folders'])}${sec('Videos')}${vrow(VIDS[0])}${sec('Folders')}${row(lead('folder'),'Monsoon trip','12 videos',chev,'folderdetail')}`)],
+ ()=>app(`<div class="search">${ib('back','Close search','videos')}<span>mon</span>${ib('close','Clear','searchempty')}</div>${chips(['All','Videos', ...(REL >= 3 ? ['Music'] : []), 'Folders'])}${sec('Videos')}${vrow(VIDS[0])}${sec('Folders')}${row(lead('folder'),'Monsoon trip','12 videos',chev,'folderdetail')}`)],
 ['searchempty','ভিডিও লাইব্রেরি','Search — no results','E','R1','',`কী খোঁজা হয়েছে তা দেখিয়ে বের হওয়ার পথ।`,
  ()=>app(`<div class="search">${ib('back','Close search','videos')}<span>zebra</span>${ib('close','Clear','search')}</div>`+state('search','Nothing matches “zebra”','Check the spelling, or search inside hidden folders from Settings.',`<button class="btn ghost" data-go="search">Clear search</button>`))],
 ['select','ভিডিও লাইব্রেরি','Multi-select','N','R2','',`লম্বা চাপে বাছাই: একসাথে প্লেলিস্টে যোগ, শেয়ার, মোছা।`,
  ()=>app(VIDS.map((v,i)=>vrow(v,{cls:i<2?'sel':'',end:i<2?tick:'<span class="ib"></span>'})).join(''),'',{head:backTop('2 selected','videos',ib('list','Add to playlist','addto')+ib('share','Share')+ib('trash','Delete','deletedlg'))})],
 ['details','ভিডিও লাইব্রেরি','Video actions and details','P','R1','',`কাজগুলো আগে, তথ্য পরে। Share/Rename/Delete আছে; বাকিগুলো নতুন।`,
- ()=>videos({over:sheet('The Last Monsoon.mkv', row(lead('play'),'Play from start','','','player')+row(lead('queue'),'Play next','','','videos')+row(lead('heart'),'Add to favourites','','','videos')+row(lead('list'),'Add to playlist','','','addto')+row(lead('share'),'Share','')+row(lead('edit'),'Rename','','','renamedlg')+row(lead('trash'),'Delete','','','deletedlg')+row(lead('info'),'Details','1920×1080 · H.264 · 1.4 GB · Movies/'))})],
+ ()=>videos({over:sheet('The Last Monsoon.mkv', row(lead('play'),'Play from start','','','player')+from(2, row(lead('queue'),'Play next','','','videos')+row(lead('heart'),'Add to favourites','','','videos')+row(lead('list'),'Add to playlist','','','addto'))+row(lead('share'),'Share','')+row(lead('edit'),'Rename','','','renamedlg')+row(lead('trash'),'Delete','','','deletedlg')+row(lead('info'),'Details','1920×1080 · H.264 · 1.4 GB · Movies/'))})],
 ['renamedlg','ভিডিও লাইব্রেরি','Rename','E','R1','',`এক্সটেনশন অপরিবর্তিত থাকে (এখনকার আচরণ)।`,
  ()=>videos({over:dialog('Rename video',`<div class="field">The Last Monsoon <span class="meta">.mkv</span></div>`,`<button class="btn text" data-go="videos">Cancel</button><button class="btn" data-go="videos">Rename</button>`)})],
 ['deletedlg','ভিডিও লাইব্রেরি','Delete confirmation','E','R1','',`Android 11+-এ সিস্টেম নিজেই এই নিশ্চিতকরণ দেখায়; ছবিটা Android 10-এর অ্যাপ-ডায়ালগ।`,
  ()=>videos({over:dialog('Delete video?','“The Last Monsoon.mkv” will be deleted from this device.',`<button class="btn text" data-go="videos">Cancel</button><button class="btn" data-go="videos">Delete</button>`)})],
 
 ['folders','ফোল্ডার','Folders','P','R1','',`ফোল্ডারের নাম, সংখ্যা, আর কভার। উপরের চিপে সমতল / গাছ-আকার (R2)।`,
- ()=>app(chips(['All folders','Tree'])+[['Movies',14,1],['Lectures',32,3],['Camera',118,5],['Downloads',9,4],['Monsoon trip',12,2]].map(f=>row(`<div style="width:76px">${thumb(f[2])}</div>`,f[0],f[1]+' videos',ib('more','Folder options','folderdetail'),'folderdetail')).join(''),'folders',{head:topBar('Folders',actionsLib)})],
+ ()=>app(from(2, chips(['All folders','Tree']))+[['Movies',14,1],['Lectures',32,3],['Camera',118,5],['Downloads',9,4],['Monsoon trip',12,2]].map(f=>row(`<div style="width:76px">${thumb(f[2])}</div>`,f[0],f[1]+' videos',ib('more','Folder options','folderdetail'),'folderdetail')).join(''),'folders',{head:topBar('Folders',actionsLib)})],
 ['folderdetail','ফোল্ডার','Folder contents','P','R1','',`"Play all" নতুন। ফোল্ডার লুকানো আছে; pin নতুন।`,
- ()=>app(`<div style="display:flex;gap:8px;padding:0 16px 8px"><button class="btn" data-go="player">${ic('play')}Play all</button><button class="btn ghost" data-go="player">${ic('shuffle')}Shuffle</button></div>`+VIDS.slice(0,4).map(v=>vrow(v)).join(''),'folders',{head:backTop('Movies','folders',ib('search','Search','search')+ib('more','Hide or pin folder','set_library'))})],
+ ()=>app(`<div style="display:flex;gap:8px;padding:0 16px 8px"><button class="btn" data-go="player">${ic('play')}Play all</button><button class="btn ghost" data-go="player">${ic('shuffle')}Shuffle</button></div>`+VIDS.slice(0,4).map(v=>vrow(v)).join(''),'folders',{head:backTop('Movies','folders',ib('search','Search','search')+ib('more',REL >= 2 ? 'Hide or pin folder' : 'Hide folder','set_library'))})],
 
 ['songs','মিউজিক','Songs','N','R3','',`অডিও স্ক্যান, আলাদা অনুমতি (READ_MEDIA_AUDIO), Room-এ নতুন টেবিল লাগবে।`,
  ()=>app(chips(['Songs','Albums','Artists','Folders'])+row(lead('shuffle'),'Shuffle all','248 songs','','nowplaying')+[['Paper Boats','Mitali Sen · 3:48',3],['Harbour Lights','The Low Tides · 4:12',4],['Second Rain','Mitali Sen · 5:01',1],['Green Signal','Arko Roy · 2:57',6],['Old Courtyard','Nadia Karim · 4:33',5],['Slow Ferry','The Low Tides · 3:20',2]].map((s,i)=>row(art(s[2]),s[0],s[1],ib('more','Song options','addto'),'nowplaying',i?'':'cur')).join(''),'songs',{head:topBar('Music',actionsLib),mini:mini()})],
@@ -161,7 +166,7 @@ const SCREENS = [
 ['p_locked','ভিডিও প্লেয়ার','Locked','E','R1','land',`শুধু unlock বোতাম।`,
  ()=>playerOnly(`<div style="position:absolute;right:20px;top:50%;transform:translateY(-50%);color:#fff;background:#000A;border-radius:50%">${ib('lock','Unlock','player')}</div>`)],
 ['p_audio','ভিডিও প্লেয়ার','Audio tracks','P','R1','land',`ছোট dropdown-এর বদলে পাশের প্যানেল, ভিডিও দেখা যায়। অডিও delay libmpv-তে (R4)।`,
- ()=>playerOnly(controls()+panel('Audio',pick('Bangla','AAC · Stereo',true,'player')+pick('English','AC3 · 5.1',false,'player')+sec('Audio delay')+'<div class="meta" style="padding:0 18px">−　0.0 s　+</div>'))],
+ ()=>playerOnly(controls()+panel('Audio',pick('Bangla','AAC · Stereo',true,'player')+pick('English','AC3 · 5.1',false,'player')+from(4, sec('Audio delay')+'<div class="meta" style="padding:0 18px">−　0.0 s　+</div>')))],
 ['p_subs','ভিডিও প্লেয়ার','Subtitles','P','R1','land',`ট্র্যাক, ফাইল থেকে লোড, delay আছে; স্টাইলের শর্টকাট নতুন।`,
  ()=>playerOnly(panel('Subtitles',pick('Off','',false,'player')+pick('Bangla','SRT',true,'player')+pick('English','ASS',false,'player')+row('','Delay +0.3 s','',`<button class="btn text">−</button><button class="btn text">+</button>`)+row('','Load from file…','',chev)+row('','Appearance','',chev,'set_subs')))],
 ['p_speed','ভিডিও প্লেয়ার','Playback speed','P','R1','land',`বর্তমান গতি চিহ্নিত (এখন চিহ্ন নেই)।`,
@@ -193,7 +198,7 @@ const SCREENS = [
  ()=>videos({mini:mini('The Last Monsoon','Playing in background','player')})],
 
 ['settings','সেটিংস','Settings','P','R1','',`এক পাতার বদলে বিভাগ।`,
- ()=>app(setRow('play','Playback','Resume, seek step, background',chev,'set_play')+setRow('fit','Gestures','Swipes, double tap, long press',chev,'set_gest')+setRow('cc','Subtitles','Size and colour',chev,'set_subs')+setRow('folder','Library','Hidden folders, history',chev,'set_library')+setRow('sun','Appearance','Theme and language',chev,'set_look')+setRow('shield','Privacy','What OmniPlay stores',chev,'set_privacy')+setRow('info','About and licences','Version 0.1.0',chev,'about'),'',{head:appHead('Settings','videos')})],
+ ()=>app(setRow('play','Playback','Resume, seek step, background',chev,'set_play')+setRow('fit','Gestures','Swipes, double tap, long press',chev,'set_gest')+setRow('cc','Subtitles','Size and colour',chev,'set_subs')+setRow('folder','Library',REL >= 2 ? 'Hidden folders, history' : 'Hidden folders, resume',chev,'set_library')+setRow('sun','Appearance','Theme and language',chev,'set_look')+setRow('shield','Privacy','What OmniPlay stores',chev,'set_privacy')+setRow('info','About and licences','Version 0.1.0',chev,'about'),'',{head:appHead('Settings','videos')})],
 ['set_play','সেটিংস','Playback settings','N','R1','',``,
  ()=>app(setRow('history','Resume where I left off','',sw(1))+setRow('next','Play next automatically','',sw(1))+setRow('speed','Remember speed per video','',sw(0))+setRow('audio','Preferred audio language','Bangla')+setRow('cc','Preferred subtitle language','Off')+setRow('pip','Picture in picture on Home','',sw(1))+setRow('moon','Keep audio playing in background','',sw(1)),'',{head:appHead('Playback')})],
 ['set_gest','সেটিংস','Gesture settings','N','R1','',`R1: চালু/বন্ধ ও seek ধাপ। R4: বাম-ডান অদলবদল, সংবেদনশীলতা।`,
@@ -201,7 +206,7 @@ const SCREENS = [
 ['set_subs','সেটিংস','Subtitle appearance','E','R1','',`আছে; একই নিয়ন্ত্রণ নতুন চেহারায়।`,
  ()=>app(`<div style="margin:4px 16px;height:140px;border-radius:14px;background:#2B3A4A;display:flex;align-items:flex-end;justify-content:center;padding:18px;color:#fff;text-align:center;text-shadow:0 1px 3px #000">This is how subtitles will look.</div>${sec('Size: 100%')}<div class="slider"><i style="width:34%"></i><b style="left:34%"></b></div>${sec('Text colour')}<div class="chips">${['#fff','#FFEB3B','#69F0AE','#40C4FF'].map((c,i)=>`<span style="width:44px;height:44px;border-radius:50%;background:${c};border:${i?'1px solid var(--line)':'4px solid var(--accent)'}"></span>`).join('')}</div>${sec('Background')}${chips(['None','Shade','Black','White'],1)}<div style="padding:0 6px"><button class="btn text">Reset to default</button></div>`,'',{head:appHead('Subtitles')})],
 ['set_library','সেটিংস','Library and hidden folders','P','R1','',`Hidden folders আছে; বাকিগুলো নতুন।`,
- ()=>app(sec('Hidden folders')+setRow('folder','WhatsApp Video','',`<button class="btn text" data-go="videos">Show</button>`)+sec('History')+setRow('history','Keep watch history','',sw(1))+setRow('trash','Clear history and resume points',''),'',{head:appHead('Library')})],
+ ()=>app(sec('Hidden folders')+setRow('folder','WhatsApp Video','',`<button class="btn text" data-go="videos">Show</button>`)+sec(REL >= 2 ? 'History' : 'Resume')+from(2, setRow('history','Keep watch history','',sw(1)))+setRow('trash',REL >= 2 ? 'Clear history and resume points' : 'Clear resume points',''),'',{head:appHead('Library')})],
 ['set_look','সেটিংস','Appearance and language','N','R1','',`ডিফল্ট Cinematic dark। Dynamic colour ঐচ্ছিক। ভাষা: Android-এর per-app language।`,
  ()=>app(sec('Theme')+chips(['Dark','Light','System'])+setRow('sun','Use wallpaper colours','Android 12+',sw(0))+setRow('fit','True black','For OLED screens',sw(0))+setRow('info','Language','System default'),'',{head:appHead('Appearance')})],
 ['set_privacy','সেটিংস','Privacy','N','R1','',``,
