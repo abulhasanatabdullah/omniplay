@@ -217,4 +217,9 @@
     <string name="history_clear">Clear history</string>
     <string name="history_clear_title">Clear history?</string>
     <string name="history_clear_body">The list of what you watched will be erased. Your videos and resume positions stay.</string>
+    <string name="player_up_next">Up next</string>
+    <string name="queue_now_playing">Now playing</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="video_play_next">Play next</string>
+    <string name="video_play_next_done">It will play next</string>
 </resources>

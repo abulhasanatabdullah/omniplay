@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
@@ -171,6 +172,15 @@ internal fun Controls(
                 if (state.audioTracks.size > 1) {
                     IconButton(onClick = { onOpenPanel(Panel.AUDIO) }) {
                         Icon(Icons.Rounded.Audiotrack, contentDescription = stringResource(R.string.player_audio_track), tint = Color.White)
+                    }
+                }
+                if (state.hasNext || state.hasPrevious) {
+                    IconButton(onClick = { onOpenPanel(Panel.QUEUE) }) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.PlaylistPlay,
+                            contentDescription = stringResource(R.string.player_up_next),
+                            tint = Color.White,
+                        )
                     }
                 }
                 // Always there: it is also how a subtitle file gets added to a video that has none.

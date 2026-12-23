@@ -18,6 +18,7 @@ import android.view.SurfaceView
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.abdullah.omniplay.data.SubtitleStyleStore
+import com.abdullah.omniplay.data.moved
 import dev.jdtech.mpv.MPVLib
 import dev.jdtech.mpv.MPVLib.MpvEndFileReason
 import dev.jdtech.mpv.MPVLib.MpvError
@@ -394,6 +395,40 @@ class MpvEngine(context: Context) : PlaybackEngine {
             index--
             load(0L)
         }
+    }
+
+    override fun queue(): List<MediaEntry> = queue
+
+    override fun queueIndex(): Int = index
+
+    override fun playAt(index: Int) {
+        if (index !in queue.indices) return
+        this.index = index
+        load(0L)
+    }
+
+    override fun moveInQueue(from: Int, to: Int) = reorder(queue.moved(from, to))
+
+    override fun removeFromQueue(index: Int) {
+        if (index != this.index && index in queue.indices) reorder(queue.filterIndexed { i, _ -> i != index })
+    }
+
+    /** Puts [entry] right after the file playing, moving it there if it is already queued. */
+    fun playNext(entry: MediaEntry) {
+        val current = queue.getOrNull(index) ?: return
+        if (current.id == entry.id) return
+        val existing = queue.indexOfFirst { it.id == entry.id }
+        val rest = queue.filterIndexed { i, _ -> i != existing }.toMutableList()
+        rest.add(nextSlot(existing, index), entry)
+        reorder(rest)
+    }
+
+    /** Takes over a changed queue; the file playing is in it and carries on. */
+    private fun reorder(changed: List<MediaEntry>) {
+        val current = queue.getOrNull(index) ?: return
+        queue = changed
+        index = changed.indexOfFirst { it === current }.coerceAtLeast(0)
+        _state.update { it.copy(hasNext = index < queue.lastIndex, hasPrevious = index > 0) }
     }
 
     override fun retry() {

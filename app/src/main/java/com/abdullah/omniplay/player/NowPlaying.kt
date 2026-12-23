@@ -69,6 +69,25 @@ object NowPlayingControl {
         if (mpv != null) mpv.next() else PlayerHolder.peek()?.seekToNextMediaItem()
     }
 
+    /** Queues [entry] to play after the current file, on whichever engine is playing. */
+    fun playNext(entry: MediaEntry) {
+        val mpv = runningMpv()
+        if (mpv != null) {
+            mpv.playNext(entry)
+            return
+        }
+        val player = PlayerHolder.peek() ?: return
+        val current = player.currentMediaItemIndex
+        val existing = (0 until player.mediaItemCount).indexOfFirst {
+            player.getMediaItemAt(it).mediaId == entry.id.toString()
+        }
+        when {
+            existing == current -> Unit
+            existing >= 0 -> player.moveMediaItem(existing, nextSlot(existing, current))
+            else -> player.addMediaItem(current + 1, buildMediaItem(entry.id, entry.uri, entry.title, entry.subtitle))
+        }
+    }
+
     fun close(context: Context) {
         closeScreen?.let {
             it()

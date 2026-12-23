@@ -1,6 +1,7 @@
 package com.abdullah.omniplay.player
 
 import android.content.Context
+import android.net.Uri
 import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -44,6 +45,34 @@ internal fun isVideoTrackUnplayable(videoTrackSupported: List<Boolean>, ready: B
 /** Whether the player has read enough of the file for its track list to be complete. */
 internal fun areTracksFinal(playbackState: Int): Boolean =
     playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED
+
+/** A queue entry as the shared player holds it. */
+@OptIn(UnstableApi::class)
+internal fun buildMediaItem(id: Long, uri: Uri, title: CharSequence, subtitle: ExternalSubtitle?): MediaItem =
+    MediaItem.Builder()
+        .setUri(uri)
+        // The MediaStore id rides along as the media id so resume positions can be keyed
+        // to the right file after an automatic transition.
+        .setMediaId(id.toString())
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+        .apply {
+            if (subtitle != null) {
+                // Media3 swaps a replaced item's contents in place when the media itself looks
+                // unchanged, and then ignores subtitles added to it. A different cache key
+                // makes it build the source again, so the new subtitle actually loads.
+                setCustomCacheKey("subtitle:${subtitle.uri}")
+                setSubtitleConfigurations(
+                    listOf(
+                        MediaItem.SubtitleConfiguration.Builder(subtitle.uri)
+                            .setMimeType(subtitle.mimeType)
+                            .setLabel(subtitle.name)
+                            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                            .build()
+                    )
+                )
+            }
+        }
+        .build()
 
 /**
  * Media3/ExoPlayer implementation of [PlaybackEngine].
@@ -168,38 +197,12 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
         if (items.isEmpty()) return
-        val mediaItems = items.map { entry -> buildItem(entry.id, entry.uri, entry.title, entry.subtitle) }
+        val mediaItems = items.map { entry -> buildMediaItem(entry.id, entry.uri, entry.title, entry.subtitle) }
         player.setMediaItems(mediaItems, startIndex.coerceIn(0, items.lastIndex), startPositionMs)
         player.prepare()
         player.playWhenReady = true
         pushState()
     }
-
-    private fun buildItem(id: Long, uri: android.net.Uri, title: CharSequence, subtitle: ExternalSubtitle?): MediaItem =
-        MediaItem.Builder()
-            .setUri(uri)
-            // The MediaStore id rides along as the media id so resume positions can be keyed
-            // to the right file after an automatic transition.
-            .setMediaId(id.toString())
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-            .apply {
-                if (subtitle != null) {
-                    // Media3 swaps a replaced item's contents in place when the media itself looks
-                    // unchanged, and then ignores subtitles added to it. A different cache key
-                    // makes it build the source again, so the new subtitle actually loads.
-                    setCustomCacheKey("subtitle:${subtitle.uri}")
-                    setSubtitleConfigurations(
-                        listOf(
-                            MediaItem.SubtitleConfiguration.Builder(subtitle.uri)
-                                .setMimeType(subtitle.mimeType)
-                                .setLabel(subtitle.name)
-                                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                                .build()
-                        )
-                    )
-                }
-            }
-            .build()
 
     override fun addSubtitle(subtitle: ExternalSubtitle) {
         val current = player.currentMediaItem ?: return
@@ -208,7 +211,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         // A media item cannot be edited in place, so swap it for a copy that carries the subtitle.
         // Re-preparing the same index keeps the queue and play/pause state; only the position has
         // to be put back.
-        val replacement = buildItem(
+        val replacement = buildMediaItem(
             current.mediaId.toLongOrNull() ?: -1L,
             current.localConfiguration?.uri ?: return,
             current.mediaMetadata.title ?: "",
@@ -247,6 +250,36 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         // After an error the player sits idle and would not start the next item on its own.
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         player.play()
+    }
+
+    /** Read back from the player, so that a change made from the library is never missed. */
+    override fun queue(): List<MediaEntry> = (0 until player.mediaItemCount).map { i ->
+        val item = player.getMediaItemAt(i)
+        val subtitle = item.localConfiguration?.subtitleConfigurations?.firstOrNull()
+        MediaEntry(
+            id = item.mediaId.toLongOrNull() ?: -1L,
+            uri = item.localConfiguration?.uri ?: Uri.EMPTY,
+            title = item.mediaMetadata.title?.toString().orEmpty(),
+            subtitle = subtitle?.let { ExternalSubtitle(it.uri, it.mimeType.orEmpty(), it.label.orEmpty()) },
+        )
+    }
+
+    override fun queueIndex(): Int = player.currentMediaItemIndex
+
+    override fun playAt(index: Int) {
+        if (index !in 0 until player.mediaItemCount) return
+        player.seekTo(index, 0L)
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
+    }
+
+    override fun moveInQueue(from: Int, to: Int) {
+        val range = 0 until player.mediaItemCount
+        if (from in range && to in range) player.moveMediaItem(from, to)
+    }
+
+    override fun removeFromQueue(index: Int) {
+        if (index != player.currentMediaItemIndex && index in 0 until player.mediaItemCount) player.removeMediaItem(index)
     }
 
     override fun retry() {

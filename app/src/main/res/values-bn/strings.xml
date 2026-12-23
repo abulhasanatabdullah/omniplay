@@ -217,4 +217,9 @@
     <string name="history_clear">ইতিহাস মুছুন</string>
     <string name="history_clear_title">ইতিহাস মুছবেন?</string>
     <string name="history_clear_body">কী দেখেছেন সেই তালিকা মুছে যাবে। ভিডিও আর কোথায় থামিয়েছিলেন তা থাকবে।</string>
+    <string name="player_up_next">এরপর যা চলবে</string>
+    <string name="queue_now_playing">এখন চলছে</string>
+    <string name="queue_remove">তালিকা থেকে সরান</string>
+    <string name="video_play_next">এরপর চালান</string>
+    <string name="video_play_next_done">এটা এরপর চলবে</string>
 </resources>

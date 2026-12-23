@@ -1,5 +1,16 @@
 package com.abdullah.omniplay.player
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,7 +62,7 @@ private val SLEEP_MINUTES = listOf(15, 30, 60)
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
 /** The choices the player offers beside the picture. */
-internal enum class Panel { AUDIO, SUBTITLES, SLEEP, SPEED }
+internal enum class Panel { AUDIO, SUBTITLES, SLEEP, SPEED, QUEUE }
 
 /**
  * A side panel in landscape and a bottom panel in portrait, so the video stays in sight while
@@ -69,6 +80,11 @@ internal fun PlayerPanel(
     onPickSubtitle: () -> Unit,
     onSleepTimer: (Int?) -> Unit,
     onSleepAtEnd: () -> Unit,
+    queue: List<MediaEntry>,
+    queueIndex: Int,
+    onPlayAt: (Int) -> Unit,
+    onQueueMove: (Int, Int) -> Unit,
+    onQueueRemove: (Int) -> Unit,
 ) {
     BoxWithConstraints(
         Modifier
@@ -96,7 +112,8 @@ internal fun PlayerPanel(
             placement
                 // Taps on the panel itself must not reach the dismiss handler behind it.
                 .pointerInput(Unit) { detectTapGestures {} }
-                .verticalScroll(rememberScrollState())
+                // The queue brings its own lazy list: it can hold a whole folder.
+                .then(if (panel == Panel.QUEUE) Modifier else Modifier.verticalScroll(rememberScrollState()))
                 .padding(vertical = 8.dp),
         ) {
             Text(
@@ -106,6 +123,7 @@ internal fun PlayerPanel(
                         Panel.SUBTITLES -> R.string.player_subtitles
                         Panel.SLEEP -> R.string.player_sleep_timer
                         Panel.SPEED -> R.string.player_speed
+                        Panel.QUEUE -> R.string.player_up_next
                     },
                 ),
                 style = MaterialTheme.typography.titleMedium,
@@ -115,6 +133,7 @@ internal fun PlayerPanel(
                     .semantics { heading() },
             )
             when (panel) {
+                Panel.QUEUE -> QueueList(queue, queueIndex, onPlayAt, onQueueMove, onQueueRemove)
                 Panel.AUDIO -> state.audioTracks.forEachIndexed { index, track ->
                     Choice(trackName(track, index), track.selected) { onAudioTrack(track.id) }
                 }
@@ -240,4 +259,62 @@ private fun trackName(track: TrackInfo, index: Int): String {
     }
     return listOfNotNull(track.label ?: language ?: stringResource(R.string.track_unnamed, index + 1), track.codec, channels)
         .joinToString(" · ")
+}
+
+/** The files queued, the one playing marked. Its menu moves or drops the others. */
+@Composable
+private fun QueueList(
+    queue: List<MediaEntry>,
+    current: Int,
+    onPlayAt: (Int) -> Unit,
+    onMove: (Int, Int) -> Unit,
+    onRemove: (Int) -> Unit,
+) {
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = current.coerceAtLeast(0))
+    LazyColumn(state = list) {
+        itemsIndexed(queue) { index, entry ->
+            val playing = index == current
+            var menu by remember { mutableStateOf(false) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = playing) { onPlayAt(index) }
+                    .heightIn(min = 52.dp)
+                    .padding(start = 20.dp, end = 4.dp),
+            ) {
+                Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                    Text(
+                        entry.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (playing) {
+                        Text(
+                            stringResource(R.string.queue_now_playing),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.playlist_item_options, entry.title))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        @Composable
+                        fun item(label: Int, action: () -> Unit) = DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = { menu = false; action() },
+                        )
+                        if (index > 0) item(R.string.playlist_move_up) { onMove(index, index - 1) }
+                        if (index < queue.lastIndex) item(R.string.playlist_move_down) { onMove(index, index + 1) }
+                        if (!playing) item(R.string.queue_remove) { onRemove(index) }
+                    }
+                }
+            }
+        }
+    }
 }

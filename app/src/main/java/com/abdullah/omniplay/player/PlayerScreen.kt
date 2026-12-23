@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,8 @@ fun PlayerScreen(
         }
     )
     var panel by remember { mutableStateOf<Panel?>(null) }
+    // Counts queue edits made here, so the list is read again.
+    var queueEdits by remember { mutableIntStateOf(0) }
     val notSubtitleMessage = stringResource(R.string.subtitle_not_supported, SubtitleStore.EXTENSIONS)
     val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -274,6 +277,13 @@ fun PlayerScreen(
                     },
                     onSleepTimer = { engine.setSleepTimer(it); panel = null },
                     onSleepAtEnd = { engine.setSleepAtEndOfFile(); panel = null },
+                    queue = remember(open, state.currentId, queueEdits) {
+                        if (open == Panel.QUEUE) engine.queue() else emptyList()
+                    },
+                    queueIndex = remember(open, state.currentId, queueEdits) { engine.queueIndex() },
+                    onPlayAt = { engine.playAt(it); panel = null },
+                    onQueueMove = { from, to -> engine.moveInQueue(from, to); queueEdits++ },
+                    onQueueRemove = { engine.removeFromQueue(it); queueEdits++ },
                 )
             }
 

@@ -55,9 +55,12 @@ import com.abdullah.omniplay.data.LibraryViewStore
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.Playlists
 import com.abdullah.omniplay.data.ResumeStore
+import com.abdullah.omniplay.data.SubtitleStore
 import com.abdullah.omniplay.data.VideoFolder
 import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.media.VideoFileActions
+import com.abdullah.omniplay.player.MediaEntry
+import com.abdullah.omniplay.player.NowPlayingControl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -452,12 +455,24 @@ fun LibraryScreen(
             selectedVideoForInfo = null
             onOpen(video, currentVideos)
         }
+        // Only offered while something else is loaded for it to follow.
+        val nowPlayingId = remember(video.id) { NowPlayingControl.read()?.id }
         VideoInfoSheet(
             item = video,
             onDismiss = { selectedVideoForInfo = null },
             canResume = video.id in resumePositions,
             isFavourite = video.id in favouriteIds,
             onToggleFavourite = { favourites.toggle(video) },
+            onPlayNext = if (nowPlayingId != null && nowPlayingId != video.id) {
+                {
+                    selectedVideoForInfo = null
+                    val subtitle = SubtitleStore.get(context, video.id)
+                    NowPlayingControl.playNext(MediaEntry(video.id, video.uri, video.title, subtitle))
+                    toast(R.string.video_play_next_done)
+                }
+            } else {
+                null
+            },
             onAddToPlaylist = {
                 selectedVideoForInfo = null
                 playlistTargetId = video.id
