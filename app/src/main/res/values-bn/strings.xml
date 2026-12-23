@@ -6,7 +6,6 @@
     <string name="permission_grant">অনুমতি দিন</string>
     <string name="permission_settings">সেটিংস খুলুন</string>
     <string name="tab_videos">ভিডিও</string>
-    <string name="continue_watching">দেখা চালিয়ে যান</string>
     <string name="continue_minutes_left">আর %1$d মিনিট বাকি</string>
     <string name="continue_less_than_minute">১ মিনিটের কম বাকি</string>
     <string name="tab_folders">ফোল্ডার</string>
@@ -121,4 +120,9 @@
     <string name="settings_theme_light">আলো</string>
     <string name="settings_theme_system">সিস্টেম</string>
     <string name="settings_wallpaper_colors">ওয়ালপেপারের রং ব্যবহার করুন</string>
+    <string name="also_in_progress">আরও চলছে</string>
+    <string name="recently_added">সম্প্রতি যোগ হওয়া</string>
+    <string name="all_videos">সব ভিডিও</string>
+    <string name="continue_resume">চালিয়ে যান</string>
+    <string name="continue_hours_left">আর %1$d ঘণ্টা %2$d মিনিট</string>
 </resources>

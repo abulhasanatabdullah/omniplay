@@ -435,9 +435,19 @@ fun LibraryScreen(
                     }
                     // Only on the plain Videos list: not while searching, and not as a fixture of
                     // a folder, where it would show videos from other folders.
+                    val listTitle = stringResource(
+                        if (sortOrder == VideoSortOrder.DATE_ADDED) R.string.recently_added
+                        else R.string.all_videos,
+                    )
+                    // The grid already insets its items; the list does not.
+                    val headerPadding = if (isGridView) 0.dp else 16.dp
                     val header: (@Composable () -> Unit)? =
-                        if (searchQuery.isBlank() && continueItems.isNotEmpty()) {
-                            { ContinueRow(continueItems) { onOpen(it, displayed) } }
+                        if (searchQuery.isBlank()) {
+                            {
+                                LibraryHeader(continueItems, listTitle, displayed.size, headerPadding) {
+                                    onOpen(it, displayed)
+                                }
+                            }
                         } else {
                             null
                         }

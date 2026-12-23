@@ -6,7 +6,6 @@
     <string name="permission_grant">Grant access</string>
     <string name="permission_settings">Open settings</string>
     <string name="tab_videos">Videos</string>
-    <string name="continue_watching">Continue watching</string>
     <string name="continue_minutes_left">%1$d min left</string>
     <string name="continue_less_than_minute">&lt;1 min left</string>
     <string name="tab_folders">Folders</string>
@@ -121,4 +120,9 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_wallpaper_colors">Use wallpaper colours</string>
+    <string name="also_in_progress">Also in progress</string>
+    <string name="recently_added">Recently added</string>
+    <string name="all_videos">All videos</string>
+    <string name="continue_resume">Continue</string>
+    <string name="continue_hours_left">%1$d h %2$d min left</string>
 </resources>
