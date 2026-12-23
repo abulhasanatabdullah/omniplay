@@ -356,7 +356,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 **নিয়ম:** প্রতিটা কাজ আলাদা ব্রাঞ্চ ও PR; চোখে পড়ে এমন বদলে ফোনের স্ক্রিনশট নকশার পাশে দেখিয়ে মালিকের পছন্দ হলে merge; কোনো বিদ্যমান ফিচার বাদ নয়; R1-এ Room schema বদলাবে না।
 
 - [~] R1.1 Cinematic Dark রং ও টাইপোগ্রাফি; Light/System; dynamic colour ঐচ্ছিক, ডিফল্টে বন্ধ
-- [ ] R1.2 `LibraryScreen.kt` ও `PlayerScreen.kt` ভাগ করা, আচরণ অপরিবর্তিত (`GestureLayer`-এর তিন handler আলাদাই থাকবে)
+- [~] R1.2 `LibraryScreen.kt` ও `PlayerScreen.kt` ভাগ করা, আচরণ অপরিবর্তিত (`GestureLayer`-এর তিন handler আলাদাই থাকবে)
 - [ ] R1.3 Music ট্যাব লুকানো, `READ_MEDIA_AUDIO` বাদ
 - [ ] R1.4 Continue hero, ভিডিও কার্ড ও তালিকা
 - [ ] R1.5 Sort/view শিট (পছন্দ সেভ) ও ভিডিওর কাজের শিট
