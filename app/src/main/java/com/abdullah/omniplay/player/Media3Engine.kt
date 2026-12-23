@@ -41,6 +41,10 @@ internal const val MIN_LOOP_MS = 500L
 internal fun isVideoTrackUnplayable(videoTrackSupported: List<Boolean>, ready: Boolean): Boolean =
     ready && videoTrackSupported.isNotEmpty() && videoTrackSupported.none { it }
 
+/** Whether the player has read enough of the file for its track list to be complete. */
+internal fun areTracksFinal(playbackState: Int): Boolean =
+    playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED
+
 /**
  * Media3/ExoPlayer implementation of [PlaybackEngine].
  *
@@ -65,11 +69,6 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             pushState()
-            val support = videoTrackSupport(player.currentTracks)
-            val unplayable = isVideoTrackUnplayable(support, player.playbackState == Player.STATE_READY)
-            if (unplayable != _state.value.videoUnsupported || support.size != _state.value.videoTrackCount) {
-                _state.value = _state.value.copy(videoUnsupported = unplayable, videoTrackCount = support.size)
-            }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -80,7 +79,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             // A new file starts clean; an error belongs to the file that raised it, and a
             // subtitle delay was tuned for the previous file.
             SubtitleDelay.ms = 0L
-            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, videoUnsupported = false, videoTrackCount = 0)
+            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, videoUnsupported = false, videoTrackCount = 0, tracksFinal = false)
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -123,7 +122,13 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         val duration = player.duration
         val newId = player.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L
         val fileChanged = newId != _state.value.currentId
+        // Published in the same update as `ready`: FailoverEngine collects immediately and must
+        // never see a finished file with the track count of a moment earlier.
+        val support = videoTrackSupport(player.currentTracks)
         _state.value = _state.value.copy(
+            videoUnsupported = isVideoTrackUnplayable(support, player.playbackState == Player.STATE_READY),
+            videoTrackCount = support.size,
+            tracksFinal = areTracksFinal(player.playbackState),
             loopStartMs = if (fileChanged) -1L else _state.value.loopStartMs,
             loopEndMs = if (fileChanged) -1L else _state.value.loopEndMs,
             ready = player.playbackState != Player.STATE_IDLE,

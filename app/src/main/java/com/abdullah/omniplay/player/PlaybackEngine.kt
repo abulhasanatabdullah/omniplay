@@ -76,6 +76,11 @@ data class PlaybackState(
     val videoUnsupported: Boolean = false,
     /** How many video tracks Media3 lists for the current file (0 for audio-only, or one it dropped). */
     val videoTrackCount: Int = 0,
+    /**
+     * Media3 has finished reading the current file, so [videoTrackCount] is its final answer.
+     * While a file is still opening the count is 0 for every file.
+     */
+    val tracksFinal: Boolean = false,
     val audioTracks: List<TrackInfo> = emptyList(),
     val textTracks: List<TrackInfo> = emptyList(),
     /** How much later (positive) or earlier (negative) subtitles show, in ms. */

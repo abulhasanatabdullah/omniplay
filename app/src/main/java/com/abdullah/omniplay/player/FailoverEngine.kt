@@ -72,7 +72,7 @@ class FailoverEngine(
                 _state.value = s
                 if (engine === media3 && (s.error.isFailoverWorthy() || s.videoUnsupported) && MpvHolder.isAvailable()) switchToMpv(s)
                 if (engine === media3 && MpvHolder.isAvailable() &&
-                    shouldProbeForDroppedVideo(s.ready, s.videoTrackCount, probedId == s.currentId)
+                    shouldProbeForDroppedVideo(s.tracksFinal, s.videoTrackCount, probedId == s.currentId)
                 ) probeDroppedVideo(s)
             }
         }

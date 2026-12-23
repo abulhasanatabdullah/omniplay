@@ -40,10 +40,10 @@ class MatroskaProbeTest {
     }
 
     @Test fun probeDecisionNeedsReadyNoMediaVideoAndNotProbed() {
-        assertTrue(shouldProbeForDroppedVideo(ready = true, mediaVideoTracks = 0, alreadyProbed = false))
-        assertFalse(shouldProbeForDroppedVideo(ready = false, mediaVideoTracks = 0, alreadyProbed = false))
-        assertFalse(shouldProbeForDroppedVideo(ready = true, mediaVideoTracks = 1, alreadyProbed = false))
-        assertFalse(shouldProbeForDroppedVideo(ready = true, mediaVideoTracks = 0, alreadyProbed = true))
+        assertTrue(shouldProbeForDroppedVideo(tracksFinal = true, mediaVideoTracks = 0, alreadyProbed = false))
+        assertFalse(shouldProbeForDroppedVideo(tracksFinal = false, mediaVideoTracks = 0, alreadyProbed = false))
+        assertFalse(shouldProbeForDroppedVideo(tracksFinal = true, mediaVideoTracks = 1, alreadyProbed = false))
+        assertFalse(shouldProbeForDroppedVideo(tracksFinal = true, mediaVideoTracks = 0, alreadyProbed = true))
     }
 
     @Test fun failoverOnlyWhenHeaderShowsVideo() {

@@ -11,8 +11,8 @@ import android.net.Uri
  */
 
 /** Only worth looking when Media3 is ready and lists no video track, and only once per file. */
-internal fun shouldProbeForDroppedVideo(ready: Boolean, mediaVideoTracks: Int, alreadyProbed: Boolean): Boolean =
-    ready && mediaVideoTracks == 0 && !alreadyProbed
+internal fun shouldProbeForDroppedVideo(tracksFinal: Boolean, mediaVideoTracks: Int, alreadyProbed: Boolean): Boolean =
+    tracksFinal && mediaVideoTracks == 0 && !alreadyProbed
 
 /** [headerVideoTracks] is null when the header could not be read: then do nothing. */
 internal fun shouldFailOverForDroppedVideo(headerVideoTracks: Int?): Boolean =
