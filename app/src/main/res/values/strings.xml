@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniPlay</string>
-    <string name="permission_title">OmniPlay needs access to your media</string>
-    <string name="permission_body">Grant access so OmniPlay can find the videos already on this device. Nothing is uploaded anywhere.</string>
-    <string name="permission_grant">Grant access</string>
+    <string name="permission_title">Your videos, ready to play</string>
+    <string name="permission_body">OmniPlay reads the videos already on this phone. It has no internet permission, so nothing can leave the device.</string>
+    <string name="permission_grant">Allow access to videos</string>
     <string name="permission_settings">Open settings</string>
     <string name="tab_videos">Videos</string>
     <string name="continue_minutes_left">%1$d min left</string>
     <string name="continue_less_than_minute">&lt;1 min left</string>
     <string name="tab_folders">Folders</string>
-    <string name="empty_videos">No videos found on this device.</string>
-    <string name="empty_all_hidden">All folders with videos are hidden. Show them again in Settings › Hidden folders.</string>
+    <string name="empty_videos">Copy or download a video to this phone and it will appear here.</string>
+    <string name="empty_all_hidden">Show a folder again to fill your library.</string>
     <string name="folder_options">Folder options</string>
     <string name="folder_hide">Hide folder</string>
     <string name="action_search">Search</string>
@@ -130,4 +130,21 @@
     <string name="sort_longest_first">Longest first</string>
     <string name="sort_largest_first">Largest first</string>
     <string name="video_play_from_start">Play from start</string>
+    <string name="permission_denied_title">OmniPlay can’t see your videos</string>
+    <string name="permission_denied_body">Without access the library stays empty. You can still open a single file.</string>
+    <string name="permission_retry">Try again</string>
+    <string name="permission_open_file">Open a file…</string>
+    <string name="permission_blocked_title">Access is turned off</string>
+    <string name="permission_blocked_body">Android won’t ask again. Turn on “Photos and videos” for OmniPlay in system settings.</string>
+    <string name="empty_title">No videos yet</string>
+    <string name="empty_scan_again">Scan again</string>
+    <string name="empty_hidden_title">Every video folder is hidden</string>
+    <string name="empty_manage_hidden">Manage hidden folders</string>
+    <string name="partial_access_choose">Choose more</string>
+    <string name="partial_access_all">Allow all</string>
+    <string name="library_loading">Looking for videos…</string>
+    <plurals name="partial_access_shared">
+        <item quantity="one">You shared %1$d video with OmniPlay.</item>
+        <item quantity="other">You shared %1$d videos with OmniPlay.</item>
+    </plurals>
 </resources>

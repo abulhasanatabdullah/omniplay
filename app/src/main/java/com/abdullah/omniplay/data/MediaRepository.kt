@@ -62,13 +62,21 @@ class MediaRepository private constructor(private val appContext: Context) {
      * Re-reads MediaStore and syncs Room. Safe to call repeatedly; overlapping calls are
      * serialised. On API 30+ the scan is skipped when MediaStore's generation has not moved
      * since the last scan that was fully written to Room, and the library is not empty.
+     *
+     * A change in what the app may read does not move the generation, so it is compared too; with
+     * partial access the picked set can change unseen, so that always scans. [force] scans
+     * regardless.
      */
-    fun refresh() {
+    fun refresh(force: Boolean = false) {
         scope.launch {
             refreshLock.withLock {
                 // Read before scanning: a change made during the scan then shows up next time.
                 val generation = currentGeneration()
-                if (generation != null &&
+                val access = MediaAccess.current(appContext)
+                if (!force &&
+                    access != MediaAccess.PARTIAL &&
+                    access.name == prefs.getString(KEY_ACCESS, null) &&
+                    generation != null &&
                     generation == prefs.getLong(KEY_GENERATION, -1L) &&
                     _state.value.videos.isNotEmpty()
                 ) {
@@ -94,8 +102,11 @@ class MediaRepository private constructor(private val appContext: Context) {
                     val folderEntities = folders.map { FolderEntity.fromVideoFolder(it) }
                     videoDao.syncLibrary(videoEntities, folderEntities)
                 }.isSuccess
-                if (generation != null && synced) {
-                    prefs.edit { putLong(KEY_GENERATION, generation) }
+                if (synced) {
+                    prefs.edit {
+                        if (generation != null) putLong(KEY_GENERATION, generation)
+                        putString(KEY_ACCESS, access.name)
+                    }
                 }
 
                 _state.value = LibraryState(
@@ -110,6 +121,7 @@ class MediaRepository private constructor(private val appContext: Context) {
     companion object {
         private const val PREFS = "library_scan"
         private const val KEY_GENERATION = "media_generation"
+        private const val KEY_ACCESS = "media_access"
 
         @Volatile
         private var instance: MediaRepository? = null

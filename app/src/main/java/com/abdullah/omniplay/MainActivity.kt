@@ -12,22 +12,24 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,21 +37,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah.omniplay.data.HiddenFolders
+import com.abdullah.omniplay.data.MediaAccess
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.data.visibleWith
 import com.abdullah.omniplay.player.PlayerActivity
 import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
+import com.abdullah.omniplay.ui.PartialAccessBanner
+import com.abdullah.omniplay.ui.StateScreen
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 
 /**
@@ -76,30 +79,52 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Media can change while we are away — a download finishing, a file deleted elsewhere.
-        if (hasMediaPermission(this)) MediaRepository.get(this).refresh()
+        if (MediaAccess.current(this) != MediaAccess.NONE) MediaRepository.get(this).refresh()
     }
 }
-
-private fun mediaPermission(): String =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_VIDEO
-    else Manifest.permission.READ_EXTERNAL_STORAGE
-
-private fun hasMediaPermission(context: android.content.Context): Boolean =
-    ContextCompat.checkSelfPermission(context, mediaPermission()) == PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun Root() {
     val context = LocalContext.current
     val activity = context as ComponentActivity
-    var granted by remember { mutableStateOf(hasMediaPermission(context)) }
-    var askedOnce by remember { mutableStateOf(false) }
+    var access by remember { mutableStateOf(MediaAccess.current(context)) }
+    var askedOnce by rememberSaveable { mutableStateOf(false) }
+    val granted = access != MediaAccess.NONE
+
+    fun recheck() {
+        access = MediaAccess.current(context)
+    }
+    // Access can be changed in system settings while we are away.
+    LifecycleResumeEffect(Unit) {
+        recheck()
+        onPauseOrDispose {}
+    }
 
     val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { result ->
-        granted = result
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        recheck()
         askedOnce = true
-        if (result) MediaRepository.get(context).refresh()
+        // A new pick leaves the access level as it was, so the level alone would not show it.
+        if (access != MediaAccess.NONE) MediaRepository.get(context).refresh(force = true)
+    }
+
+    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            activity.startActivity(
+                Intent(Intent.ACTION_VIEW, uri, activity, PlayerActivity::class.java)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+            )
+        }
+    }
+
+    fun openAppSettings() {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            )
+        )
     }
 
     // Asked separately and only once media access exists: without it the playback notification
@@ -120,18 +145,16 @@ private fun Root() {
     }
 
     if (!granted) {
-        PermissionGate(
-            showSettings = askedOnce && !activity.shouldShowRequestPermissionRationale(mediaPermission()),
-            onRequest = { launcher.launch(mediaPermission()) },
-            onSettings = {
-                context.startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null),
-                    )
-                )
-            },
-        )
+        Box(Modifier.systemBarsPadding()) {
+            PermissionGate(
+                denied = askedOnce,
+                blocked = askedOnce &&
+                    !activity.shouldShowRequestPermissionRationale(MediaAccess.permissions().first()),
+                onRequest = { launcher.launch(MediaAccess.permissions()) },
+                onSettings = ::openAppSettings,
+                onOpenFile = { openFile.launch(arrayOf("video/*")) },
+            )
+        }
         return
     }
 
@@ -165,6 +188,17 @@ private fun Root() {
             currentTab = currentTab,
             hasHiddenFolders = hiddenFolders.isNotEmpty(),
             onHideFolder = { HiddenFolders.hide(context, it.key, it.name) },
+            notice = if (access == MediaAccess.PARTIAL && !fullState.loading) {
+                {
+                    PartialAccessBanner(
+                        videoCount = fullState.videos.size,
+                        onChooseMore = { launcher.launch(MediaAccess.permissions()) },
+                        onAllowAll = ::openAppSettings,
+                    )
+                }
+            } else {
+                null
+            },
             modifier = Modifier.padding(padding),
             onOpen = { item, queue -> openPlayer(activity, item, queue) },
         )
@@ -172,29 +206,35 @@ private fun Root() {
 }
 
 @Composable
-private fun PermissionGate(showSettings: Boolean, onRequest: () -> Unit, onSettings: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
+private fun PermissionGate(
+    denied: Boolean,
+    blocked: Boolean,
+    onRequest: () -> Unit,
+    onSettings: () -> Unit,
+    onOpenFile: () -> Unit,
+) {
+    when {
+        blocked -> StateScreen(
+            Icons.Rounded.Lock,
+            stringResource(R.string.permission_blocked_title),
+            stringResource(R.string.permission_blocked_body),
+        ) {
+            Button(onClick = onSettings) { Text(stringResource(R.string.permission_settings)) }
+        }
+        denied -> StateScreen(
+            Icons.Rounded.Shield,
+            stringResource(R.string.permission_denied_title),
+            stringResource(R.string.permission_denied_body),
+        ) {
+            Button(onClick = onRequest) { Text(stringResource(R.string.permission_retry)) }
+            OutlinedButton(onClick = onOpenFile) { Text(stringResource(R.string.permission_open_file)) }
+        }
+        else -> StateScreen(
+            Icons.Rounded.Movie,
             stringResource(R.string.permission_title),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Text(
             stringResource(R.string.permission_body),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
-        )
-        Button(onClick = onRequest) { Text(stringResource(R.string.permission_grant)) }
-        if (showSettings) {
-            TextButton(onClick = onSettings) { Text(stringResource(R.string.permission_settings)) }
+        ) {
+            Button(onClick = onRequest) { Text(stringResource(R.string.permission_grant)) }
         }
     }
 }

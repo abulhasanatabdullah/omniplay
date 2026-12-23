@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniPlay</string>
-    <string name="permission_title">OmniPlay-এর আপনার মিডিয়ায় প্রবেশাধিকার দরকার</string>
-    <string name="permission_body">এই ডিভাইসে থাকা ভিডিও খুঁজে পেতে অনুমতি দিন। কিছুই কোথাও আপলোড হয় না।</string>
-    <string name="permission_grant">অনুমতি দিন</string>
+    <string name="permission_title">আপনার ভিডিও, চালানোর জন্য তৈরি</string>
+    <string name="permission_body">OmniPlay এই ফোনে আগে থেকে থাকা ভিডিওগুলো পড়ে। এর ইন্টারনেট অনুমতি নেই, তাই কিছুই ফোনের বাইরে যেতে পারে না।</string>
+    <string name="permission_grant">ভিডিও দেখার অনুমতি দিন</string>
     <string name="permission_settings">সেটিংস খুলুন</string>
     <string name="tab_videos">ভিডিও</string>
     <string name="continue_minutes_left">আর %1$d মিনিট বাকি</string>
     <string name="continue_less_than_minute">১ মিনিটের কম বাকি</string>
     <string name="tab_folders">ফোল্ডার</string>
-    <string name="empty_videos">এই ডিভাইসে কোনো ভিডিও পাওয়া যায়নি।</string>
-    <string name="empty_all_hidden">ভিডিও আছে এমন সব ফোল্ডার লুকানো। সেটিংস › লুকানো ফোল্ডার থেকে আবার দেখান।</string>
+    <string name="empty_videos">ফোনে কোনো ভিডিও কপি বা ডাউনলোড করলে সেটা এখানে দেখা যাবে।</string>
+    <string name="empty_all_hidden">লাইব্রেরি ভরতে কোনো ফোল্ডার আবার দেখান।</string>
     <string name="folder_options">ফোল্ডারের বিকল্প</string>
     <string name="folder_hide">ফোল্ডার লুকান</string>
     <string name="action_search">খুঁজুন</string>
@@ -130,4 +130,21 @@
     <string name="sort_longest_first">বড় দৈর্ঘ্য আগে</string>
     <string name="sort_largest_first">বড় ফাইল আগে</string>
     <string name="video_play_from_start">শুরু থেকে চালান</string>
+    <string name="permission_denied_title">OmniPlay আপনার ভিডিও দেখতে পাচ্ছে না</string>
+    <string name="permission_denied_body">অনুমতি ছাড়া লাইব্রেরি খালি থাকবে। তবু আলাদা করে একটা ফাইল খুলতে পারবেন।</string>
+    <string name="permission_retry">আবার চেষ্টা করুন</string>
+    <string name="permission_open_file">ফাইল খুলুন…</string>
+    <string name="permission_blocked_title">অনুমতি বন্ধ আছে</string>
+    <string name="permission_blocked_body">Android আর জিজ্ঞেস করবে না। সিস্টেম সেটিংসে OmniPlay-এর “ছবি ও ভিডিও” অনুমতি চালু করুন।</string>
+    <string name="empty_title">এখনো কোনো ভিডিও নেই</string>
+    <string name="empty_scan_again">আবার খুঁজুন</string>
+    <string name="empty_hidden_title">ভিডিওর সব ফোল্ডার লুকানো</string>
+    <string name="empty_manage_hidden">লুকানো ফোল্ডার দেখুন</string>
+    <string name="partial_access_choose">আরও বাছুন</string>
+    <string name="partial_access_all">সব অনুমতি দিন</string>
+    <string name="library_loading">ভিডিও খোঁজা হচ্ছে…</string>
+    <plurals name="partial_access_shared">
+        <item quantity="one">আপনি OmniPlay-কে %1$dটি ভিডিও দিয়েছেন।</item>
+        <item quantity="other">আপনি OmniPlay-কে %1$dটি ভিডিও দিয়েছেন।</item>
+    </plurals>
 </resources>

@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,6 +90,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     hasHiddenFolders: Boolean = false,
     onHideFolder: (VideoFolder) -> Unit = {},
+    notice: (@Composable () -> Unit)? = null,
     onOpen: (VideoItem, List<VideoItem>) -> Unit,
 ) {
     val context = LocalContext.current
@@ -184,6 +184,9 @@ fun LibraryScreen(
         }
     }
 
+    fun scanAgain() = MediaRepository.get(context).refresh(force = true)
+    fun openSettings() = context.startActivity(Intent(context, SettingsActivity::class.java))
+
     // Saved positions, re-read only when ResumeStore ticks (e.g. on return from the player).
     val resumeTick by ResumeStore.changes.collectAsState()
     val resumePositions = remember(resumeTick) { ResumeStore.positions(context) }
@@ -252,7 +255,7 @@ fun LibraryScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
+                        IconButton(onClick = ::openSettings) {
                             Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_open))
                         }
                     },
@@ -290,11 +293,12 @@ fun LibraryScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
+            notice?.invoke()
             when {
-                state.loading && state.videos.isEmpty() -> Centered { CircularProgressIndicator() }
+                state.loading && state.videos.isEmpty() -> LoadingLibrary()
                 currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
                     if (state.folders.isEmpty()) {
-                        EmptyLibrary(hasHiddenFolders)
+                        EmptyLibrary(hasHiddenFolders, ::scanAgain, ::openSettings)
                     } else {
                         FolderList(
                             folders = state.folders,
@@ -330,7 +334,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                state.videos.isEmpty() -> EmptyLibrary(hasHiddenFolders)
+                state.videos.isEmpty() -> EmptyLibrary(hasHiddenFolders, ::scanAgain, ::openSettings)
                 else -> {
                     val displayed = remember(state.videos, searchQuery, sortOrder) {
                         sortAndFilterVideos(state.videos, searchQuery, sortOrder)
