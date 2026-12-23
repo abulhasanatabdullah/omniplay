@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -261,6 +262,8 @@ fun LibraryScreen(
         Column(
             Modifier
                 .padding(padding)
+                // So that the search results can keep clear of the keyboard without counting these twice.
+                .consumeWindowInsets(padding)
                 .fillMaxSize()
         ) {
             notice?.invoke()

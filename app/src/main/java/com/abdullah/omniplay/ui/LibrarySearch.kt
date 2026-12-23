@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -136,7 +140,8 @@ internal fun SearchResults(
     val shownVideos = if (shownKind == SearchKind.FOLDERS) emptyList() else videos
     val shownFolders = if (shownKind == SearchKind.VIDEOS) emptyList() else matchingFolders
 
-    Column(Modifier.fillMaxSize()) {
+    // The keyboard is usually up here and must not cover "Clear search" or the last results.
+    Column(Modifier.fillMaxSize().imePadding()) {
         if (folders != null) {
             ChoiceChips(
                 listOf(
@@ -150,8 +155,10 @@ internal fun SearchResults(
         }
         if (shownVideos.isEmpty() && shownFolders.isEmpty()) {
             if (trimmed.isEmpty()) return@Column
+            // No room for the picture above the keyboard: "Clear search" matters more.
+            val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             StateScreen(
-                Icons.Rounded.Search,
+                Icons.Rounded.Search.takeUnless { keyboardUp },
                 stringResource(R.string.search_nothing, trimmed),
                 stringResource(R.string.search_nothing_hint),
             ) {

@@ -89,7 +89,7 @@ internal fun ResumedNotice(
             .fillMaxSize()
             .safeDrawingPadding()
             // Above the seek bar, which may be showing at the same time.
-            .padding(bottom = 104.dp),
+            .padding(bottom = 88.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

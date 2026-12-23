@@ -43,7 +43,7 @@ import com.abdullah.omniplay.R
  */
 @Composable
 fun StateScreen(
-    icon: ImageVector,
+    icon: ImageVector?,
     title: String,
     body: String,
     actions: @Composable ColumnScope.() -> Unit,
@@ -55,15 +55,18 @@ fun StateScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(32.dp),
+                // Without the icon the screen is short of room: the keyboard is up.
+                .padding(if (icon != null) 32.dp else 16.dp),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(72.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-            ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+            if (icon != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(72.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                ) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                }
             }
             Text(
                 title,
