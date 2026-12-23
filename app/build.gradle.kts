@@ -84,6 +84,11 @@ android {
     }
 }
 
+ksp {
+    // The history of userdata.db's schema, needed to write and check migrations.
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

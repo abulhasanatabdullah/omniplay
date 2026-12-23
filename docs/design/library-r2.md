@@ -1,6 +1,6 @@
 # R2: আপনার লাইব্রেরি (নকশা-নোট)
 
-অবস্থা: প্রস্তাব, অনুমোদন বাকি। মকআপ: [05-playlists.png](screens/05-playlists.png), প্লেয়ারের "Up next" ([06-player.png](screens/06-player.png)), multi-select ([02-videos.png](screens/02-videos.png))। ভিত্তি: [blueprint.md](blueprint.md)।
+অবস্থা: অনুমোদিত (E1–E3 প্রস্তাবমতো)। মকআপ: [05-playlists.png](screens/05-playlists.png), প্লেয়ারের "Up next" ([06-player.png](screens/06-player.png)), multi-select ([02-videos.png](screens/02-videos.png))। ভিত্তি: [blueprint.md](blueprint.md)।
 
 ## কী বানানো হবে
 

@@ -42,11 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.SettingsActivity
 import com.abdullah.omniplay.SettingsPage
+import com.abdullah.omniplay.data.Favourites
 import com.abdullah.omniplay.data.LibraryState
 import com.abdullah.omniplay.data.LibraryViewStore
 import com.abdullah.omniplay.data.MediaRepository
@@ -118,7 +120,10 @@ fun LibraryScreen(
     fun toast(res: Int) = Toast.makeText(context, res, Toast.LENGTH_SHORT).show()
 
     fun afterChange(deletedId: Long? = null) {
-        if (deletedId != null) ResumeStore.clear(context, deletedId)
+        if (deletedId != null) {
+            ResumeStore.clear(context, deletedId)
+            Favourites.get(context).forget(deletedId)
+        }
         MediaRepository.get(context).refresh()
     }
 
@@ -192,6 +197,9 @@ fun LibraryScreen(
     val progressOf: (VideoItem) -> Float? = remember(resumePositions) {
         { video -> resumePositions[video.id]?.let { watchProgress(video, it) } }
     }
+
+    val favourites = remember { Favourites.get(context) }
+    val favouriteIds by favourites.ids.collectAsState()
 
     // The one way search is closed: hiding the box always drops the query with it, so a filter
     // can never stay applied while the box is out of sight.
@@ -344,8 +352,8 @@ fun LibraryScreen(
                     val startedIds = remember(resumeTick, resumePositions) {
                         resumePositions.keys + ResumeStore.watched(context)
                     }
-                    val displayed = remember(state.videos, filter, startedIds, sortOrder) {
-                        sortAndFilterVideos(filterVideos(state.videos, filter, startedIds), "", sortOrder)
+                    val displayed = remember(state.videos, filter, startedIds, favouriteIds, sortOrder) {
+                        sortAndFilterVideos(filterVideos(state.videos, filter, startedIds, favouriteIds), "", sortOrder)
                     }
                     val continueItems = remember(state.videos, resumeTick) {
                         continueWatching(context, state.videos)
@@ -354,6 +362,7 @@ fun LibraryScreen(
                         listOf(
                             VideoFilter.ALL to stringResource(R.string.filter_all),
                             VideoFilter.UNWATCHED to stringResource(R.string.filter_unwatched),
+                            VideoFilter.FAVOURITES to stringResource(R.string.filter_favourites),
                             VideoFilter.LONG to stringResource(R.string.filter_long),
                             VideoFilter.HD to stringResource(R.string.filter_hd),
                         ),
@@ -379,7 +388,15 @@ fun LibraryScreen(
                             null
                         }
                     when {
-                        displayed.isEmpty() -> Centered { Text(stringResource(R.string.filter_empty)) }
+                        displayed.isEmpty() -> Centered {
+                            Text(
+                                stringResource(
+                                    if (filter == VideoFilter.FAVOURITES) R.string.favourites_empty else R.string.filter_empty,
+                                ),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 32.dp),
+                            )
+                        }
                         isGridView -> VideoGrid(
                             items = displayed,
                             onOpen = { onOpen(it, displayed) },
@@ -430,6 +447,8 @@ fun LibraryScreen(
             item = video,
             onDismiss = { selectedVideoForInfo = null },
             canResume = video.id in resumePositions,
+            isFavourite = video.id in favouriteIds,
+            onToggleFavourite = { favourites.toggle(video) },
             onPlay = ::play,
             onPlayFromStart = {
                 ResumeStore.clear(context, video.id)

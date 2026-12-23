@@ -17,6 +17,8 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
@@ -55,6 +57,8 @@ internal fun VideoInfoSheet(
     item: VideoItem,
     onDismiss: () -> Unit,
     canResume: Boolean,
+    isFavourite: Boolean,
+    onToggleFavourite: () -> Unit,
     onPlay: () -> Unit,
     onPlayFromStart: () -> Unit,
     onShare: () -> Unit,
@@ -97,6 +101,11 @@ internal fun VideoInfoSheet(
             } else {
                 ActionRow(Icons.Rounded.PlayArrow, stringResource(R.string.video_play), onClick = onPlay)
             }
+            ActionRow(
+                if (isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                stringResource(if (isFavourite) R.string.favourite_remove else R.string.favourite_add),
+                onClick = onToggleFavourite,
+            )
             ActionRow(Icons.Rounded.Share, stringResource(R.string.video_share), onClick = onShare)
             if (onRename != null) {
                 ActionRow(Icons.Rounded.Edit, stringResource(R.string.video_rename), onClick = onRename)
