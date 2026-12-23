@@ -147,4 +147,6 @@
         <item quantity="one">আপনি OmniPlay-কে %1$dটি ভিডিও দিয়েছেন।</item>
         <item quantity="other">আপনি OmniPlay-কে %1$dটি ভিডিও দিয়েছেন।</item>
     </plurals>
+    <string name="partial_empty_title">এখনো কোনো ভিডিও দেননি</string>
+    <string name="partial_empty_body">OmniPlay কোন ভিডিওগুলো দেখবে তা বেছে দিন, অথবা সব দেখার অনুমতি দিন।</string>
 </resources>

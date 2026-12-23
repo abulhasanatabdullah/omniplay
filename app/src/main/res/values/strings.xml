@@ -147,4 +147,6 @@
         <item quantity="one">You shared %1$d video with OmniPlay.</item>
         <item quantity="other">You shared %1$d videos with OmniPlay.</item>
     </plurals>
+    <string name="partial_empty_title">No videos shared yet</string>
+    <string name="partial_empty_body">Choose the videos OmniPlay may see, or allow all of them.</string>
 </resources>

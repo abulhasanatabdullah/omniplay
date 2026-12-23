@@ -188,7 +188,26 @@ private fun Root() {
             currentTab = currentTab,
             hasHiddenFolders = hiddenFolders.isNotEmpty(),
             onHideFolder = { HiddenFolders.hide(context, it.key, it.name) },
-            notice = if (access == MediaAccess.PARTIAL && !fullState.loading) {
+            // With nothing picked, "copy a video to this phone" would be the wrong advice.
+            emptyContent = if (access == MediaAccess.PARTIAL && fullState.videos.isEmpty()) {
+                {
+                    StateScreen(
+                        Icons.Rounded.Movie,
+                        stringResource(R.string.partial_empty_title),
+                        stringResource(R.string.partial_empty_body),
+                    ) {
+                        Button(onClick = { launcher.launch(MediaAccess.permissions()) }) {
+                            Text(stringResource(R.string.partial_access_choose))
+                        }
+                        OutlinedButton(onClick = ::openAppSettings) {
+                            Text(stringResource(R.string.partial_access_all))
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+            notice = if (access == MediaAccess.PARTIAL && fullState.videos.isNotEmpty()) {
                 {
                     PartialAccessBanner(
                         videoCount = fullState.videos.size,

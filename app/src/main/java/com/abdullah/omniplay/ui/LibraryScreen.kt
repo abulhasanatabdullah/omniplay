@@ -91,6 +91,7 @@ fun LibraryScreen(
     hasHiddenFolders: Boolean = false,
     onHideFolder: (VideoFolder) -> Unit = {},
     notice: (@Composable () -> Unit)? = null,
+    emptyContent: (@Composable () -> Unit)? = null,
     onOpen: (VideoItem, List<VideoItem>) -> Unit,
 ) {
     val context = LocalContext.current
@@ -296,6 +297,7 @@ fun LibraryScreen(
             notice?.invoke()
             when {
                 state.loading && state.videos.isEmpty() -> LoadingLibrary()
+                state.videos.isEmpty() && emptyContent != null -> emptyContent()
                 currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
                     if (state.folders.isEmpty()) {
                         EmptyLibrary(hasHiddenFolders, ::scanAgain, ::openSettings)
