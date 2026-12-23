@@ -69,13 +69,13 @@ internal fun PlaylistNameDialog(
     )
 }
 
-/** Which playlists [video] is in; a tap adds it to one or takes it out. */
+/** A tap adds all of [videos] to a playlist, or takes them out if every one is already there. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddToPlaylistSheet(
-    video: VideoItem,
+    videos: List<VideoItem>,
     playlists: List<Playlist>,
-    onToggle: (Playlist) -> Unit,
+    onSet: (Playlist, included: Boolean) -> Unit,
     onNew: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -97,7 +97,8 @@ internal fun AddToPlaylistSheet(
                 modifier = Modifier.clickable(onClick = onNew),
             )
             playlists.forEach { playlist ->
-                val there = playlist.entries.any { it.video?.id == video.id }
+                val inList = playlist.entries.mapNotNull { it.video?.id }.toSet()
+                val there = videos.all { it.id in inList }
                 ListItem(
                     headlineContent = { Text(playlist.name) },
                     supportingContent = {
@@ -110,7 +111,7 @@ internal fun AddToPlaylistSheet(
                         }
                     },
                     colors = colors,
-                    modifier = Modifier.toggleable(value = there, role = Role.Checkbox) { onToggle(playlist) },
+                    modifier = Modifier.toggleable(value = there, role = Role.Checkbox) { onSet(playlist, !there) },
                 )
             }
         }

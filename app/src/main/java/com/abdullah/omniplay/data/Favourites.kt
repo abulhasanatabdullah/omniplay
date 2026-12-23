@@ -65,6 +65,26 @@ class Favourites private constructor(private val appContext: Context) {
         }
     }
 
+    /** Makes every one of [videos] a favourite, or none of them. */
+    fun setAll(videos: List<VideoItem>, favourite: Boolean) {
+        scope.launch {
+            lock.withLock {
+                val matcher = MediaMatcher(library.value.videos)
+                val rows = dao.all()
+                val saved = rows.mapNotNull { matcher.find(it.media)?.id }.toSet()
+                if (favourite) {
+                    val now = System.currentTimeMillis()
+                    videos.filter { it.id !in saved }.forEach {
+                        dao.insert(FavouriteEntity(media = MediaRef.of(it), addedAtMs = now))
+                    }
+                } else {
+                    val ids = videos.map { it.id }.toSet()
+                    dao.delete(rows.filter { matcher.find(it.media)?.id in ids })
+                }
+            }
+        }
+    }
+
     /** For a video the user deleted from inside the app. */
     fun forget(mediaId: Long) {
         scope.launch {

@@ -68,25 +68,31 @@ class Playlists private constructor(private val appContext: Context) {
     }
 
     /** [first] goes straight into the new playlist. */
-    fun create(name: String, first: VideoItem? = null) = write {
+    fun create(name: String, first: List<VideoItem> = emptyList()) = write {
         val id = dao.insert(PlaylistEntity(name = name, createdAtMs = System.currentTimeMillis()))
-        if (first != null) dao.insert(PlaylistItemEntity(playlistId = id, position = 0, media = MediaRef.of(first)))
+        first.forEachIndexed { position, video ->
+            dao.insert(PlaylistItemEntity(playlistId = id, position = position, media = MediaRef.of(video)))
+        }
     }
 
     fun rename(id: Long, name: String) = write { dao.rename(id, name) }
 
     fun delete(id: Long) = write { dao.delete(id) }
 
-    /** Adds the video at the end, or takes it out if it is already there. */
-    fun toggle(playlistId: Long, video: VideoItem) = write {
+    /** Adds those of [videos] that are not there yet at the end, or takes all of them out. */
+    fun setAll(playlistId: Long, videos: List<VideoItem>, included: Boolean) = write {
         val rows = dao.allItems().filter { it.playlistId == playlistId }
         val matcher = MediaMatcher(library.value.videos)
-        val there = rows.filter { matcher.find(it.media)?.id == video.id }
-        if (there.isEmpty()) {
-            val position = (rows.maxOfOrNull { it.position } ?: -1) + 1
-            dao.insert(PlaylistItemEntity(playlistId = playlistId, position = position, media = MediaRef.of(video)))
+        if (included) {
+            val there = rows.mapNotNull { matcher.find(it.media)?.id }.toSet()
+            var position = rows.maxOfOrNull { it.position } ?: -1
+            videos.filter { it.id !in there }.forEach {
+                position++
+                dao.insert(PlaylistItemEntity(playlistId = playlistId, position = position, media = MediaRef.of(it)))
+            }
         } else {
-            dao.deleteItems(there)
+            val ids = videos.map { it.id }.toSet()
+            dao.deleteItems(rows.filter { matcher.find(it.media)?.id in ids })
         }
     }
 

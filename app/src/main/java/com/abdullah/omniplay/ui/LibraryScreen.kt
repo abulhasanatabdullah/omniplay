@@ -123,6 +123,24 @@ fun LibraryScreen(
     var pendingId by rememberSaveable { mutableLongStateOf(0L) }
     var pendingName by rememberSaveable { mutableStateOf("") }
 
+    // Multi-select. The ids are saveable, so a rotation keeps what was picked.
+    var selection by rememberSaveable { mutableStateOf(longArrayOf()) }
+    val selectedIds = remember(selection) { selection.toSet() }
+    var addSelectionToPlaylist by rememberSaveable { mutableStateOf(false) }
+    var newPlaylistForSelection by rememberSaveable { mutableStateOf(false) }
+    var pendingDeleteIds by rememberSaveable { mutableStateOf(longArrayOf()) }
+    val shareManyTitle = stringResource(R.string.video_share_many_title)
+    fun clearSelection() {
+        selection = longArrayOf()
+    }
+    fun toggleSelected(video: VideoItem) {
+        selection = if (video.id in selectedIds) {
+            (selectedIds - video.id).toLongArray()
+        } else {
+            (selectedIds + video.id).toLongArray()
+        }
+    }
+
     fun toast(res: Int) = Toast.makeText(context, res, Toast.LENGTH_SHORT).show()
 
     fun afterChange(deletedId: Long? = null) {
@@ -148,6 +166,11 @@ fun LibraryScreen(
             }
             // The system performed the delete itself; there is nothing left to do but refresh.
             KIND_DELETE_SYSTEM -> afterChange(deletedId = id)
+            KIND_DELETE_MANY -> {
+                pendingDeleteIds.forEach { afterChange(deletedId = it) }
+                pendingDeleteIds = longArrayOf()
+                clearSelection()
+            }
             KIND_DELETE_DIRECT -> scope.launch {
                 val outcome = withContext(Dispatchers.IO) { VideoFileActions.delete(context, id) }
                 if (outcome is VideoFileActions.Outcome.Done) afterChange(deletedId = id) else toast(R.string.delete_failed)
@@ -180,7 +203,7 @@ fun LibraryScreen(
         if (VideoFileActions.systemConfirmsDelete) {
             // The system dialog is the confirmation, so there is no second one of ours.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                launchGrant(VideoFileActions.deleteRequest(context, id), KIND_DELETE_SYSTEM, id)
+                launchGrant(VideoFileActions.deleteRequest(context, listOf(id)), KIND_DELETE_SYSTEM, id)
             }
             return
         }
@@ -191,6 +214,17 @@ fun LibraryScreen(
                 is VideoFileActions.Outcome.Failed -> toast(R.string.delete_failed)
             }
         }
+    }
+
+    fun startDeleteMany(ids: List<Long>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        // Fails as a whole if one of the files has gone in the meantime.
+        runCatching { VideoFileActions.deleteRequest(context, ids) }
+            .onSuccess {
+                pendingDeleteIds = ids.toLongArray()
+                launchGrant(it, KIND_DELETE_MANY, 0L)
+            }
+            .onFailure { toast(R.string.delete_many_failed) }
     }
 
     fun scanAgain() = MediaRepository.get(context).refresh(force = true)
@@ -229,6 +263,7 @@ fun LibraryScreen(
         if (lastSearchScope != searchScope) {
             lastSearchScope = searchScope
             closeSearch()
+            clearSelection()
         }
     }
 
@@ -238,9 +273,36 @@ fun LibraryScreen(
         openFolderKey = null
     }
 
+    val selected = remember(state.videos, selectedIds) { state.videos.filter { it.id in selectedIds } }
+    BackHandler(enabled = selected.isNotEmpty()) { clearSelection() }
+
     Scaffold(
         topBar = {
-            if (isSearchActive) {
+            if (selected.isNotEmpty()) {
+                val allFavourite = selected.all { it.id in favouriteIds }
+                SelectionBar(
+                    count = selected.size,
+                    allFavourite = allFavourite,
+                    onClose = ::clearSelection,
+                    onFavourite = {
+                        favourites.setAll(selected, !allFavourite)
+                        toast(if (allFavourite) R.string.favourites_removed else R.string.favourites_added)
+                        clearSelection()
+                    },
+                    onAddToPlaylist = { addSelectionToPlaylist = true },
+                    // Too many files for one intent throws rather than sharing a part of them.
+                    onShare = {
+                        runCatching { VideoFileActions.shareAll(context, selected, shareManyTitle) }
+                            .onFailure { toast(R.string.share_failed) }
+                    },
+                    // Before API 30 each file would need its own prompt, so it stays one at a time.
+                    onDelete = if (VideoFileActions.systemConfirmsDelete) {
+                        { startDeleteMany(selected.map { it.id }) }
+                    } else {
+                        null
+                    },
+                )
+            } else if (isSearchActive) {
                 SearchBar(searchQuery, onQuery = { searchQuery = it }, onClose = ::closeSearch)
             } else {
                 TopAppBar(
@@ -350,12 +412,16 @@ fun LibraryScreen(
                             progressOf = progressOf,
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
+                            selection = selectedIds,
+                            onSelect = ::toggleSelected,
                         )
                         else -> VideoList(
                             items = displayed,
                             progressOf = progressOf,
                             onOpen = { onOpen(it, displayed) },
                             onInfo = { selectedVideoForInfo = it },
+                            selection = selectedIds,
+                            onSelect = ::toggleSelected,
                         )
                     }
                 }
@@ -379,7 +445,10 @@ fun LibraryScreen(
                             VideoFilter.HD to stringResource(R.string.filter_hd),
                         ),
                         selected = filter,
-                        onSelect = { filter = it },
+                        onSelect = {
+                            filter = it
+                            clearSelection()
+                        },
                     )
                     // Only on the unfiltered Videos list: not as a fixture of a folder or a
                     // filter, where it would show videos that do not belong there.
@@ -393,7 +462,7 @@ fun LibraryScreen(
                         if (filter == VideoFilter.ALL) {
                             {
                                 LibraryHeader(continueItems, listTitle, displayed.size, headerPadding) {
-                                    onOpen(it, displayed)
+                                    if (selectedIds.isEmpty()) onOpen(it, displayed)
                                 }
                             }
                         } else {
@@ -415,6 +484,8 @@ fun LibraryScreen(
                             onInfo = { selectedVideoForInfo = it },
                             header = header,
                             progressOf = progressOf,
+                            selection = selectedIds,
+                            onSelect = ::toggleSelected,
                         )
                         else -> VideoList(
                             items = displayed,
@@ -422,6 +493,8 @@ fun LibraryScreen(
                             onInfo = { selectedVideoForInfo = it },
                             header = header,
                             progressOf = progressOf,
+                            selection = selectedIds,
+                            onSelect = ::toggleSelected,
                         )
                     }
                 }
@@ -511,9 +584,9 @@ fun LibraryScreen(
             playlistTargetId = null
         } else {
             AddToPlaylistSheet(
-                video = video,
+                videos = listOf(video),
                 playlists = playlists,
-                onToggle = { playlistStore.toggle(it.id, video) },
+                onSet = { playlist, included -> playlistStore.setAll(playlist.id, listOf(video), included) },
                 onNew = {
                     playlistTargetId = null
                     newPlaylistForId = video.id
@@ -530,7 +603,39 @@ fun LibraryScreen(
             onDismiss = { newPlaylistForId = null },
             onName = { name ->
                 newPlaylistForId = null
-                playlistStore.create(name, state.videos.find { it.id == id })
+                playlistStore.create(name, listOfNotNull(state.videos.find { it.id == id }))
+            },
+        )
+    }
+
+    if (addSelectionToPlaylist && selected.isNotEmpty()) {
+        AddToPlaylistSheet(
+            videos = selected,
+            playlists = playlists,
+            onSet = { playlist, included ->
+                playlistStore.setAll(playlist.id, selected, included)
+                toast(if (included) R.string.playlist_added else R.string.playlist_removed)
+                addSelectionToPlaylist = false
+                clearSelection()
+            },
+            onNew = {
+                addSelectionToPlaylist = false
+                newPlaylistForSelection = true
+            },
+            onDismiss = { addSelectionToPlaylist = false },
+        )
+    }
+
+    if (newPlaylistForSelection) {
+        PlaylistNameDialog(
+            title = stringResource(R.string.playlist_new),
+            confirm = stringResource(R.string.playlist_create),
+            onDismiss = { newPlaylistForSelection = false },
+            onName = { name ->
+                newPlaylistForSelection = false
+                playlistStore.create(name, selected)
+                toast(R.string.playlist_added)
+                clearSelection()
             },
         )
     }
@@ -579,3 +684,5 @@ private const val KIND_RENAME = "rename"
 private const val KIND_DELETE_SYSTEM = "delete_system"
 
 private const val KIND_DELETE_DIRECT = "delete_direct"
+
+private const val KIND_DELETE_MANY = "delete_many"
