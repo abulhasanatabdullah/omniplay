@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,7 +56,7 @@ internal fun VideoGrid(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 150.dp),
-        contentPadding = PaddingValues(10.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize(),
@@ -68,29 +67,19 @@ internal fun VideoGrid(
         items(items, key = { it.id }) { item ->
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable { onOpen(item) }
             ) {
                 // Clipped here too, so the progress line follows the thumb's rounded corners.
-                Box(Modifier.clip(RoundedCornerShape(12.dp))) {
+                Box(Modifier.clip(RoundedCornerShape(14.dp))) {
                     VideoThumb(
                         item = item,
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(RoundedCornerShape(14.dp)),
                     )
-                    Text(
-                        text = formatDuration(item.durationMs),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color.Black.copy(alpha = 0.65f))
-                            .padding(horizontal = 5.dp, vertical = 2.dp),
-                    )
+                    DurationBadge(item.durationMs)
                     progressOf(item)?.let { WatchProgressBar(it) }
                 }
                 Row(
@@ -109,7 +98,7 @@ internal fun VideoGrid(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = formatSize(item.sizeBytes),
+                            text = metaLine(item),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -150,28 +139,18 @@ internal fun VideoList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpen(item) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 110.dp, height = 68.dp)
+                        .size(width = 108.dp, height = 61.dp)
                         .clip(RoundedCornerShape(8.dp)),
                 ) {
                     VideoThumb(
                         item = item,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    Text(
-                        text = formatDuration(item.durationMs),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(4.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color.Black.copy(alpha = 0.65f))
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
-                    )
+                    DurationBadge(item.durationMs)
                     progressOf(item)?.let { WatchProgressBar(it) }
                 }
                 Column(
@@ -181,22 +160,15 @@ internal fun VideoList(
                 ) {
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val resText = if (item.width > 0 && item.height > 0) "${item.width}x${item.height}" else ""
-                    val metaText = listOfNotNull(
-                        formatSize(item.sizeBytes).ifEmpty { null },
-                        resText.ifEmpty { null },
-                    ).joinToString(" • ")
-                    if (metaText.isNotEmpty()) {
-                        Text(
-                            text = metaText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        text = metaLine(item),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 IconButton(onClick = { onInfo(item) }) {
                     Icon(
@@ -209,6 +181,11 @@ internal fun VideoList(
         }
     }
 }
+
+/** "1.4 GB · 1080p", leaving out whichever is unknown. */
+private fun metaLine(item: VideoItem): String =
+    listOfNotNull(formatSize(item.sizeBytes).ifEmpty { null }, qualityLabel(item.width, item.height))
+        .joinToString(" · ")
 
 @Composable
 internal fun FolderList(

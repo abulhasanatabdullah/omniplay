@@ -358,7 +358,7 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - [~] R1.1 Cinematic Dark রং ও টাইপোগ্রাফি; Light/System; dynamic colour ঐচ্ছিক, ডিফল্টে বন্ধ
 - [~] R1.2 `LibraryScreen.kt` ও `PlayerScreen.kt` ভাগ করা, আচরণ অপরিবর্তিত (`GestureLayer`-এর তিন handler আলাদাই থাকবে)
 - [~] R1.3 Music ট্যাব লুকানো, `READ_MEDIA_AUDIO` বাদ
-- [ ] R1.4 Continue hero, ভিডিও কার্ড ও তালিকা
+- [~] R1.4 Continue hero, ভিডিও কার্ড ও তালিকা
 - [ ] R1.5 Sort/view শিট (পছন্দ সেভ) ও ভিডিওর কাজের শিট
 - [ ] R1.6 অনুমতি, আংশিক অনুমতি, loading ও খালি পর্দা
 - [ ] R1.7 প্লেয়ারের নিয়ন্ত্রণ, seek bar, পাশের প্যানেল

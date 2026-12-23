@@ -37,6 +37,24 @@ fun formatSize(bytes: Long): String {
     return String.format(Locale.US, if (value >= 10 || unit == 0) "%.0f %s" else "%.1f %s", value, units[unit])
 }
 
+/**
+ * The usual name for a picture size, or null when it is unknown. Either side can qualify, so a
+ * 1920x800 film is still 1080p, and a portrait video is named like a landscape one.
+ */
+fun qualityLabel(width: Int, height: Int): String? {
+    if (width <= 0 || height <= 0) return null
+    val short = minOf(width, height)
+    val long = maxOf(width, height)
+    return when {
+        short >= 2160 || long >= 3840 -> "4K"
+        short >= 1440 || long >= 2560 -> "1440p"
+        short >= 1080 || long >= 1920 -> "1080p"
+        short >= 720 || long >= 1280 -> "720p"
+        short >= 480 || long >= 854 -> "480p"
+        else -> "${short}p"
+    }
+}
+
 fun extractVideoCodec(context: Context, uri: Uri, fallbackMime: String): String {
     return runCatching {
         val extractor = MediaExtractor()
