@@ -62,7 +62,7 @@ as part of the same change.
 ```bash
 ./gradlew :app:assembleDebug          # PowerShell: .\gradlew.bat :app:assembleDebug
 ./gradlew :app:lint
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk   # installs as "OmniPlay Debug" (.debug id), beside a release install
 ```
 
 Gradle configuration cache and parallel builds are on. `local.properties` is gitignored.

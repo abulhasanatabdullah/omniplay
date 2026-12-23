@@ -42,6 +42,11 @@ android {
     }
 
     buildTypes {
+        // A debug build installs next to the signed release, under its own name and icon colour,
+        // so testing never touches the app and data the owner actually uses.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
