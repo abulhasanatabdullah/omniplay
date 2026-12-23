@@ -53,6 +53,7 @@ class PlayerActivity : ComponentActivity() {
 
     private lateinit var engine: FailoverEngine
     private var inPip by mutableStateOf(false)
+    private val closeFromLibrary = { stopPlaybackAndExit() }
 
     /** Set when a file is opened part-way through, for the player's "Start over". */
     private var resumed by mutableStateOf<Resumed?>(null)
@@ -93,6 +94,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
 
+        NowPlayingControl.closeScreen = closeFromLibrary
         trackResumePositions()
         followVideoOrientation()
 
@@ -350,12 +352,19 @@ class PlayerActivity : ComponentActivity() {
         ResumeStore.save(this, state.currentId, state.positionMs, state.durationMs)
     }
 
+    override fun onStart() {
+        super.onStart()
+        NowPlayingControl.screenVisible = true
+    }
+
     override fun onStop() {
         super.onStop()
+        NowPlayingControl.screenVisible = false
         saveResume()
     }
 
     override fun onDestroy() {
+        if (NowPlayingControl.closeScreen === closeFromLibrary) NowPlayingControl.closeScreen = null
         saveResume()
         // Detach from the shared player; PlaybackService owns its lifetime.
         if (this::engine.isInitialized) engine.dispose()

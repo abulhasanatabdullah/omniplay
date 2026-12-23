@@ -179,4 +179,8 @@
     <string name="background_shade">Shade</string>
     <string name="background_black">Black</string>
     <string name="background_white">White</string>
+    <string name="mini_playing">Playing in background</string>
+    <string name="mini_paused">Paused</string>
+    <string name="mini_close">Stop playback</string>
+    <string name="mini_open">Open player</string>
 </resources>

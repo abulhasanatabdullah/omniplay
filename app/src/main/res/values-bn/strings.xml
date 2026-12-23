@@ -179,4 +179,8 @@
     <string name="background_shade">হালকা কালো</string>
     <string name="background_black">কালো</string>
     <string name="background_white">সাদা</string>
+    <string name="mini_playing">পেছনে চলছে</string>
+    <string name="mini_paused">থামানো</string>
+    <string name="mini_close">চালানো বন্ধ করুন</string>
+    <string name="mini_open">প্লেয়ার খুলুন</string>
 </resources>

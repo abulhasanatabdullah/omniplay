@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -51,6 +52,7 @@ import com.abdullah.omniplay.data.visibleWith
 import com.abdullah.omniplay.player.PlayerActivity
 import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
+import com.abdullah.omniplay.ui.MiniPlayer
 import com.abdullah.omniplay.ui.PartialAccessBanner
 import com.abdullah.omniplay.ui.StateScreen
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
@@ -167,19 +169,22 @@ private fun Root() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = currentTab == LibraryNavTab.VIDEOS,
-                    onClick = { currentTab = LibraryNavTab.VIDEOS },
-                    icon = { Icon(Icons.Rounded.Movie, contentDescription = null) },
-                    label = { Text(stringResource(R.string.tab_videos)) },
-                )
-                NavigationBarItem(
-                    selected = currentTab == LibraryNavTab.FOLDERS,
-                    onClick = { currentTab = LibraryNavTab.FOLDERS },
-                    icon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                    label = { Text(stringResource(R.string.tab_folders)) },
-                )
+            Column {
+                MiniPlayer(state.videos)
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = currentTab == LibraryNavTab.VIDEOS,
+                        onClick = { currentTab = LibraryNavTab.VIDEOS },
+                        icon = { Icon(Icons.Rounded.Movie, contentDescription = null) },
+                        label = { Text(stringResource(R.string.tab_videos)) },
+                    )
+                    NavigationBarItem(
+                        selected = currentTab == LibraryNavTab.FOLDERS,
+                        onClick = { currentTab = LibraryNavTab.FOLDERS },
+                        icon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
+                        label = { Text(stringResource(R.string.tab_folders)) },
+                    )
+                }
             }
         }
     ) { padding ->
