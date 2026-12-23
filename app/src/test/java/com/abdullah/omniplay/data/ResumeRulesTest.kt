@@ -46,4 +46,13 @@ class ResumeRulesTest {
         assertFalse(ResumeStore.shouldKeep(5_000L, 20_000L))
         assertTrue(ResumeStore.shouldKeep(5_000L, 20_001L))
     }
+
+    @Test
+    fun finished_isTheEnd_notTheStartOfAShortClip() {
+        assertTrue(ResumeStore.isFinished(590_000L, 600_000L))
+        assertFalse(ResumeStore.isFinished(300_000L, 600_000L))
+        assertFalse(ResumeStore.isFinished(0L, 10_000L))
+        assertTrue(ResumeStore.isFinished(9_500L, 10_000L))
+        assertFalse(ResumeStore.isFinished(9_500L, 0L))
+    }
 }

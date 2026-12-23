@@ -54,6 +54,9 @@ class PlayerActivity : ComponentActivity() {
     private lateinit var engine: FailoverEngine
     private var inPip by mutableStateOf(false)
 
+    /** Set when a file is opened part-way through, for the player's "Start over". */
+    private var resumed by mutableStateOf<Resumed?>(null)
+
     /** Last position seen for the current file, so a queue transition can bank it. */
     private var lastId: Long = -1L
     private var lastPositionMs: Long = 0L
@@ -101,6 +104,8 @@ class PlayerActivity : ComponentActivity() {
                     onBack = { stopPlaybackAndExit() },
                     onEnterPip = { enterPipIfPossible() },
                     onRotate = { rotate() },
+                    resumed = resumed,
+                    onResumedDismiss = { resumed = null },
                 )
             }
         }
@@ -152,7 +157,7 @@ class PlayerActivity : ComponentActivity() {
             startIndex = 0
         }
 
-        engine.setQueue(entries, startIndex, ResumeStore.position(this, mediaId))
+        engine.setQueue(entries, startIndex, resumeFrom(mediaId))
         return true
     }
 
@@ -184,8 +189,14 @@ class PlayerActivity : ComponentActivity() {
         engine.setQueue(
             queue,
             queue.indexOfFirst { it.id == match.id }.coerceAtLeast(0),
-            ResumeStore.position(this, match.id),
+            resumeFrom(match.id),
         )
+    }
+
+    private fun resumeFrom(id: Long): Long {
+        val position = ResumeStore.position(this, id)
+        resumed = if (position > 0) Resumed(id, position) else null
+        return position
     }
 
     /** A queue entry carrying the subtitle the user attached to this video earlier, if any. */

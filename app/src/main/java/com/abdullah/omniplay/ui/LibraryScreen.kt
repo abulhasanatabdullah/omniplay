@@ -9,30 +9,22 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -90,6 +81,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     hasHiddenFolders: Boolean = false,
     onHideFolder: (VideoFolder) -> Unit = {},
+    onShowFolders: () -> Unit = {},
     notice: (@Composable () -> Unit)? = null,
     emptyContent: (@Composable () -> Unit)? = null,
     onOpen: (VideoItem, List<VideoItem>) -> Unit,
@@ -102,6 +94,8 @@ fun LibraryScreen(
 
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchKind by rememberSaveable { mutableStateOf(SearchKind.ALL) }
+    var filter by rememberSaveable { mutableStateOf(VideoFilter.ALL) }
     var sortOrder by remember {
         val saved = LibraryViewStore.sort(context)
         mutableStateOf(VideoSortOrder.entries.firstOrNull { it.name == saved } ?: VideoSortOrder.DATE_ADDED)
@@ -200,6 +194,7 @@ fun LibraryScreen(
     fun closeSearch() {
         isSearchActive = false
         searchQuery = ""
+        searchKind = SearchKind.ALL
     }
 
     // Search belongs to the list it was opened on. Switching tab, or opening or leaving a folder,
@@ -221,7 +216,9 @@ fun LibraryScreen(
 
     Scaffold(
         topBar = {
-            Column {
+            if (isSearchActive) {
+                SearchBar(searchQuery, onQuery = { searchQuery = it }, onClose = ::closeSearch)
+            } else {
                 TopAppBar(
                     title = {
                         Text(
@@ -243,11 +240,8 @@ fun LibraryScreen(
                     },
                     actions = {
                         if (currentTab == LibraryNavTab.VIDEOS || (currentTab == LibraryNavTab.FOLDERS && openFolder != null)) {
-                            IconButton(onClick = { if (isSearchActive) closeSearch() else isSearchActive = true }) {
-                                Icon(
-                                    if (isSearchActive) Icons.Rounded.Close else Icons.Rounded.Search,
-                                    contentDescription = stringResource(R.string.action_search),
-                                )
+                            IconButton(onClick = { isSearchActive = true }) {
+                                Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.action_search))
                             }
                             IconButton(onClick = { showSortSheet = true }) {
                                 Icon(
@@ -261,30 +255,6 @@ fun LibraryScreen(
                         }
                     },
                 )
-                AnimatedVisibility(
-                    visible = isSearchActive,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                }
             }
         },
         modifier = modifier,
@@ -292,12 +262,42 @@ fun LibraryScreen(
         Column(
             Modifier
                 .padding(padding)
+                // So that the search results can keep clear of the keyboard without counting these twice.
+                .consumeWindowInsets(padding)
                 .fillMaxSize()
         ) {
             notice?.invoke()
             when {
                 state.loading && state.videos.isEmpty() -> LoadingLibrary()
                 state.videos.isEmpty() && emptyContent != null -> emptyContent()
+                isSearchActive -> {
+                    val scopeVideos = remember(state.videos, openFolder?.key, currentTab) {
+                        if (currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
+                            state.videos.filter { it.folderKey == openFolder.key }
+                        } else {
+                            state.videos
+                        }
+                    }
+                    val found = remember(scopeVideos, searchQuery, sortOrder) {
+                        sortAndFilterVideos(scopeVideos, searchQuery, sortOrder)
+                    }
+                    SearchResults(
+                        query = searchQuery,
+                        kind = searchKind,
+                        onKind = { searchKind = it },
+                        videos = found,
+                        folders = if (currentTab == LibraryNavTab.VIDEOS) state.folders else null,
+                        progressOf = progressOf,
+                        onOpen = { onOpen(it, found) },
+                        onInfo = { selectedVideoForInfo = it },
+                        onOpenFolder = {
+                            closeSearch()
+                            openFolderKey = it.key
+                            onShowFolders()
+                        },
+                        onClear = { searchQuery = "" },
+                    )
+                }
                 currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
                     if (state.folders.isEmpty()) {
                         EmptyLibrary(hasHiddenFolders, ::scanAgain, ::openSettings)
@@ -316,11 +316,10 @@ fun LibraryScreen(
                     val rawFolderVideos = remember(state.videos, openFolder.key) {
                         state.videos.filter { it.folderKey == openFolder.key }
                     }
-                    val displayed = remember(rawFolderVideos, searchQuery, sortOrder) {
-                        sortAndFilterVideos(rawFolderVideos, searchQuery, sortOrder)
+                    val displayed = remember(rawFolderVideos, sortOrder) {
+                        sortAndFilterVideos(rawFolderVideos, "", sortOrder)
                     }
                     when {
-                        displayed.isEmpty() && searchQuery.isNotBlank() -> Centered { Text(stringResource(R.string.search_empty)) }
                         displayed.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
                         isGridView -> VideoGrid(
                             items = displayed,
@@ -338,14 +337,27 @@ fun LibraryScreen(
                 }
                 state.videos.isEmpty() -> EmptyLibrary(hasHiddenFolders, ::scanAgain, ::openSettings)
                 else -> {
-                    val displayed = remember(state.videos, searchQuery, sortOrder) {
-                        sortAndFilterVideos(state.videos, searchQuery, sortOrder)
+                    val startedIds = remember(resumeTick, resumePositions) {
+                        resumePositions.keys + ResumeStore.watched(context)
+                    }
+                    val displayed = remember(state.videos, filter, startedIds, sortOrder) {
+                        sortAndFilterVideos(filterVideos(state.videos, filter, startedIds), "", sortOrder)
                     }
                     val continueItems = remember(state.videos, resumeTick) {
                         continueWatching(context, state.videos)
                     }
-                    // Only on the plain Videos list: not while searching, and not as a fixture of
-                    // a folder, where it would show videos from other folders.
+                    ChoiceChips(
+                        listOf(
+                            VideoFilter.ALL to stringResource(R.string.filter_all),
+                            VideoFilter.UNWATCHED to stringResource(R.string.filter_unwatched),
+                            VideoFilter.LONG to stringResource(R.string.filter_long),
+                            VideoFilter.HD to stringResource(R.string.filter_hd),
+                        ),
+                        selected = filter,
+                        onSelect = { filter = it },
+                    )
+                    // Only on the unfiltered Videos list: not as a fixture of a folder or a
+                    // filter, where it would show videos that do not belong there.
                     val listTitle = stringResource(
                         if (sortOrder == VideoSortOrder.DATE_ADDED) R.string.recently_added
                         else R.string.all_videos,
@@ -353,7 +365,7 @@ fun LibraryScreen(
                     // The grid already insets its items; the list does not.
                     val headerPadding = if (isGridView) 0.dp else 16.dp
                     val header: (@Composable () -> Unit)? =
-                        if (searchQuery.isBlank()) {
+                        if (filter == VideoFilter.ALL) {
                             {
                                 LibraryHeader(continueItems, listTitle, displayed.size, headerPadding) {
                                     onOpen(it, displayed)
@@ -363,8 +375,7 @@ fun LibraryScreen(
                             null
                         }
                     when {
-                        displayed.isEmpty() && searchQuery.isNotBlank() -> Centered { Text(stringResource(R.string.search_empty)) }
-                        displayed.isEmpty() -> Centered { Text(stringResource(R.string.empty_videos)) }
+                        displayed.isEmpty() -> Centered { Text(stringResource(R.string.filter_empty)) }
                         isGridView -> VideoGrid(
                             items = displayed,
                             onOpen = { onOpen(it, displayed) },

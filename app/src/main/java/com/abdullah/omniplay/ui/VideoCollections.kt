@@ -134,50 +134,55 @@ internal fun VideoList(
     ) {
         if (header != null) item(key = "continue-header") { header() }
         items(items, key = { it.id }) { item ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpen(item) }
-                    .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 108.dp, height = 61.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                ) {
-                    VideoThumb(
-                        item = item,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    DurationBadge(item.durationMs)
-                    progressOf(item)?.let { WatchProgressBar(it) }
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                ) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = metaLine(item),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { onInfo(item) }) {
-                    Icon(
-                        Icons.Rounded.MoreVert,
-                        contentDescription = stringResource(R.string.video_details),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            VideoRow(item, progressOf(item), onOpen = { onOpen(item) }, onInfo = { onInfo(item) })
+        }
+    }
+}
+
+@Composable
+internal fun VideoRow(item: VideoItem, progress: Float?, onOpen: () -> Unit, onInfo: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 108.dp, height = 61.dp)
+                .clip(RoundedCornerShape(8.dp)),
+        ) {
+            VideoThumb(
+                item = item,
+                modifier = Modifier.fillMaxSize(),
+            )
+            DurationBadge(item.durationMs)
+            progress?.let { WatchProgressBar(it) }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+        ) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = metaLine(item),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = onInfo) {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = stringResource(R.string.video_details),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

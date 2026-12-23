@@ -54,7 +54,6 @@
     <string name="track_unnamed">Track %1$d</string>
     <string name="scanning">Scanning…</string>
     <string name="search_hint">Search videos…</string>
-    <string name="search_empty">No matching videos found</string>
     <string name="sort_date_added">Date added</string>
     <string name="sort_size">Size</string>
     <string name="sort_name">Name</string>
@@ -149,4 +148,19 @@
     </plurals>
     <string name="partial_empty_title">No videos shared yet</string>
     <string name="partial_empty_body">Choose the videos OmniPlay may see, or allow all of them.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_unwatched">Unwatched</string>
+    <string name="filter_long">Long</string>
+    <string name="filter_hd">HD</string>
+    <string name="filter_empty">No videos match this filter</string>
+    <string name="search_close">Close search</string>
+    <string name="search_nothing">Nothing matches “%1$s”</string>
+    <string name="search_nothing_hint">Check the spelling. Videos in hidden folders are not searched.</string>
+    <string name="search_clear">Clear search</string>
+    <string name="player_opening">Opening…</string>
+    <string name="player_resumed_at">Resumed at %1$s</string>
+    <string name="player_start_over">Start over</string>
+    <string name="player_error_title_unavailable">Can\'t open this file</string>
+    <string name="player_error_details">Show details</string>
+    <string name="player_error_hide_details">Hide details</string>
 </resources>

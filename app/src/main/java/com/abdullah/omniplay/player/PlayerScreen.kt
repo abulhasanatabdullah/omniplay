@@ -49,6 +49,8 @@ fun PlayerScreen(
     onBack: () -> Unit,
     onEnterPip: () -> Unit,
     onRotate: () -> Unit,
+    resumed: Resumed? = null,
+    onResumedDismiss: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val state by engine.state.collectAsStateWithLifecycle()
@@ -211,6 +213,8 @@ fun PlayerScreen(
                 }
             }
 
+            BufferingIndicator(state)
+
             AnimatedVisibility(
                 visible = controlsVisible && !locked && state.error == null,
                 enter = fadeIn(),
@@ -245,6 +249,15 @@ fun PlayerScreen(
                 )
             }
 
+            if (!locked) {
+                ResumedNotice(
+                    resumed = resumed,
+                    state = state,
+                    onStartOver = { engine.seekTo(0L) },
+                    onDismiss = onResumedDismiss,
+                )
+            }
+
             panel?.takeIf { state.error == null }?.let { open ->
                 PlayerPanel(
                     panel = open,
@@ -267,6 +280,8 @@ fun PlayerScreen(
             state.error?.let { error ->
                 ErrorOverlay(
                     error = error,
+                    title = state.currentTitle,
+                    detail = state.errorDetail,
                     hasNext = state.hasNext,
                     onRetry = { engine.retry() },
                     onNext = { engine.next() },
