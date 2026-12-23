@@ -41,7 +41,6 @@ class FailoverEngine(
     private var relay: Job? = null
     private var probedId = -2L
 
-    private var queue: List<MediaEntry> = emptyList()
     private var container: FrameLayout? = null
     private var resize = ResizeMode.FIT
     private var boost = 0f
@@ -82,7 +81,7 @@ class FailoverEngine(
         this == PlaybackError.UnsupportedFormat || this == PlaybackError.DecoderFailed
 
     private fun probeDroppedVideo(s: PlaybackState) {
-        val entry = queue.firstOrNull { it.id == s.currentId } ?: return
+        val entry = media3.queue().firstOrNull { it.id == s.currentId } ?: return
         probedId = s.currentId
         scope.launch {
             val count = withContext(Dispatchers.IO) { probeMatroskaVideoTracks(context, entry.uri) }
@@ -94,6 +93,8 @@ class FailoverEngine(
     }
 
     private fun switchToMpv(from: PlaybackState) {
+        // Asked of the player each time: the library can change the queue behind this screen.
+        val queue = media3.queue()
         if (usingMpv || queue.isEmpty()) return
         val index = queue.indexOfFirst { it.id == from.currentId }.coerceAtLeast(0)
         val position = from.positionMs
@@ -134,7 +135,6 @@ class FailoverEngine(
     // ---- everything else goes to whoever is playing -----------------------------------------
 
     override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
-        queue = items
         if (startOnMpv && !usingMpv) activateMpv()
         active.setQueue(items, startIndex, startPositionMs)
     }
@@ -146,6 +146,11 @@ class FailoverEngine(
     override fun seekBy(deltaMs: Long) = active.seekBy(deltaMs)
     override fun next() = active.next()
     override fun retry() = active.retry()
+    override fun queue() = active.queue()
+    override fun queueIndex() = active.queueIndex()
+    override fun playAt(index: Int) = active.playAt(index)
+    override fun moveInQueue(from: Int, to: Int) = active.moveInQueue(from, to)
+    override fun removeFromQueue(index: Int) = active.removeFromQueue(index)
     override fun previous() = active.previous()
     override fun setSpeed(speed: Float) = active.setSpeed(speed)
 
@@ -168,7 +173,6 @@ class FailoverEngine(
     }
 
     override fun stop() {
-        queue = emptyList()
         active.stop()
     }
 

@@ -126,6 +126,21 @@ interface PlaybackEngine {
     fun seekBy(deltaMs: Long)
     fun next()
 
+    /** The queue as it is now. */
+    fun queue(): List<MediaEntry>
+
+    /** Where in [queue] the current file is. */
+    fun queueIndex(): Int
+
+    /** Plays the queue's file at [index] from its start. */
+    fun playAt(index: Int)
+
+    /** Moves a queued file; what is playing carries on. */
+    fun moveInQueue(from: Int, to: Int)
+
+    /** Takes a file out of the queue. The one playing stays. */
+    fun removeFromQueue(index: Int)
+
     /** Tries the current file again after an error. */
     fun retry()
     fun previous()
