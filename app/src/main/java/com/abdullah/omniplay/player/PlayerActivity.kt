@@ -138,10 +138,12 @@ class PlayerActivity : ComponentActivity() {
             return true
         }
 
-        // Reopening the file that is already loaded should resume it, not restart it.
-        if (engine.hasMedia && engine.state.value.currentId == mediaId) {
-            return true
-        }
+        // Reopening the file that is already loaded should resume it, not restart it. Playing
+        // a playlist still has to bring its own queue, from where the file now is.
+        val replaceQueue = intent.getBooleanExtra(EXTRA_REPLACE_QUEUE, false)
+        intent.removeExtra(EXTRA_REPLACE_QUEUE)
+        val loaded = engine.hasMedia && engine.state.value.currentId == mediaId
+        if (loaded && !replaceQueue) return true
 
         val queueIds = intent.getLongArrayExtra(EXTRA_QUEUE_IDS)?.toList().orEmpty()
         val library = MediaRepository.get(this).state.value.videos
@@ -159,7 +161,8 @@ class PlayerActivity : ComponentActivity() {
             startIndex = 0
         }
 
-        engine.setQueue(entries, startIndex, resumeFrom(mediaId))
+        val position = if (loaded) engine.state.value.positionMs else resumeFrom(mediaId)
+        engine.setQueue(entries, startIndex, position)
         return true
     }
 
@@ -375,6 +378,7 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_MEDIA_ID = "media_id"
         const val EXTRA_TITLE = "title"
         const val EXTRA_QUEUE_IDS = "queue_ids"
+        const val EXTRA_REPLACE_QUEUE = "replace_queue"
     }
 }
 

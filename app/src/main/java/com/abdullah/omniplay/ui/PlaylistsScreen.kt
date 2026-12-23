@@ -1,0 +1,425 @@
+package com.abdullah.omniplay.ui
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.abdullah.omniplay.R
+import com.abdullah.omniplay.SettingsActivity
+import com.abdullah.omniplay.data.Favourites
+import com.abdullah.omniplay.data.Playlist
+import com.abdullah.omniplay.data.PlaylistEntry
+import com.abdullah.omniplay.data.Playlists
+import com.abdullah.omniplay.data.VideoItem
+import com.abdullah.omniplay.data.moved
+
+private const val ROOT = 0L
+private const val FAVOURITES = -1L
+private val ROW_HEIGHT = 76.dp
+
+/**
+ * The Playlists tab: favourites and the user's playlists. [videos] is the library as shown, so
+ * [hiddenKeys] is only needed to tell a hidden video from one that is gone.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaylistsScreen(
+    videos: List<VideoItem>,
+    hiddenKeys: Set<String>,
+    modifier: Modifier = Modifier,
+    onPlay: (VideoItem, List<VideoItem>) -> Unit,
+) {
+    val context = LocalContext.current
+    val store = remember { Playlists.get(context) }
+    val favourites = remember { Favourites.get(context) }
+    val playlists by store.all.collectAsState()
+    val favouriteIds by favourites.ids.collectAsState()
+
+    var open by rememberSaveable { mutableLongStateOf(ROOT) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+
+    val playlist = playlists.firstOrNull { it.id == open }
+    // A deleted playlist has nothing left to show.
+    val showing = if (open == FAVOURITES || playlist != null) open else ROOT
+    BackHandler(enabled = showing != ROOT) { open = ROOT }
+
+    fun shown(list: Playlist) = list.entries.filter { it.video?.folderKey !in hiddenKeys }
+    val favouriteVideos = remember(videos, favouriteIds) { videos.filter { it.id in favouriteIds } }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        when (showing) {
+                            ROOT -> stringResource(R.string.tab_playlists)
+                            FAVOURITES -> stringResource(R.string.filter_favourites)
+                            else -> playlist?.name.orEmpty()
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    if (showing != ROOT) {
+                        IconButton(onClick = { open = ROOT }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.player_back))
+                        }
+                    }
+                },
+                actions = {
+                    if (showing == ROOT) {
+                        IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
+                            Icon(Icons.Rounded.Settings, stringResource(R.string.settings_open))
+                        }
+                    } else if (showing != FAVOURITES) {
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(Icons.Rounded.MoreVert, stringResource(R.string.playlist_options))
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.rename_confirm)) },
+                                    onClick = { menu = false; renaming = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.video_delete)) },
+                                    onClick = { menu = false; deleting = true },
+                                )
+                            }
+                        }
+                    }
+                },
+            )
+        },
+        modifier = modifier,
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            when {
+                showing == ROOT -> LazyColumn {
+                    item {
+                        RootRow(
+                            Icons.Rounded.Favorite,
+                            stringResource(R.string.filter_favourites),
+                            count(favouriteVideos.size),
+                        ) { open = FAVOURITES }
+                    }
+                    item { RootRow(Icons.Rounded.Add, stringResource(R.string.playlist_new), null) { creating = true } }
+                    itemsIndexed(playlists, key = { _, it -> it.id }) { _, list ->
+                        RootRow(Icons.AutoMirrored.Rounded.PlaylistPlay, list.name, count(shown(list).size)) {
+                            open = list.id
+                        }
+                    }
+                }
+                showing == FAVOURITES -> if (favouriteVideos.isEmpty()) {
+                    EmptyText(R.string.favourites_empty)
+                } else {
+                    PlayButtons(favouriteVideos, onPlay)
+                    LazyColumn {
+                        itemsIndexed(favouriteVideos, key = { _, it -> it.id }) { _, video ->
+                            EntryRow(
+                                name = video.title,
+                                video = video,
+                                onOpen = { onPlay(video, favouriteVideos) },
+                                menu = listOf(R.string.favourite_remove to { favourites.toggle(video) }),
+                            )
+                        }
+                    }
+                }
+                playlist != null -> {
+                    val entries = shown(playlist)
+                    if (entries.isEmpty()) {
+                        EmptyText(R.string.playlist_empty)
+                    } else {
+                        PlayButtons(entries.mapNotNull { it.video }, onPlay)
+                        Entries(
+                            entries = entries,
+                            onPlay = onPlay,
+                            onRemove = { store.remove(it.rowId) },
+                            onMove = { rowId, target -> store.move(playlist.id, rowId, target) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (creating) {
+        PlaylistNameDialog(
+            title = stringResource(R.string.playlist_new),
+            confirm = stringResource(R.string.playlist_create),
+            onDismiss = { creating = false },
+            onName = { creating = false; store.create(it) },
+        )
+    }
+    if (renaming && playlist != null) {
+        PlaylistNameDialog(
+            title = stringResource(R.string.playlist_rename),
+            confirm = stringResource(R.string.rename_confirm),
+            initial = playlist.name,
+            onDismiss = { renaming = false },
+            onName = { renaming = false; store.rename(playlist.id, it) },
+        )
+    }
+    if (deleting && playlist != null) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.playlist_delete_title)) },
+            text = { Text(stringResource(R.string.playlist_delete_body, playlist.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = false
+                    open = ROOT
+                    store.delete(playlist.id)
+                }) { Text(stringResource(R.string.video_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun count(videos: Int) = pluralStringResource(R.plurals.folder_video_count, videos, videos)
+
+@Composable
+private fun EmptyText(text: Int) {
+    Centered {
+        Text(stringResource(text), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+    }
+}
+
+@Composable
+private fun RootRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    summary: String?,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = summary?.let { { Text(it) } },
+        leadingContent = {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun PlayButtons(videos: List<VideoItem>, onPlay: (VideoItem, List<VideoItem>) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp, 8.dp)) {
+        Button(onClick = { onPlay(videos.first(), videos) }, enabled = videos.isNotEmpty()) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.video_play_short))
+        }
+        OutlinedButton(
+            onClick = { videos.shuffled().let { onPlay(it.first(), it) } },
+            enabled = videos.size > 1,
+        ) {
+            Icon(Icons.Rounded.Shuffle, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.playlist_shuffle))
+        }
+    }
+}
+
+/** A playlist's videos. The handle drags a row; the menu does the same for TalkBack. */
+@Composable
+private fun Entries(
+    entries: List<PlaylistEntry>,
+    onPlay: (VideoItem, List<VideoItem>) -> Unit,
+    onRemove: (PlaylistEntry) -> Unit,
+    onMove: (rowId: Long, targetRowId: Long) -> Unit,
+) {
+    // The order on screen while a drag is going on; saved when the finger lifts.
+    val order = remember(entries) { entries.toMutableStateList() }
+    var dragged by remember(entries) { mutableLongStateOf(0L) }
+    var offset by remember(entries) { mutableFloatStateOf(0f) }
+    val rowPx = with(LocalDensity.current) { ROW_HEIGHT.toPx() }
+
+    fun finish() {
+        val to = order.indexOfFirst { it.rowId == dragged }
+        if (to >= 0 && entries[to].rowId != dragged) onMove(dragged, entries[to].rowId) else dragged = 0L
+        offset = 0f
+    }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        itemsIndexed(order, key = { _, it -> it.rowId }) { index, entry ->
+            val moving = dragged == entry.rowId
+            val menu = buildList {
+                if (index > 0) add(R.string.playlist_move_up to { onMove(entry.rowId, order[index - 1].rowId) })
+                if (index < order.lastIndex) {
+                    add(R.string.playlist_move_down to { onMove(entry.rowId, order[index + 1].rowId) })
+                }
+                add(R.string.playlist_remove to { onRemove(entry) })
+            }
+            EntryRow(
+                name = entry.name,
+                video = entry.video,
+                onOpen = entry.video?.let { video -> { onPlay(video, order.mapNotNull { it.video }) } },
+                menu = menu,
+                modifier = Modifier
+                    .zIndex(if (moving) 1f else 0f)
+                    .graphicsLayer { translationY = if (moving) offset else 0f },
+                handle = {
+                    Icon(
+                        Icons.Rounded.DragHandle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .pointerInput(entry.rowId, order) {
+                                detectVerticalDragGestures(
+                                    onDragStart = { dragged = entry.rowId; offset = 0f },
+                                    onDragEnd = ::finish,
+                                    onDragCancel = ::finish,
+                                ) { change, amount ->
+                                    change.consume()
+                                    offset += amount
+                                    val at = order.indexOfFirst { it.rowId == entry.rowId }
+                                    val step = if (offset > rowPx / 2) 1 else if (offset < -rowPx / 2) -1 else 0
+                                    if (step != 0 && at + step in order.indices) {
+                                        val next = order.toList().moved(at, at + step)
+                                        order.clear()
+                                        order.addAll(next)
+                                        offset -= step * rowPx
+                                    }
+                                }
+                            }
+                            .padding(8.dp),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EntryRow(
+    name: String,
+    video: VideoItem?,
+    onOpen: (() -> Unit)?,
+    menu: List<Pair<Int, () -> Unit>>,
+    modifier: Modifier = Modifier,
+    handle: (@Composable () -> Unit)? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Surface(color = MaterialTheme.colorScheme.background, modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ROW_HEIGHT)
+                .clickable(enabled = onOpen != null) { onOpen?.invoke() }
+                .padding(start = 16.dp, end = 4.dp),
+        ) {
+            val thumb = Modifier.size(width = 96.dp, height = 54.dp).clip(RoundedCornerShape(8.dp))
+            if (video != null) {
+                androidx.compose.runtime.key(video.id) { VideoThumb(video, thumb) }
+            } else {
+                Box(thumb, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Movie, contentDescription = null)
+                }
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (video != null) formatDuration(video.durationMs) else stringResource(R.string.playlist_missing),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            handle?.invoke()
+            Box {
+                IconButton(onClick = { expanded = true }) {
+                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.playlist_item_options, name))
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    menu.forEach { (label, action) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = { expanded = false; action() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

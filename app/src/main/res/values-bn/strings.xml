@@ -174,7 +174,7 @@
     <string name="settings_appearance_summary">থিম ও রং</string>
     <string name="settings_privacy_summary">OmniPlay কী রাখে</string>
     <string name="privacy_title">সবকিছু এই ফোনেই থাকে</string>
-    <string name="privacy_body">OmniPlay-এর ইন্টারনেট অনুমতি নেই, কোনো অ্যাকাউন্ট বা analytics নেই। এটি রাখে ভিডিও তালিকার একটি cache, কোন ভিডিও কোথায় থামিয়েছিলেন, কোনগুলো শেষ করেছেন, আপনার বেছে নেওয়া সাবটাইটেল ফাইল, আপনার পছন্দের ভিডিওর তালিকা আর আপনার সেটিংস।</string>
+    <string name="privacy_body">OmniPlay-এর ইন্টারনেট অনুমতি নেই, কোনো অ্যাকাউন্ট বা analytics নেই। এটি রাখে ভিডিও তালিকার একটি cache, কোন ভিডিও কোথায় থামিয়েছিলেন, কোনগুলো শেষ করেছেন, আপনার বেছে নেওয়া সাবটাইটেল ফাইল, আপনার পছন্দের ভিডিও ও প্লেলিস্ট, আর আপনার সেটিংস।</string>
     <string name="color_white">সাদা</string>
     <string name="color_yellow">হলুদ</string>
     <string name="color_green">সবুজ</string>
@@ -187,4 +187,20 @@
     <string name="mini_paused">থামানো</string>
     <string name="mini_close">চালানো বন্ধ করুন</string>
     <string name="mini_open">প্লেয়ার খুলুন</string>
+    <string name="tab_playlists">প্লেলিস্ট</string>
+    <string name="video_play_short">চালান</string>
+    <string name="playlist_new">নতুন প্লেলিস্ট</string>
+    <string name="playlist_create">তৈরি করুন</string>
+    <string name="playlist_add_to">প্লেলিস্টে রাখুন</string>
+    <string name="playlist_rename">প্লেলিস্টের নাম বদল</string>
+    <string name="playlist_options">প্লেলিস্টের অপশন</string>
+    <string name="playlist_delete_title">প্লেলিস্ট মুছবেন?</string>
+    <string name="playlist_delete_body">\"%1$s\" মুছে যাবে। ভিডিওগুলো ফোনে থাকবে।</string>
+    <string name="playlist_empty">এখনো কোনো ভিডিও নেই। ভিডিওর মেনু থেকে যোগ করুন।</string>
+    <string name="playlist_shuffle">এলোমেলো</string>
+    <string name="playlist_move_up">উপরে নিন</string>
+    <string name="playlist_move_down">নিচে নিন</string>
+    <string name="playlist_remove">প্লেলিস্ট থেকে সরান</string>
+    <string name="playlist_missing">এই ফোনে পাওয়া যাচ্ছে না</string>
+    <string name="playlist_item_options">%1$s-এর অপশন</string>
 </resources>

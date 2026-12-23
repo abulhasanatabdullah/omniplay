@@ -52,6 +52,7 @@ import com.abdullah.omniplay.data.Favourites
 import com.abdullah.omniplay.data.LibraryState
 import com.abdullah.omniplay.data.LibraryViewStore
 import com.abdullah.omniplay.data.MediaRepository
+import com.abdullah.omniplay.data.Playlists
 import com.abdullah.omniplay.data.ResumeStore
 import com.abdullah.omniplay.data.VideoFolder
 import com.abdullah.omniplay.data.VideoItem
@@ -62,6 +63,7 @@ import kotlinx.coroutines.withContext
 
 enum class LibraryNavTab {
     VIDEOS,
+    PLAYLISTS,
     FOLDERS,
 }
 
@@ -123,6 +125,7 @@ fun LibraryScreen(
         if (deletedId != null) {
             ResumeStore.clear(context, deletedId)
             Favourites.get(context).forget(deletedId)
+            Playlists.get(context).forget(deletedId)
         }
         MediaRepository.get(context).refresh()
     }
@@ -200,6 +203,10 @@ fun LibraryScreen(
 
     val favourites = remember { Favourites.get(context) }
     val favouriteIds by favourites.ids.collectAsState()
+    val playlistStore = remember { Playlists.get(context) }
+    val playlists by playlistStore.all.collectAsState()
+    var playlistTargetId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var newPlaylistForId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // The one way search is closed: hiding the box always drops the query with it, so a filter
     // can never stay applied while the box is out of sight.
@@ -449,6 +456,10 @@ fun LibraryScreen(
             canResume = video.id in resumePositions,
             isFavourite = video.id in favouriteIds,
             onToggleFavourite = { favourites.toggle(video) },
+            onAddToPlaylist = {
+                selectedVideoForInfo = null
+                playlistTargetId = video.id
+            },
             onPlay = ::play,
             onPlayFromStart = {
                 ResumeStore.clear(context, video.id)
@@ -473,6 +484,36 @@ fun LibraryScreen(
                 }
             } else {
                 null
+            },
+        )
+    }
+
+    playlistTargetId?.let { id ->
+        val video = state.videos.find { it.id == id }
+        if (video == null) {
+            playlistTargetId = null
+        } else {
+            AddToPlaylistSheet(
+                video = video,
+                playlists = playlists,
+                onToggle = { playlistStore.toggle(it.id, video) },
+                onNew = {
+                    playlistTargetId = null
+                    newPlaylistForId = video.id
+                },
+                onDismiss = { playlistTargetId = null },
+            )
+        }
+    }
+
+    newPlaylistForId?.let { id ->
+        PlaylistNameDialog(
+            title = stringResource(R.string.playlist_new),
+            confirm = stringResource(R.string.playlist_create),
+            onDismiss = { newPlaylistForId = null },
+            onName = { name ->
+                newPlaylistForId = null
+                playlistStore.create(name, state.videos.find { it.id == id })
             },
         )
     }

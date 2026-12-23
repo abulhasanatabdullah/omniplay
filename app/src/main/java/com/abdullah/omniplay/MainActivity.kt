@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
@@ -37,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +56,7 @@ import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
 import com.abdullah.omniplay.ui.MiniPlayer
 import com.abdullah.omniplay.ui.PartialAccessBanner
+import com.abdullah.omniplay.ui.PlaylistsScreen
 import com.abdullah.omniplay.ui.StateScreen
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 
@@ -179,6 +182,12 @@ private fun Root() {
                         label = { Text(stringResource(R.string.tab_videos)) },
                     )
                     NavigationBarItem(
+                        selected = currentTab == LibraryNavTab.PLAYLISTS,
+                        onClick = { currentTab = LibraryNavTab.PLAYLISTS },
+                        icon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null) },
+                        label = { Text(stringResource(R.string.tab_playlists)) },
+                    )
+                    NavigationBarItem(
                         selected = currentTab == LibraryNavTab.FOLDERS,
                         onClick = { currentTab = LibraryNavTab.FOLDERS },
                         icon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
@@ -188,6 +197,18 @@ private fun Root() {
             }
         }
     ) { padding ->
+        // Keeps each side's place (open folder, filter, open playlist) while the other shows.
+        val tabs = rememberSaveableStateHolder()
+        if (currentTab == LibraryNavTab.PLAYLISTS) {
+            tabs.SaveableStateProvider("playlists") {
+                PlaylistsScreen(
+                    videos = state.videos,
+                    hiddenKeys = hiddenFolders.keys,
+                    modifier = Modifier.padding(padding),
+                    onPlay = { item, queue -> openPlayer(activity, item, queue, replaceQueue = true) },
+                )
+            }
+        } else tabs.SaveableStateProvider("library") {
         LibraryScreen(
             state = state,
             currentTab = currentTab,
@@ -227,6 +248,7 @@ private fun Root() {
             modifier = Modifier.padding(padding),
             onOpen = { item, queue -> openPlayer(activity, item, queue) },
         )
+        }
     }
 }
 
@@ -264,12 +286,18 @@ private fun PermissionGate(
     }
 }
 
-private fun openPlayer(activity: ComponentActivity, item: VideoItem, queue: List<VideoItem>) {
+private fun openPlayer(
+    activity: ComponentActivity,
+    item: VideoItem,
+    queue: List<VideoItem>,
+    replaceQueue: Boolean = false,
+) {
     val intent = Intent(activity, PlayerActivity::class.java).apply {
         data = item.uri
         putExtra(PlayerActivity.EXTRA_MEDIA_ID, item.id)
         putExtra(PlayerActivity.EXTRA_TITLE, item.title)
         putExtra(PlayerActivity.EXTRA_QUEUE_IDS, queue.map { it.id }.toLongArray())
+        putExtra(PlayerActivity.EXTRA_REPLACE_QUEUE, replaceQueue)
     }
     activity.startActivity(intent)
 }
