@@ -139,7 +139,7 @@ builds will crash on upgrade.
 - **Resume bookkeeping**: Positions < 5 s or within 15 s of the end are discarded as finished. When queue transitions occur, the outgoing item is already gone from ExoPlayer; `PlayerActivity` tracks `lastPositionMs` to bank the outgoing file's resume point.
 - **Render view ownership**: `PlaybackEngine.createView` creates and owns the render view (`PlayerView`). Never hoist a `SurfaceView` into `PlayerScreen` — libmpv and ExoPlayer attach surfaces incompatibly.
 - **Gesture detectors**: `GestureLayer` deliberately uses separate pointer detectors for tap, drag, and long-press (`requireUnconsumed = false`). Do not combine them into a single `awaitEachGesture` loop.
-- **Storage & Permissions**: No `MANAGE_EXTERNAL_STORAGE`. MediaStore folder grouping uses `BUCKET_ID`/`BUCKET_DISPLAY_NAME` on API 29+ and parses parent path from `DATA` on API 24–28 (both paths must stay). `POST_NOTIFICATIONS` is requested only after media permission is granted.
+- **Storage & Permissions**: No `MANAGE_EXTERNAL_STORAGE`. MediaStore folder grouping uses `BUCKET_ID`/`BUCKET_DISPLAY_NAME` on API 29+ and parses parent path from `DATA` on API 24–28 (both paths must stay). `POST_NOTIFICATIONS` is requested only after media permission is granted. On Android 14+ access can be partial (`MediaAccess.PARTIAL`); MediaStore's generation does not move when the picked set changes, so `MediaRepository.refresh` must not skip the scan then.
 
 ### Wiring conventions
 

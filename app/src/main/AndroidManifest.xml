@@ -4,6 +4,8 @@
 
     <!-- Android 13+ splits media reads by type; 12 and below use the legacy grant. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Android 14+: declared so that "Select videos" lasts and can be changed from inside the app. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
