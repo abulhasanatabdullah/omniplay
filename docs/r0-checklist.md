@@ -30,6 +30,21 @@ Realme RMX3395, Android 14। ইনস্টল থাকা release build-এ�
 
 বাকি checklist চালানোর আগেই ফোনের সংযোগ বিচ্ছিন্ন হয়। test ফাইলগুলো ফোনের `Movies/OmniPlayTest/`-এ রয়ে গেছে (সাথে `20_long.wmv`, `21_long_h264.mkv`)।
 
+## ফোনে দ্বিতীয় দফা (২০২৬-১২-২৩)
+
+Realme RMX3395, Android 14। `main`-এর debug build (#57 ও #58-সহ; আলাদা অ্যাপ "OmniPlay Debug", PR #59)। ২০টি test ফাইল `VIEW` intent দিয়ে খোলা, লাইব্রেরির অনুমতি ছাড়া। শব্দ কানে শোনা হয়নি, সাবটাইটেল ও ট্র্যাক বদল দেখা হয়নি।
+
+| পরীক্ষা | ফল |
+|---|---|
+| `01`–`15`, `18`, `21` | Media3-তে চলে, position এগোয়, notification আছে, crash নেই; স্ক্রিনশটে ছবি ঠিক |
+| `20_long.wmv` | libmpv-তে চলে, notification আছে |
+| `16_truncated`, `17_garbage` | পরিষ্কার error বার্তা (`17` libmpv পর্যন্ত গিয়ে); error পর্দায় থাকা অবস্থায় notification থেকে যায় |
+| `21` (Media3) ও `20` (libmpv): Home | PiP, চলতে থাকে |
+| একই: media pause ও play key | কাজ করে |
+| একই: Back | notification ও service দুটোই যায় |
+
+F6 ঠিক হয়েছে (PR #57)। যে Matroska ফাইলের ভিডিও Media3 বাদ দেয় সেটা এখনো libmpv-তে যায় কিনা, সেই উল্টো পরীক্ষা বাকি। F7 ঠিক হয়েছে (PR #58); কারণ ছিল লাইব্রেরির বাইরের ফাইলের id -1। lock screen দেখা হয়নি।
+
 ## পাওয়া সমস্যা ও ঝুঁকি
 
 | # | কী | প্রমাণ | গুরুত্ব |
@@ -39,8 +54,8 @@ Realme RMX3395, Android 14। ইনস্টল থাকা release build-এ�
 | F3 | ভিডিওর শব্দ পেছনে চললে লাইব্রেরিতে থামানোর নিয়ন্ত্রণ নেই | কোড | মাঝারি (R1) |
 | F4 | `READ_MEDIA_AUDIO` manifest-এ আছে, ব্যবহার হয় না | কোড | নিচু (R1) |
 | F5 | Android 17-এর পেছনের অডিওর কড়াকড়ি চালিয়ে দেখা হয়নি | [docs](https://developer.android.com/about/versions/17/behavior-changes-17) | মাঝারি |
-| F6 | **সাধারণ MKV/WebM-ও libmpv-তে চলে যায়** (H.264 + AAC সহ), অথচ একই codec-এর MP4 Media3-তে থাকে। সম্ভাব্য কারণ: track আসার আগেই `ready` হয় (buffering অবস্থায়), তখন `videoTrackCount` = 0 দেখে `FailoverEngine` Matroska header পড়ে এবং engine বদলায়; বদলানোর আগে আর যাচাই করে না (T13) | আচরণ ফোনে দেখা; কারণ কোড পড়ে, প্রমাণিত নয় | উচ্চ |
-| F7 | **libmpv প্লেব্যাকে notification ও lock screen নিয়ন্ত্রণ নেই**, service foreground-এ যায় না; WMV-তে Home চাপার পরও অডিও stream `started` ছিল। কারণ অজানা | ফোনে দেখা (MKV, WMV) | উচ্চ |
+| F6 | **[ঠিক হয়েছে, PR #57]** **সাধারণ MKV/WebM-ও libmpv-তে চলে যায়** (H.264 + AAC সহ), অথচ একই codec-এর MP4 Media3-তে থাকে। সম্ভাব্য কারণ: track আসার আগেই `ready` হয় (buffering অবস্থায়), তখন `videoTrackCount` = 0 দেখে `FailoverEngine` Matroska header পড়ে এবং engine বদলায়; বদলানোর আগে আর যাচাই করে না (T13) | আচরণ ফোনে দেখা; কারণ কোড পড়ে, প্রমাণিত নয় | উচ্চ |
+| F7 | **[ঠিক হয়েছে, PR #58]** **libmpv প্লেব্যাকে notification ও lock screen নিয়ন্ত্রণ নেই**, service foreground-এ যায় না; WMV-তে Home চাপার পরও অডিও stream `started` ছিল। কারণ অজানা | ফোনে দেখা (MKV, WMV) | উচ্চ |
 
 ## Checklist
 
@@ -102,11 +117,11 @@ Realme RMX3395, Android 14। ইনস্টল থাকা release build-এ�
 
 | # | ধাপ | আশা | ফল |
 |---|---|---|---|
-| F1 | Home → PiP; PiP বন্ধ | শব্দ চলে | |
+| F1 | Home → PiP; PiP বন্ধ | শব্দ চলে | ✅ Media3 ও libmpv |
 | F2 | Notification ও lock screen বোতাম আঙুলে | কাজ করে | |
 | F3 | হেডফোন খোলা; অন্য অ্যাপে শব্দ [মালিক] | pause / duck | |
 | F4 | স্ক্রিন বন্ধে ১০ মিনিট | থামে না | |
-| F5 | Back | শব্দ, notification, service সব যায় | |
+| F5 | Back | শব্দ, notification, service সব যায় | ✅ Media3 ও libmpv |
 
 ### G. ভাষা ও প্রবেশযোগ্যতা (বর্তমান UI-র baseline)
 
