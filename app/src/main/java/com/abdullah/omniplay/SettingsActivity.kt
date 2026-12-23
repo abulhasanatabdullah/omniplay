@@ -1,6 +1,7 @@
 package com.abdullah.omniplay
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,11 +30,13 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -47,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -56,6 +61,8 @@ import androidx.media3.ui.SubtitleView
 import com.abdullah.omniplay.data.HiddenFolders
 import com.abdullah.omniplay.data.SubtitleStyle
 import com.abdullah.omniplay.data.SubtitleStyleStore
+import com.abdullah.omniplay.data.ThemeMode
+import com.abdullah.omniplay.data.ThemeStore
 import com.abdullah.omniplay.player.applyStyle
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 
@@ -118,6 +125,8 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            AppearanceSection()
+
             Text(
                 stringResource(R.string.settings_subtitles),
                 style = MaterialTheme.typography.titleMedium,
@@ -171,6 +180,55 @@ private fun SettingsScreen(onBack: () -> Unit) {
                     .clickable { context.startActivity(Intent(context, AboutActivity::class.java)) }
                     .padding(vertical = 12.dp),
             )
+        }
+    }
+}
+
+/** Theme, and on Android 12+ whether to take colours from the wallpaper. */
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppearanceSection() {
+    val context = LocalContext.current
+    val choice by ThemeStore.state(context).collectAsState()
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.settings_appearance),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                ThemeMode.DARK to R.string.settings_theme_dark,
+                ThemeMode.LIGHT to R.string.settings_theme_light,
+                ThemeMode.SYSTEM to R.string.settings_theme_system,
+            ).forEach { (mode, label) ->
+                FilterChip(
+                    selected = choice.mode == mode,
+                    onClick = { ThemeStore.save(context, choice.copy(mode = mode)) },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = choice.wallpaperColors,
+                        role = Role.Switch,
+                        onValueChange = { ThemeStore.save(context, choice.copy(wallpaperColors = it)) },
+                    )
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.settings_wallpaper_colors),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = choice.wallpaperColors, onCheckedChange = null)
+            }
         }
     }
 }

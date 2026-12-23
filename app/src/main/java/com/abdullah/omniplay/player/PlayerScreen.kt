@@ -79,6 +79,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.abdullah.omniplay.ui.theme.Amber
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -508,7 +509,7 @@ private fun Hud(hud: Hud, value: Float, seekMs: Long, absoluteMs: Long, label: S
                     )
                     LinearProgressIndicator(
                         progress = { value / scale },
-                        color = if (value > 1f) Color(0xFFFFB74D) else Color.White,
+                        color = if (value > 1f) Amber else Color.White,
                         trackColor = Color.White.copy(alpha = 0.3f),
                         modifier = Modifier
                             .padding(top = 10.dp)
@@ -741,13 +742,13 @@ private fun Controls(
                         Icon(
                             Icons.Rounded.Repeat,
                             contentDescription = stringResource(R.string.player_ab_repeat),
-                            tint = if (state.loopStartMs >= 0) Color(0xFFFFB74D) else Color.White,
+                            tint = if (state.loopStartMs >= 0) Amber else Color.White,
                         )
                     }
                     if (state.loopStartMs >= 0) {
                         Text(
                             if (state.loopEndMs >= 0) "A-B" else "A",
-                            color = Color(0xFFFFB74D),
+                            color = Amber,
                             fontSize = 10.sp,
                             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp),
                         )
@@ -759,7 +760,7 @@ private fun Controls(
                         Icon(
                             Icons.Rounded.Bedtime,
                             contentDescription = stringResource(R.string.player_sleep_timer),
-                            tint = if (sleep.active) Color(0xFFFFB74D) else Color.White,
+                            tint = if (sleep.active) Amber else Color.White,
                         )
                     }
                     DropdownMenu(expanded = sleepMenuOpen, onDismissRequest = { onSleepMenu(false) }) {

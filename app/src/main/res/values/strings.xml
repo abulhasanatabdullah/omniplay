@@ -120,4 +120,9 @@
     <string name="licences_notice">This app uses FFmpeg and mpv under the GNU Lesser General Public License (LGPL), version 2.1 or later and version 3 or later respectively. They are built without --enable-gpl and --enable-nonfree and are linked as separate shared libraries (.so files) that can be replaced.</string>
     <string name="licences_source_offer">The source code of the LGPL components and the instructions to rebuild them are provided on request.</string>
     <string name="licences_contact">Contact for the source request: ahabdullah508@gmail.com</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_wallpaper_colors">Use wallpaper colours</string>
 </resources>

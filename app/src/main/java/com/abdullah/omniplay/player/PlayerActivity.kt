@@ -94,7 +94,7 @@ class PlayerActivity : ComponentActivity() {
         followVideoOrientation()
 
         setContent {
-            OmniPlayTheme(darkTheme = true, dynamicColor = false) {
+            OmniPlayTheme(forceDark = true) {
                 PlayerScreen(
                     engine = engine,
                     inPip = inPip,
