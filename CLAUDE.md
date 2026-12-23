@@ -106,7 +106,8 @@ PlayerHolder            the single ExoPlayer in the process
 ```
 
 Both the service and the activity drive the **same** player instance. There is no
-`MediaController` — it cannot render video. See README "Why there is no MediaController" before
+`MediaController` — it cannot render video. The library's mini player goes through
+`NowPlayingControl`, which only peeks at existing players and never creates or releases one. See README "Why there is no MediaController" before
 touching anything in `player/`:
 - **Explicit `addSession()`**: The service must explicitly call `addSession(session)` in `onCreate()`. Media3 only adopts the session on `MediaController` connect, which never happens here. Without this, foreground promotion and media notifications silently fail.
 - **Player release ownership**: Only `PlaybackService.onDestroy()` may call `PlayerHolder.release()`. `Media3Engine.dispose()` detaches the view and listener only; background audio after closing the player screen is expected behavior.
