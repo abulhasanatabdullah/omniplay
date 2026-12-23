@@ -66,10 +66,7 @@ fun PlayerScreen(
             ResizeMode.STRETCH -> R.string.resize_stretch
         }
     )
-    var speedMenuOpen by remember { mutableStateOf(false) }
-    var audioMenuOpen by remember { mutableStateOf(false) }
-    var textMenuOpen by remember { mutableStateOf(false) }
-    var sleepMenuOpen by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf<Panel?>(null) }
     val notSubtitleMessage = stringResource(R.string.subtitle_not_supported, SubtitleStore.EXTENSIONS)
     val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -92,14 +89,10 @@ fun PlayerScreen(
     var volume by remember { mutableFloatStateOf(-1f) }
     var volumeWritten by remember { mutableFloatStateOf(-1f) }
 
-    // Any popup menu being open keeps the controls on screen: the menus live inside the controls,
-    // so hiding them would pull a menu away from under the user's finger. Closing the last menu
-    // flips this flag, which restarts the hide timer below from that moment.
-    val anyMenuOpen = speedMenuOpen || audioMenuOpen || textMenuOpen || sleepMenuOpen
-
     // Auto-hide the chrome while something is actually playing.
-    LaunchedEffect(controlsVisible, state.playing, locked, anyMenuOpen) {
-        if (controlsVisible && state.playing && !locked && !anyMenuOpen) {
+    LaunchedEffect(controlsVisible, state.playing, locked, panel) {
+        // An open panel keeps the controls up; closing it restarts the timer from that moment.
+        if (controlsVisible && state.playing && !locked && panel == null) {
             delay(CONTROLS_TIMEOUT_MS)
             controlsVisible = false
         }
@@ -118,7 +111,11 @@ fun PlayerScreen(
     // System Back must do exactly what the on-screen back arrow does, or playback survives an
     // exit the user believes closed it. While locked, Back only unlocks.
     BackHandler {
-        if (locked) locked = false else onBack()
+        when {
+            panel != null -> panel = null
+            locked -> locked = false
+            else -> onBack()
+        }
     }
 
     Box(
@@ -223,27 +220,8 @@ fun PlayerScreen(
                     title = state.currentTitle,
                     state = state,
                     scrubFraction = scrubFraction,
-                    speedMenuOpen = speedMenuOpen,
-                    onSpeedMenu = { speedMenuOpen = it },
-                    onSpeed = { engine.setSpeed(it); speedMenuOpen = false },
-                    audioMenuOpen = audioMenuOpen,
-                    onAudioMenu = { audioMenuOpen = it },
-                    onAudioTrack = { engine.selectAudioTrack(it); audioMenuOpen = false },
+                    onOpenPanel = { panel = it },
                     onCycleLoop = { engine.cycleLoop() },
-                    sleepMenuOpen = sleepMenuOpen,
-                    onSleepMenu = { sleepMenuOpen = it },
-                    onSleepTimer = { engine.setSleepTimer(it); sleepMenuOpen = false },
-                    onSleepAtEnd = { engine.setSleepAtEndOfFile(); sleepMenuOpen = false },
-                    textMenuOpen = textMenuOpen,
-                    onTextMenu = { textMenuOpen = it },
-                    onTextTrack = { engine.selectTextTrack(it); textMenuOpen = false },
-                    subtitleDelayMs = state.subtitleDelayMs,
-                    onSubtitleDelay = { engine.setSubtitleDelay(it) },
-                    onPickSubtitle = {
-                        textMenuOpen = false
-                        // Subtitle files have no reliable MIME type, so let the picker show everything.
-                        pickSubtitle.launch(arrayOf("*/*"))
-                    },
                     onTogglePlay = { engine.togglePlay() },
                     onScrub = { scrubFraction = it },
                     onScrubEnd = {
@@ -264,6 +242,25 @@ fun PlayerScreen(
                     },
                     onPrevious = { engine.previous() },
                     onNext = { engine.next() },
+                )
+            }
+
+            panel?.takeIf { state.error == null }?.let { open ->
+                PlayerPanel(
+                    panel = open,
+                    state = state,
+                    onDismiss = { panel = null },
+                    onSpeed = { engine.setSpeed(it); panel = null },
+                    onAudioTrack = { engine.selectAudioTrack(it); panel = null },
+                    onTextTrack = { engine.selectTextTrack(it); panel = null },
+                    onSubtitleDelay = { engine.setSubtitleDelay(it) },
+                    onPickSubtitle = {
+                        panel = null
+                        // Subtitle files have no reliable MIME type, so let the picker show everything.
+                        pickSubtitle.launch(arrayOf("*/*"))
+                    },
+                    onSleepTimer = { engine.setSleepTimer(it); panel = null },
+                    onSleepAtEnd = { engine.setSleepAtEndOfFile(); panel = null },
                 )
             }
 
