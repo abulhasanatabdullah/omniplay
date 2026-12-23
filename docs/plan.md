@@ -371,11 +371,13 @@ R2-র নকশা-নোট: [design/library-r2.md](design/library-r2.md)।
 
 ## R2 — আপনার লাইব্রেরি
 
-- [~] R2.1 `userdata.db`, ফাইল আবার চেনা, favourites ও চিপ
-- [~] R2.2 Playlists ট্যাব ও প্লেলিস্ট
-- [~] R2.3 History
-- [~] R2.4 Queue / Up next, Play next
-- [~] R2.5 Multi-select
+- [x] R2.1 `userdata.db`, ফাইল আবার চেনা, favourites ও চিপ
+- [x] R2.2 Playlists ট্যাব ও প্লেলিস্ট
+- [x] R2.3 History
+- [x] R2.4 Queue / Up next, Play next
+- [x] R2.5 Multi-select
+  - ফোনে যাচাই (২০২৬-১২-২৩, RMX3395, debug বিল্ড, নিজের test ফাইলে): favourite যোগ; ফাইল অন্য ফোল্ডারে সরানোর পরও favourite ও প্লেলিস্টে থাকা; প্লেলিস্ট বানানো, যোগ, টেনে ক্রম বদল, Play (শেষে পরেরটা), Shuffle চালু হওয়া, মোছা; history-তে ওঠা, একটা বাদ, বন্ধ রাখলে না ওঠা; libmpv ও Media3-এ queue ও Play next; দুটো বেছে প্লেলিস্টে যোগ, শেয়ার শিট, মোছা; বাছা অবস্থায় স্ক্রিন ঘোরানো।
+  - ফোনে দেখা হয়নি: অ্যাপ থেকে rename-এর পর মিল, লুকানো ফোল্ডার, আংশিক অনুমতি, প্লেলিস্টের নাম বদল ও একটা বাদ, history-র সব মোছা ও ৩০ দিন পার হওয়া, অনেক ভিডিও একসাথে, বাংলা UI, TalkBack।
 
 পরে: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
 
