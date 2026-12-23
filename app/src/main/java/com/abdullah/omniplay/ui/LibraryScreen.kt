@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.SettingsActivity
+import com.abdullah.omniplay.SettingsPage
 import com.abdullah.omniplay.data.LibraryState
 import com.abdullah.omniplay.data.LibraryViewStore
 import com.abdullah.omniplay.data.MediaRepository
@@ -181,6 +182,9 @@ fun LibraryScreen(
 
     fun scanAgain() = MediaRepository.get(context).refresh(force = true)
     fun openSettings() = context.startActivity(Intent(context, SettingsActivity::class.java))
+    fun manageHidden() = context.startActivity(
+        Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, SettingsPage.LIBRARY.name),
+    )
 
     // Saved positions, re-read only when ResumeStore ticks (e.g. on return from the player).
     val resumeTick by ResumeStore.changes.collectAsState()
@@ -300,7 +304,7 @@ fun LibraryScreen(
                 }
                 currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
                     if (state.folders.isEmpty()) {
-                        EmptyLibrary(hasHiddenFolders, ::scanAgain, ::openSettings)
+                        EmptyLibrary(hasHiddenFolders, ::scanAgain, ::manageHidden)
                     } else {
                         FolderList(
                             folders = state.folders,
@@ -335,7 +339,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                state.videos.isEmpty() -> EmptyLibrary(hasHiddenFolders, ::scanAgain, ::openSettings)
+                state.videos.isEmpty() -> EmptyLibrary(hasHiddenFolders, ::scanAgain, ::manageHidden)
                 else -> {
                     val startedIds = remember(resumeTick, resumePositions) {
                         resumePositions.keys + ResumeStore.watched(context)

@@ -163,4 +163,20 @@
     <string name="player_error_title_unavailable">ফাইলটি খোলা যাচ্ছে না</string>
     <string name="player_error_details">বিস্তারিত দেখুন</string>
     <string name="player_error_hide_details">বিস্তারিত লুকান</string>
+    <string name="settings_library">লাইব্রেরি</string>
+    <string name="settings_privacy">গোপনীয়তা</string>
+    <string name="settings_theme">থিম</string>
+    <string name="settings_subtitles_summary">আকার ও রং</string>
+    <string name="settings_appearance_summary">থিম ও রং</string>
+    <string name="settings_privacy_summary">OmniPlay কী রাখে</string>
+    <string name="privacy_title">সবকিছু এই ফোনেই থাকে</string>
+    <string name="privacy_body">OmniPlay-এর ইন্টারনেট অনুমতি নেই, কোনো অ্যাকাউন্ট বা analytics নেই। এটি রাখে ভিডিও তালিকার একটি cache, কোন ভিডিও কোথায় থামিয়েছিলেন, কোনগুলো শেষ করেছেন, আপনার বেছে নেওয়া সাবটাইটেল ফাইল আর আপনার সেটিংস।</string>
+    <string name="color_white">সাদা</string>
+    <string name="color_yellow">হলুদ</string>
+    <string name="color_green">সবুজ</string>
+    <string name="color_cyan">আকাশি</string>
+    <string name="background_none">নেই</string>
+    <string name="background_shade">হালকা কালো</string>
+    <string name="background_black">কালো</string>
+    <string name="background_white">সাদা</string>
 </resources>
