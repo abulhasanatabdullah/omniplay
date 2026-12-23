@@ -367,6 +367,8 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 - [~] R1.10 পেছনের ভিডিও-অডিওর mini player (আগে আলাদা নকশা-নোট)
   - নকশা-নোট: [design/mini-player.md](design/mini-player.md)
 
+R2-র নকশা-নোট (প্রস্তাব): [design/library-r2.md](design/library-r2.md)।
+
 পরে: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
 
 ---
