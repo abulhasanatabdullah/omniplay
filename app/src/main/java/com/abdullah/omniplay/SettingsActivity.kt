@@ -1,5 +1,8 @@
 package com.abdullah.omniplay
 
+import com.abdullah.omniplay.ui.ClearHistoryDialog
+import com.abdullah.omniplay.data.History
+import androidx.compose.material3.OutlinedButton
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -305,6 +308,34 @@ private fun PrivacyPage() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        HistorySettings()
+    }
+}
+
+@Composable
+private fun HistorySettings() {
+    val context = LocalContext.current
+    val history = remember { History.get(context) }
+    val on by history.enabled.collectAsState()
+    var clearing by rememberSaveable { mutableStateOf(false) }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = on, role = Role.Switch, onValueChange = history::setEnabled)
+            .padding(vertical = 8.dp),
+    ) {
+        Text(
+            stringResource(R.string.history_keep),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = on, onCheckedChange = null)
+    }
+    OutlinedButton(onClick = { clearing = true }) { Text(stringResource(R.string.history_clear)) }
+    if (clearing) {
+        ClearHistoryDialog(onDismiss = { clearing = false }, onClear = { clearing = false; history.clear() })
     }
 }
 

@@ -49,6 +49,7 @@ import com.abdullah.omniplay.R
 import com.abdullah.omniplay.SettingsActivity
 import com.abdullah.omniplay.SettingsPage
 import com.abdullah.omniplay.data.Favourites
+import com.abdullah.omniplay.data.History
 import com.abdullah.omniplay.data.LibraryState
 import com.abdullah.omniplay.data.LibraryViewStore
 import com.abdullah.omniplay.data.MediaRepository
@@ -126,6 +127,7 @@ fun LibraryScreen(
             ResumeStore.clear(context, deletedId)
             Favourites.get(context).forget(deletedId)
             Playlists.get(context).forget(deletedId)
+            History.get(context).forget(deletedId)
         }
         MediaRepository.get(context).refresh()
     }

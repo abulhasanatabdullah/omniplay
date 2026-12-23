@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MoreVert
@@ -63,6 +65,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,14 +74,23 @@ import androidx.compose.ui.zIndex
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.SettingsActivity
 import com.abdullah.omniplay.data.Favourites
+import com.abdullah.omniplay.data.History
+import com.abdullah.omniplay.data.HistoryEntry
 import com.abdullah.omniplay.data.Playlist
 import com.abdullah.omniplay.data.PlaylistEntry
 import com.abdullah.omniplay.data.Playlists
+import com.abdullah.omniplay.data.ResumeStore
 import com.abdullah.omniplay.data.VideoItem
+import com.abdullah.omniplay.data.dayOf
 import com.abdullah.omniplay.data.moved
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private const val ROOT = 0L
 private const val FAVOURITES = -1L
+private const val HISTORY = -2L
 private val ROW_HEIGHT = 76.dp
 
 /**
@@ -97,6 +110,10 @@ fun PlaylistsScreen(
     val favourites = remember { Favourites.get(context) }
     val playlists by store.all.collectAsState()
     val favouriteIds by favourites.ids.collectAsState()
+    val history = remember { History.get(context) }
+    val historyEntries by history.entries.collectAsState()
+    val historyOn by history.enabled.collectAsState()
+    var clearing by rememberSaveable { mutableStateOf(false) }
 
     var open by rememberSaveable { mutableLongStateOf(ROOT) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -106,11 +123,14 @@ fun PlaylistsScreen(
 
     val playlist = playlists.firstOrNull { it.id == open }
     // A deleted playlist has nothing left to show.
-    val showing = if (open == FAVOURITES || playlist != null) open else ROOT
+    val showing = if (open == FAVOURITES || open == HISTORY || playlist != null) open else ROOT
     BackHandler(enabled = showing != ROOT) { open = ROOT }
 
     fun shown(list: Playlist) = list.entries.filter { it.video?.folderKey !in hiddenKeys }
     val favouriteVideos = remember(videos, favouriteIds) { videos.filter { it.id in favouriteIds } }
+    val watched = remember(historyEntries, hiddenKeys) {
+        historyEntries.filter { it.video?.folderKey !in hiddenKeys }
+    }
 
     Scaffold(
         topBar = {
@@ -120,6 +140,7 @@ fun PlaylistsScreen(
                         when (showing) {
                             ROOT -> stringResource(R.string.tab_playlists)
                             FAVOURITES -> stringResource(R.string.filter_favourites)
+                            HISTORY -> stringResource(R.string.history_title)
                             else -> playlist?.name.orEmpty()
                         },
                         maxLines = 1,
@@ -137,6 +158,12 @@ fun PlaylistsScreen(
                     if (showing == ROOT) {
                         IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
                             Icon(Icons.Rounded.Settings, stringResource(R.string.settings_open))
+                        }
+                    } else if (showing == HISTORY) {
+                        if (watched.isNotEmpty()) {
+                            IconButton(onClick = { clearing = true }) {
+                                Icon(Icons.Rounded.Delete, stringResource(R.string.history_clear))
+                            }
                         }
                     } else if (showing != FAVOURITES) {
                         Box {
@@ -170,6 +197,13 @@ fun PlaylistsScreen(
                             count(favouriteVideos.size),
                         ) { open = FAVOURITES }
                     }
+                    item {
+                        RootRow(
+                            Icons.Rounded.History,
+                            stringResource(R.string.history_title),
+                            stringResource(if (historyOn) R.string.history_period else R.string.history_off),
+                        ) { open = HISTORY }
+                    }
                     item { RootRow(Icons.Rounded.Add, stringResource(R.string.playlist_new), null) { creating = true } }
                     itemsIndexed(playlists, key = { _, it -> it.id }) { _, list ->
                         RootRow(Icons.AutoMirrored.Rounded.PlaylistPlay, list.name, count(shown(list).size)) {
@@ -192,6 +226,15 @@ fun PlaylistsScreen(
                         }
                     }
                 }
+                showing == HISTORY -> if (watched.isEmpty()) {
+                    EmptyText(if (historyOn) R.string.history_empty else R.string.history_off_body)
+                } else {
+                    HistoryList(
+                        entries = watched,
+                        onPlay = { video -> onPlay(video, videos.filter { it.folderKey == video.folderKey }) },
+                        onRemove = { history.remove(it.rowId) },
+                    )
+                }
                 playlist != null -> {
                     val entries = shown(playlist)
                     if (entries.isEmpty()) {
@@ -210,6 +253,9 @@ fun PlaylistsScreen(
         }
     }
 
+    if (clearing) {
+        ClearHistoryDialog(onDismiss = { clearing = false }, onClear = { clearing = false; history.clear() })
+    }
     if (creating) {
         PlaylistNameDialog(
             title = stringResource(R.string.playlist_new),
@@ -243,6 +289,64 @@ fun PlaylistsScreen(
                 TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+}
+
+@Composable
+internal fun ClearHistoryDialog(onDismiss: () -> Unit, onClear: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.history_clear_title)) },
+        text = { Text(stringResource(R.string.history_clear_body)) },
+        confirmButton = { TextButton(onClick = onClear) { Text(stringResource(R.string.history_clear)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** History under day headings, each video with how far it was watched. */
+@Composable
+private fun HistoryList(
+    entries: List<HistoryEntry>,
+    onPlay: (VideoItem) -> Unit,
+    onRemove: (HistoryEntry) -> Unit,
+) {
+    val context = LocalContext.current
+    val tick by ResumeStore.changes.collectAsState()
+    val positions = remember(tick) { ResumeStore.positions(context) }
+    val finished = remember(tick) { ResumeStore.watched(context) }
+    val zone = remember { ZoneId.systemDefault() }
+    val today = LocalDate.now(zone)
+    val days = remember(entries, zone) { entries.groupBy { dayOf(it.playedAtMs, zone) } }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        days.forEach { (day, ofDay) ->
+            item(key = day.toEpochDay().unaryMinus() - 1) {
+                Text(
+                    when (day) {
+                        today -> stringResource(R.string.history_today)
+                        today.minusDays(1) -> stringResource(R.string.history_yesterday)
+                        else -> day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+                )
+            }
+            itemsIndexed(ofDay, key = { _, it -> it.rowId }) { _, entry ->
+                val video = entry.video
+                val progress = video?.let { v -> positions[v.id]?.let { watchProgress(v, it) } }
+                EntryRow(
+                    name = entry.name,
+                    video = video,
+                    detail = when {
+                        progress != null -> stringResource(R.string.history_percent, (progress * 100).toInt())
+                        video != null && video.id in finished -> stringResource(R.string.history_finished)
+                        else -> null
+                    },
+                    onOpen = video?.let { { onPlay(it) } },
+                    menu = listOf(R.string.history_remove to { onRemove(entry) }),
+                )
+            }
+        }
     }
 }
 
@@ -379,6 +483,7 @@ private fun EntryRow(
     menu: List<Pair<Int, () -> Unit>>,
     modifier: Modifier = Modifier,
     handle: (@Composable () -> Unit)? = null,
+    detail: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.background, modifier = modifier) {
@@ -401,7 +506,8 @@ private fun EntryRow(
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (video != null) formatDuration(video.durationMs) else stringResource(R.string.playlist_missing),
+                    if (video != null) detail ?: formatDuration(video.durationMs)
+                    else stringResource(R.string.playlist_missing),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
