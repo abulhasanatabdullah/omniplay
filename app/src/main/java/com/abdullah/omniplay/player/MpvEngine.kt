@@ -163,7 +163,11 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
         override fun eventEndFile(reason: Int, error: Int) {
             if (reason != MpvEndFileReason.MPV_END_FILE_REASON_ERROR) return
-            main.post { _state.update { it.copy(error = error.toPlaybackError(), playing = false) } }
+            main.post {
+                _state.update {
+                    it.copy(error = error.toPlaybackError(), errorDetail = "libmpv error $error", playing = false)
+                }
+            }
         }
     }
 

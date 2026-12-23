@@ -54,7 +54,6 @@
     <string name="track_unnamed">ট্র্যাক %1$d</string>
     <string name="scanning">স্ক্যান হচ্ছে…</string>
     <string name="search_hint">ভিডিও খুঁজুন…</string>
-    <string name="search_empty">মিলে এমন কোনো ভিডিও পাওয়া যায়নি</string>
     <string name="sort_date_added">যোগ করার তারিখ</string>
     <string name="sort_size">আকার</string>
     <string name="sort_name">নাম</string>
@@ -149,4 +148,19 @@
     </plurals>
     <string name="partial_empty_title">এখনো কোনো ভিডিও দেননি</string>
     <string name="partial_empty_body">OmniPlay কোন ভিডিওগুলো দেখবে তা বেছে দিন, অথবা সব দেখার অনুমতি দিন।</string>
+    <string name="filter_all">সব</string>
+    <string name="filter_unwatched">না-দেখা</string>
+    <string name="filter_long">লম্বা</string>
+    <string name="filter_hd">HD</string>
+    <string name="filter_empty">এই ফিল্টারে কোনো ভিডিও নেই</string>
+    <string name="search_close">সার্চ বন্ধ করুন</string>
+    <string name="search_nothing">“%1$s” মিলে কিছু পাওয়া যায়নি</string>
+    <string name="search_nothing_hint">বানান দেখে নিন। লুকানো ফোল্ডারের ভিডিও খোঁজা হয় না।</string>
+    <string name="search_clear">সার্চ মুছুন</string>
+    <string name="player_opening">খোলা হচ্ছে…</string>
+    <string name="player_resumed_at">%1$s থেকে আবার শুরু</string>
+    <string name="player_start_over">প্রথম থেকে</string>
+    <string name="player_error_title_unavailable">ফাইলটি খোলা যাচ্ছে না</string>
+    <string name="player_error_details">বিস্তারিত দেখুন</string>
+    <string name="player_error_hide_details">বিস্তারিত লুকান</string>
 </resources>

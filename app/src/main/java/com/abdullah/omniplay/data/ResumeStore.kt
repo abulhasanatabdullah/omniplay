@@ -20,6 +20,7 @@ object ResumeStore {
 
     private const val PREFS = "resume_positions"
     private const val PREFS_TIMES = "resume_times"
+    private const val PREFS_WATCHED = "watched"
     private const val MIN_POSITION_MS = 5_000L
     private const val END_SLACK_MS = 15_000L
 
@@ -28,6 +29,9 @@ object ResumeStore {
 
     private fun times(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_TIMES, Context.MODE_PRIVATE)
+
+    private fun watchedPrefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_WATCHED, Context.MODE_PRIVATE)
 
     private val _changes = MutableStateFlow(0)
 
@@ -43,8 +47,18 @@ object ResumeStore {
         return !(positionMs < MIN_POSITION_MS || finished)
     }
 
+    /**
+     * Whether playback got to the end. A short clip must also be 90 % through, or the 15 s
+     * slack would count its first seconds as the end.
+     */
+    internal fun isFinished(positionMs: Long, durationMs: Long): Boolean =
+        durationMs > 0 && positionMs >= maxOf(durationMs - END_SLACK_MS, durationMs * 9 / 10)
+
     fun save(context: Context, id: Long, positionMs: Long, durationMs: Long) {
         val key = id.toString()
+        // Never unset: the saved position goes away once a file is finished, so this is the
+        // only record that it was seen.
+        if (isFinished(positionMs, durationMs)) watchedPrefs(context).edit { putBoolean(key, true) }
         if (!shouldKeep(positionMs, durationMs)) {
             prefs(context).edit { remove(key) }
             times(context).edit { remove(key) }
@@ -70,6 +84,10 @@ object ResumeStore {
             val pos = value as? Long ?: return@mapNotNull null
             id to pos
         }.toMap()
+
+    /** Files played to the end at least once (only since this was first recorded). */
+    fun watched(context: Context): Set<Long> =
+        watchedPrefs(context).all.keys.mapNotNull { it.toLongOrNull() }.toSet()
 
     /** Files with a saved position, as (id, position), most recently watched first. */
     fun inProgress(context: Context): List<Pair<Long, Long>> {

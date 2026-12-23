@@ -188,6 +188,7 @@ private fun Root() {
             currentTab = currentTab,
             hasHiddenFolders = hiddenFolders.isNotEmpty(),
             onHideFolder = { HiddenFolders.hide(context, it.key, it.name) },
+            onShowFolders = { currentTab = LibraryNavTab.FOLDERS },
             // With nothing picked, "copy a video to this phone" would be the wrong advice.
             emptyContent = if (access == MediaAccess.PARTIAL && fullState.videos.isEmpty()) {
                 {

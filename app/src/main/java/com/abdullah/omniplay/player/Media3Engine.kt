@@ -72,7 +72,10 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            _state.value = _state.value.copy(error = error.toPlaybackError())
+            _state.value = _state.value.copy(
+                error = error.toPlaybackError(),
+                errorDetail = listOfNotNull(error.errorCodeName, error.cause?.message).joinToString("\n"),
+            )
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
