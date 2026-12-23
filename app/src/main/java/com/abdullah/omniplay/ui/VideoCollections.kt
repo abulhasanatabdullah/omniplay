@@ -2,6 +2,7 @@ package com.abdullah.omniplay.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -38,8 +40,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
@@ -53,7 +58,10 @@ internal fun VideoGrid(
     onInfo: (VideoItem) -> Unit,
     header: (@Composable () -> Unit)? = null,
     progressOf: (VideoItem) -> Float? = { null },
+    selection: Set<Long> = emptySet(),
+    onSelect: (VideoItem) -> Unit = {},
 ) {
+    val selecting = selection.isNotEmpty()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 150.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -65,10 +73,16 @@ internal fun VideoGrid(
             item(key = "continue-header", span = { GridItemSpan(maxLineSpan) }) { header() }
         }
         items(items, key = { it.id }) { item ->
+            val isSelected = item.id in selection
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable { onOpen(item) }
+                    .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                    .combinedClickable(
+                        onClick = { if (selecting) onSelect(item) else onOpen(item) },
+                        onLongClick = { onSelect(item) },
+                    )
+                    .semantics { if (selecting) selected = isSelected }
             ) {
                 // Clipped here too, so the progress line follows the thumb's rounded corners.
                 Box(Modifier.clip(RoundedCornerShape(14.dp))) {
@@ -81,6 +95,7 @@ internal fun VideoGrid(
                     )
                     DurationBadge(item.durationMs)
                     progressOf(item)?.let { WatchProgressBar(it) }
+                    if (isSelected) SelectedMark(Modifier.align(Alignment.TopEnd).padding(6.dp))
                 }
                 Row(
                     modifier = Modifier
@@ -103,16 +118,18 @@ internal fun VideoGrid(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(
-                        onClick = { onInfo(item) },
-                        modifier = Modifier.size(28.dp),
-                    ) {
-                        Icon(
-                            Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.video_details),
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (!selecting) {
+                        IconButton(
+                            onClick = { onInfo(item) },
+                            modifier = Modifier.size(28.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.video_details),
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -127,25 +144,45 @@ internal fun VideoList(
     onInfo: (VideoItem) -> Unit,
     header: (@Composable () -> Unit)? = null,
     progressOf: (VideoItem) -> Float? = { null },
+    selection: Set<Long> = emptySet(),
+    onSelect: (VideoItem) -> Unit = {},
 ) {
+    val selecting = selection.isNotEmpty()
     LazyColumn(
         contentPadding = PaddingValues(vertical = 8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (header != null) item(key = "continue-header") { header() }
         items(items, key = { it.id }) { item ->
-            VideoRow(item, progressOf(item), onOpen = { onOpen(item) }, onInfo = { onInfo(item) })
+            VideoRow(
+                item,
+                progressOf(item),
+                onOpen = { if (selecting) onSelect(item) else onOpen(item) },
+                onInfo = { onInfo(item) },
+                onLongPress = { onSelect(item) },
+                selected = if (selecting) item.id in selection else null,
+            )
         }
     }
 }
 
 @Composable
-internal fun VideoRow(item: VideoItem, progress: Float?, onOpen: () -> Unit, onInfo: () -> Unit) {
+internal fun VideoRow(
+    item: VideoItem,
+    progress: Float?,
+    onOpen: () -> Unit,
+    onInfo: () -> Unit,
+    onLongPress: (() -> Unit)? = null,
+    /** Null outside multi-select. */
+    selected: Boolean? = null,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen)
+            .background(if (selected == true) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
+            .semantics { if (selected != null) this.selected = selected }
             .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Box(
@@ -177,14 +214,26 @@ internal fun VideoRow(item: VideoItem, progress: Float?, onOpen: () -> Unit, onI
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onClick = onInfo) {
-            Icon(
-                Icons.Rounded.MoreVert,
-                contentDescription = stringResource(R.string.video_details),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (selected == null) {
+            IconButton(onClick = onInfo) {
+                Icon(
+                    Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.video_details),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            // Holds the button's place so that titles do not re-wrap when selection starts.
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                if (selected) SelectedMark()
+            }
         }
     }
+}
+
+@Composable
+private fun SelectedMark(modifier: Modifier = Modifier) {
+    Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = modifier, tint = MaterialTheme.colorScheme.primary)
 }
 
 /** "1.4 GB · 1080p", leaving out whichever is unknown. */

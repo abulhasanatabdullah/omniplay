@@ -222,4 +222,16 @@
     <string name="queue_remove">Remove from queue</string>
     <string name="video_play_next">Play next</string>
     <string name="video_play_next_done">It will play next</string>
+    <string name="selection_close">Stop selecting</string>
+    <string name="video_share_many_title">Share videos</string>
+    <string name="share_failed">Couldn\'t share these. Try fewer videos.</string>
+    <string name="delete_many_failed">Couldn\'t delete these videos</string>
+    <string name="favourites_added">Added to favourites</string>
+    <string name="favourites_removed">Removed from favourites</string>
+    <string name="playlist_added">Added to the playlist</string>
+    <string name="playlist_removed">Removed from the playlist</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
 </resources>

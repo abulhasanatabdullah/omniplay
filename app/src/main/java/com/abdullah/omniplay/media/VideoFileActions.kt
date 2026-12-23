@@ -75,6 +75,20 @@ object VideoFileActions {
         context.startActivity(Intent.createChooser(send, chooserTitle))
     }
 
+    /** One share sheet for several videos. */
+    fun shareAll(context: Context, items: List<VideoItem>, chooserTitle: String) {
+        val uris = ArrayList(items.map { it.uri })
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = items.map { it.mimeType }.distinct().singleOrNull()?.ifBlank { null } ?: "video/*"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            clipData = ClipData.newRawUri(null, uris.first()).apply {
+                uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, chooserTitle))
+    }
+
     /** True if another video in the same folder already has [fullName]. */
     fun nameTaken(context: Context, id: Long, fullName: String): Boolean = runCatching {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
@@ -96,10 +110,10 @@ object VideoFileActions {
     fun writeRequest(context: Context, id: Long): IntentSender =
         MediaStore.createWriteRequest(context.contentResolver, listOf(uriFor(id))).intentSender
 
-    /** API 30+: the system's delete prompt, which is also the confirmation. */
+    /** API 30+: the system's delete prompt, which is also the confirmation. One prompt for all [ids]. */
     @RequiresApi(Build.VERSION_CODES.R)
-    fun deleteRequest(context: Context, id: Long): IntentSender =
-        MediaStore.createDeleteRequest(context.contentResolver, listOf(uriFor(id))).intentSender
+    fun deleteRequest(context: Context, ids: List<Long>): IntentSender =
+        MediaStore.createDeleteRequest(context.contentResolver, ids.map(::uriFor)).intentSender
 
     /** Renames by updating the display name. Call after the grant on API 30+; on API 29 call directly. */
     fun rename(context: Context, id: Long, fullName: String): Outcome = try {

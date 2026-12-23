@@ -222,4 +222,16 @@
     <string name="queue_remove">তালিকা থেকে সরান</string>
     <string name="video_play_next">এরপর চালান</string>
     <string name="video_play_next_done">এটা এরপর চলবে</string>
+    <string name="selection_close">বাছা বন্ধ করুন</string>
+    <string name="video_share_many_title">ভিডিওগুলো শেয়ার করুন</string>
+    <string name="share_failed">শেয়ার করা গেল না। কম ভিডিও বেছে চেষ্টা করুন।</string>
+    <string name="delete_many_failed">ভিডিওগুলো মোছা গেল না</string>
+    <string name="favourites_added">পছন্দের তালিকায় যোগ হয়েছে</string>
+    <string name="favourites_removed">পছন্দের তালিকা থেকে বাদ হয়েছে</string>
+    <string name="playlist_added">প্লেলিস্টে যোগ হয়েছে</string>
+    <string name="playlist_removed">প্লেলিস্ট থেকে বাদ হয়েছে</string>
+    <plurals name="selected_count">
+        <item quantity="one">%dটি বাছা হয়েছে</item>
+        <item quantity="other">%dটি বাছা হয়েছে</item>
+    </plurals>
 </resources>
