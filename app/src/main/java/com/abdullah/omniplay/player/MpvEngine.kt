@@ -305,6 +305,12 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     // ---- queue ------------------------------------------------------------------------------
 
+    /**
+     * Whether a file is loaded. Not the same as `currentId >= 0`: a file opened from outside the
+     * library has the id -1.
+     */
+    val hasMedia: Boolean get() = queue.isNotEmpty()
+
     override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
         if (items.isEmpty()) return
         queue = items

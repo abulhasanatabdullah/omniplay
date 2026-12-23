@@ -65,7 +65,7 @@ class MpvSessionPlayer(private val engine: MpvEngine) : SimpleBasePlayer(Looper.
 
     override fun getState(): State {
         val s = engine.state.value
-        val hasMedia = s.currentId >= 0
+        val hasMedia = engine.hasMedia
 
         val commands = Player.Commands.Builder().addAll(
             Player.COMMAND_PLAY_PAUSE,

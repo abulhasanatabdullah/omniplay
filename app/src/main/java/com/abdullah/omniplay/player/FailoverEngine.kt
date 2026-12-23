@@ -50,12 +50,12 @@ class FailoverEngine(
     val usingMpv: Boolean get() = active !== media3
 
     /** Whether anything is loaded, for "open the file that is already playing" checks. */
-    val hasMedia: Boolean get() = if (usingMpv) _state.value.currentId != -1L || queue.isNotEmpty() else media3.hasMedia
+    val hasMedia: Boolean get() = if (usingMpv) mpv?.hasMedia == true else media3.hasMedia
 
     init {
         // Libmpv may already be playing in the background (the screen was closed and reopened
         // from the notification): pick it up instead of starting over on Media3.
-        val running = MpvHolder.peek()?.takeIf { it.state.value.currentId >= 0 }
+        val running = MpvHolder.peek()?.takeIf { it.hasMedia }
         if (running != null) {
             mpv = running
             active = running
