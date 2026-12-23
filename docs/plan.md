@@ -349,6 +349,27 @@ UI সরাসরি Media3-এর `Tracks` ছোঁবে না, যাত�
 
 ---
 
+## R1 — নতুন নকশা (Cinematic Dark)
+
+নকশা: [design/](design/README.md)। মালিক ২০২৬-১২-২৩-এ ধাপের প্ল্যান দেখে ধাপ ০ শুরু করতে বলেছেন। R0-র ফল জানানোর পর R1 শুরু।
+
+**নিয়ম:** প্রতিটা কাজ আলাদা ব্রাঞ্চ ও PR; চোখে পড়ে এমন বদলে ফোনের স্ক্রিনশট নকশার পাশে দেখিয়ে মালিকের পছন্দ হলে merge; কোনো বিদ্যমান ফিচার বাদ নয়; R1-এ Room schema বদলাবে না।
+
+- [ ] R1.1 Cinematic Dark রং ও টাইপোগ্রাফি; Light/System; dynamic colour ঐচ্ছিক, ডিফল্টে বন্ধ
+- [ ] R1.2 `LibraryScreen.kt` ও `PlayerScreen.kt` ভাগ করা, আচরণ অপরিবর্তিত (`GestureLayer`-এর তিন handler আলাদাই থাকবে)
+- [ ] R1.3 Music ট্যাব লুকানো, `READ_MEDIA_AUDIO` বাদ
+- [ ] R1.4 Continue hero, ভিডিও কার্ড ও তালিকা
+- [ ] R1.5 Sort/view শিট (পছন্দ সেভ) ও ভিডিওর কাজের শিট
+- [ ] R1.6 অনুমতি, আংশিক অনুমতি, loading ও খালি পর্দা
+- [ ] R1.7 প্লেয়ারের নিয়ন্ত্রণ, seek bar, পাশের প্যানেল
+- [ ] R1.8 ফিল্টার চিপ, সার্চ, "Start over", buffering ও error details
+- [ ] R1.9 সেটিংস বিভাগ
+- [ ] R1.10 পেছনের ভিডিও-অডিওর mini player (আগে আলাদা নকশা-নোট)
+
+পরে: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
+
+---
+
 ## পরের বড় ধাপ (README Roadmap)
 
 এগুলোর বিবরণ README-তে আছে। উপরের ধাপগুলো শেষ হলে এখানে বিস্তারিত পরিকল্পনা যোগ করা হবে।
