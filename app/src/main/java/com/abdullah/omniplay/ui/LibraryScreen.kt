@@ -860,7 +860,8 @@ private fun VideoGrid(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
+                        // Clear of the card's rounded corner, which otherwise cuts the size text.
+                        .padding(start = 2.dp, top = 4.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top,
                 ) {
