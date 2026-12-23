@@ -2,14 +2,13 @@
 <resources>
     <string name="app_name">OmniPlay</string>
     <string name="permission_title">OmniPlay needs access to your media</string>
-    <string name="permission_body">Grant access so OmniPlay can find the videos and music already on this device. Nothing is uploaded anywhere.</string>
+    <string name="permission_body">Grant access so OmniPlay can find the videos already on this device. Nothing is uploaded anywhere.</string>
     <string name="permission_grant">Grant access</string>
     <string name="permission_settings">Open settings</string>
     <string name="tab_videos">Videos</string>
     <string name="continue_watching">Continue watching</string>
     <string name="continue_minutes_left">%1$d min left</string>
     <string name="continue_less_than_minute">&lt;1 min left</string>
-    <string name="tab_music">Music</string>
     <string name="tab_folders">Folders</string>
     <string name="empty_videos">No videos found on this device.</string>
     <string name="empty_all_hidden">All folders with videos are hidden. Show them again in Settings › Hidden folders.</string>
@@ -87,9 +86,6 @@
     <string name="details_duration">Duration</string>
     <string name="details_size">Size</string>
     <string name="details_date">Date added</string>
-    <string name="music_title">Music</string>
-    <string name="music_coming_soon">Music library coming soon</string>
-    <string name="music_coming_soon_desc">Audio playback and music library features will be available in the next phase.</string>
     <string name="resize_fit">Fit</string>
     <string name="resize_crop">Crop</string>
     <string name="resize_stretch">Stretch</string>

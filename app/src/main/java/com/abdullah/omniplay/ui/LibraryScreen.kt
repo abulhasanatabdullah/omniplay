@@ -78,7 +78,6 @@ import kotlinx.coroutines.withContext
 
 enum class LibraryNavTab {
     VIDEOS,
-    MUSIC,
     FOLDERS,
 }
 
@@ -90,7 +89,7 @@ enum class VideoSortOrder {
 }
 
 /**
- * The library screen. Supports Videos, Music, and Folders tabs, animated search filtering,
+ * The library screen. Supports Videos and Folders tabs, animated search filtering,
  * sort order selection, Grid/List view toggling, and video info details bottom sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -231,7 +230,6 @@ fun LibraryScreen(
                             text = when {
                                 currentTab == LibraryNavTab.FOLDERS && openFolder != null -> openFolder.name
                                 currentTab == LibraryNavTab.FOLDERS -> stringResource(R.string.tab_folders)
-                                currentTab == LibraryNavTab.MUSIC -> stringResource(R.string.music_title)
                                 else -> stringResource(R.string.app_name)
                             },
                             maxLines = 1,
@@ -389,7 +387,6 @@ fun LibraryScreen(
         ) {
             when {
                 state.loading && state.videos.isEmpty() -> Centered { CircularProgressIndicator() }
-                currentTab == LibraryNavTab.MUSIC -> MusicPlaceholder()
                 currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
                     if (state.folders.isEmpty()) {
                         EmptyLibrary(hasHiddenFolders)
