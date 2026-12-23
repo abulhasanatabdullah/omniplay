@@ -14,32 +14,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,8 +44,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.SettingsActivity
 import com.abdullah.omniplay.data.LibraryState
+import com.abdullah.omniplay.data.LibraryViewStore
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.ResumeStore
 import com.abdullah.omniplay.data.VideoFolder
@@ -110,10 +101,13 @@ fun LibraryScreen(
 
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var sortOrder by rememberSaveable { mutableStateOf(VideoSortOrder.DATE_ADDED) }
-    var isGridView by rememberSaveable { mutableStateOf(true) }
+    var sortOrder by remember {
+        val saved = LibraryViewStore.sort(context)
+        mutableStateOf(VideoSortOrder.entries.firstOrNull { it.name == saved } ?: VideoSortOrder.DATE_ADDED)
+    }
+    var isGridView by remember { mutableStateOf(LibraryViewStore.isGrid(context)) }
     var selectedVideoForInfo by remember { mutableStateOf<VideoItem?>(null) }
-    var showSortMenu by remember { mutableStateOf(false) }
+    var showSortSheet by rememberSaveable { mutableStateOf(false) }
 
     // File actions (rename / delete). The pending operation is kept as plain saveable values so a
     // rotation while the system prompt is up does not lose it.
@@ -244,9 +238,6 @@ fun LibraryScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
-                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_open))
-                        }
                         if (currentTab == LibraryNavTab.VIDEOS || (currentTab == LibraryNavTab.FOLDERS && openFolder != null)) {
                             IconButton(onClick = { if (isSearchActive) closeSearch() else isSearchActive = true }) {
                                 Icon(
@@ -254,101 +245,15 @@ fun LibraryScreen(
                                     contentDescription = stringResource(R.string.action_search),
                                 )
                             }
-                            IconButton(onClick = { isGridView = !isGridView }) {
+                            IconButton(onClick = { showSortSheet = true }) {
                                 Icon(
-                                    if (isGridView) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                                    contentDescription = if (isGridView) stringResource(R.string.view_list) else stringResource(R.string.view_grid),
+                                    Icons.AutoMirrored.Rounded.Sort,
+                                    contentDescription = stringResource(R.string.sort_and_view),
                                 )
                             }
-                            Box {
-                                IconButton(onClick = { showSortMenu = true }) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.Sort,
-                                        contentDescription = stringResource(R.string.sort_by),
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showSortMenu,
-                                    onDismissRequest = { showSortMenu = false },
-                                ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(stringResource(R.string.sort_date_added))
-                                                if (sortOrder == VideoSortOrder.DATE_ADDED) {
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                }
-                                            }
-                                        },
-                                        onClick = {
-                                            sortOrder = VideoSortOrder.DATE_ADDED
-                                            showSortMenu = false
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(stringResource(R.string.sort_size))
-                                                if (sortOrder == VideoSortOrder.SIZE) {
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                }
-                                            }
-                                        },
-                                        onClick = {
-                                            sortOrder = VideoSortOrder.SIZE
-                                            showSortMenu = false
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(stringResource(R.string.sort_name))
-                                                if (sortOrder == VideoSortOrder.NAME) {
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                }
-                                            }
-                                        },
-                                        onClick = {
-                                            sortOrder = VideoSortOrder.NAME
-                                            showSortMenu = false
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(stringResource(R.string.sort_duration))
-                                                if (sortOrder == VideoSortOrder.DURATION) {
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                }
-                                            }
-                                        },
-                                        onClick = {
-                                            sortOrder = VideoSortOrder.DURATION
-                                            showSortMenu = false
-                                        },
-                                    )
-                                }
-                            }
+                        }
+                        IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
+                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_open))
                         }
                     },
                 )
@@ -474,18 +379,40 @@ fun LibraryScreen(
         }
     }
 
+    if (showSortSheet) {
+        SortViewSheet(
+            sortOrder = sortOrder,
+            isGrid = isGridView,
+            onSort = {
+                sortOrder = it
+                LibraryViewStore.save(context, it.name, isGridView)
+            },
+            onGrid = {
+                isGridView = it
+                LibraryViewStore.save(context, sortOrder.name, it)
+            },
+            onDismiss = { showSortSheet = false },
+        )
+    }
+
     selectedVideoForInfo?.let { video ->
+        fun play() {
+            val currentVideos = if (currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
+                state.videos.filter { it.folderKey == openFolder.key }
+            } else {
+                state.videos
+            }
+            selectedVideoForInfo = null
+            onOpen(video, currentVideos)
+        }
         VideoInfoSheet(
             item = video,
             onDismiss = { selectedVideoForInfo = null },
-            onPlay = {
-                val currentVideos = if (currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
-                    state.videos.filter { it.folderKey == openFolder.key }
-                } else {
-                    state.videos
-                }
-                selectedVideoForInfo = null
-                onOpen(video, currentVideos)
+            canResume = video.id in resumePositions,
+            onPlay = ::play,
+            onPlayFromStart = {
+                ResumeStore.clear(context, video.id)
+                play()
             },
             onShare = {
                 selectedVideoForInfo = null

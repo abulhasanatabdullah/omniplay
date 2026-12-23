@@ -55,13 +55,10 @@
     <string name="scanning">Scanning…</string>
     <string name="search_hint">Search videos…</string>
     <string name="search_empty">No matching videos found</string>
-    <string name="sort_by">Sort by</string>
     <string name="sort_date_added">Date added</string>
     <string name="sort_size">Size</string>
-    <string name="sort_name">Name (A–Z)</string>
+    <string name="sort_name">Name</string>
     <string name="sort_duration">Duration</string>
-    <string name="view_grid">Grid view</string>
-    <string name="view_list">List view</string>
     <string name="video_details">Video details</string>
     <string name="video_share">Share</string>
     <string name="video_share_title">Share video</string>
@@ -125,4 +122,12 @@
     <string name="all_videos">All videos</string>
     <string name="continue_resume">Continue</string>
     <string name="continue_hours_left">%1$d h %2$d min left</string>
+    <string name="sort_and_view">Sort and view</string>
+    <string name="layout_grid">Grid</string>
+    <string name="layout_list">List</string>
+    <string name="sort_newest_first">Newest first</string>
+    <string name="sort_a_to_z">A to Z</string>
+    <string name="sort_longest_first">Longest first</string>
+    <string name="sort_largest_first">Largest first</string>
+    <string name="video_play_from_start">Play from start</string>
 </resources>

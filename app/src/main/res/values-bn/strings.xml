@@ -55,13 +55,10 @@
     <string name="scanning">স্ক্যান হচ্ছে…</string>
     <string name="search_hint">ভিডিও খুঁজুন…</string>
     <string name="search_empty">মিলে এমন কোনো ভিডিও পাওয়া যায়নি</string>
-    <string name="sort_by">যেভাবে সাজাবেন</string>
     <string name="sort_date_added">যোগ করার তারিখ</string>
     <string name="sort_size">আকার</string>
-    <string name="sort_name">নাম (A–Z)</string>
+    <string name="sort_name">নাম</string>
     <string name="sort_duration">সময়কাল</string>
-    <string name="view_grid">গ্রিড ভিউ</string>
-    <string name="view_list">তালিকা ভিউ</string>
     <string name="video_details">ভিডিওর বিবরণ</string>
     <string name="video_share">শেয়ার</string>
     <string name="video_share_title">ভিডিও শেয়ার করুন</string>
@@ -125,4 +122,12 @@
     <string name="all_videos">সব ভিডিও</string>
     <string name="continue_resume">চালিয়ে যান</string>
     <string name="continue_hours_left">আর %1$d ঘণ্টা %2$d মিনিট</string>
+    <string name="sort_and_view">সাজানো ও দেখার ধরন</string>
+    <string name="layout_grid">গ্রিড</string>
+    <string name="layout_list">তালিকা</string>
+    <string name="sort_newest_first">নতুনগুলো আগে</string>
+    <string name="sort_a_to_z">ক থেকে ক্ষ</string>
+    <string name="sort_longest_first">বড় দৈর্ঘ্য আগে</string>
+    <string name="sort_largest_first">বড় ফাইল আগে</string>
+    <string name="video_play_from_start">শুরু থেকে চালান</string>
 </resources>
