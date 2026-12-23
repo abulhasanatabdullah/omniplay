@@ -67,7 +67,7 @@ cold-start timing and a full phone pass are still open (task V1 in the plan):
 - Search by title, and sort by date added / size / name / duration.
 - Grid / list toggle.
 - Per-file info sheet: title, path, resolution, codec, duration, size, date.
-- A Music tab, which is a placeholder until Phase 3.
+- No Music tab yet: it was a placeholder and is hidden until Music mode is built.
 
 ---
 

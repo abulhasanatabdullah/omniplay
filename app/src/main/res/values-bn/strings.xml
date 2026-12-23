@@ -2,14 +2,13 @@
 <resources>
     <string name="app_name">OmniPlay</string>
     <string name="permission_title">OmniPlay-এর আপনার মিডিয়ায় প্রবেশাধিকার দরকার</string>
-    <string name="permission_body">এই ডিভাইসে থাকা ভিডিও ও গান খুঁজে পেতে অনুমতি দিন। কিছুই কোথাও আপলোড হয় না।</string>
+    <string name="permission_body">এই ডিভাইসে থাকা ভিডিও খুঁজে পেতে অনুমতি দিন। কিছুই কোথাও আপলোড হয় না।</string>
     <string name="permission_grant">অনুমতি দিন</string>
     <string name="permission_settings">সেটিংস খুলুন</string>
     <string name="tab_videos">ভিডিও</string>
     <string name="continue_watching">দেখা চালিয়ে যান</string>
     <string name="continue_minutes_left">আর %1$d মিনিট বাকি</string>
     <string name="continue_less_than_minute">১ মিনিটের কম বাকি</string>
-    <string name="tab_music">গান</string>
     <string name="tab_folders">ফোল্ডার</string>
     <string name="empty_videos">এই ডিভাইসে কোনো ভিডিও পাওয়া যায়নি।</string>
     <string name="empty_all_hidden">ভিডিও আছে এমন সব ফোল্ডার লুকানো। সেটিংস › লুকানো ফোল্ডার থেকে আবার দেখান।</string>
@@ -87,9 +86,6 @@
     <string name="details_duration">সময়কাল</string>
     <string name="details_size">আকার</string>
     <string name="details_date">যোগ করার তারিখ</string>
-    <string name="music_title">গান</string>
-    <string name="music_coming_soon">গানের লাইব্রেরি শিগগিরই আসছে</string>
-    <string name="music_coming_soon_desc">অডিও চালানো ও গানের লাইব্রেরির সুবিধা পরের ধাপে পাওয়া যাবে।</string>
     <string name="resize_fit">ফিট</string>
     <string name="resize_crop">ক্রপ</string>
     <string name="resize_stretch">স্ট্রেচ</string>

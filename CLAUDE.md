@@ -94,7 +94,7 @@ a small function rather than adding a mocking library. CI runs them in the same 
 
 ```
 MainActivity            permission gate + library host
-   └─ LibraryScreen     Videos / Music (placeholder) / Folders tabs, folder drill-down,
+   └─ LibraryScreen     Videos / Folders tabs, folder drill-down,
                         search + sort + grid/list + info sheet (in-memory, local UI state)
         └─ tap → PlayerActivity (uri + media id + queue ids)
                     └─ PlayerScreen   player UI; controls, gestures and HUD in sibling files

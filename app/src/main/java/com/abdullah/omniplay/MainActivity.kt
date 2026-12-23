@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -151,12 +150,6 @@ private fun Root() {
                     onClick = { currentTab = LibraryNavTab.VIDEOS },
                     icon = { Icon(Icons.Rounded.Movie, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_videos)) },
-                )
-                NavigationBarItem(
-                    selected = currentTab == LibraryNavTab.MUSIC,
-                    onClick = { currentTab = LibraryNavTab.MUSIC },
-                    icon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
-                    label = { Text(stringResource(R.string.tab_music)) },
                 )
                 NavigationBarItem(
                     selected = currentTab == LibraryNavTab.FOLDERS,
