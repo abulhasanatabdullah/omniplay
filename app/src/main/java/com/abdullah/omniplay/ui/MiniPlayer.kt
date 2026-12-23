@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,7 +85,8 @@ fun MiniPlayer(videos: List<VideoItem>) {
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     if (video != null) {
-                        VideoThumb(video, Modifier.fillMaxSize())
+                        // Keyed: the bar stays put while the file in it changes.
+                        key(video.id) { VideoThumb(video, Modifier.fillMaxSize()) }
                     } else {
                         Icon(Icons.Rounded.Movie, contentDescription = null)
                     }
@@ -94,7 +96,7 @@ fun MiniPlayer(videos: List<VideoItem>) {
                         .weight(1f)
                         .padding(horizontal = 12.dp),
                 ) {
-                    Text(now.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(now.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         stringResource(if (now.playing) R.string.mini_playing else R.string.mini_paused),
                         style = MaterialTheme.typography.labelMedium,
