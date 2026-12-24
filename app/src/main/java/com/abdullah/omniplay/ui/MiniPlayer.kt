@@ -121,6 +121,8 @@ fun MiniPlayer(videos: List<VideoItem>, songs: List<Song>, onOpenSong: () -> Uni
                             ?: stringResource(if (now.playing) R.string.mini_playing else R.string.mini_paused),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(onClick = { NowPlayingControl.togglePlay(context) }) {
