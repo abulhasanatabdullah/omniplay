@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.widget.Toast
-import com.abdullah.omniplay.data.SubtitleStore
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,8 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,8 +33,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah.omniplay.R
 import kotlinx.coroutines.delay
 
-private const val DOUBLE_TAP_SEEK_MS = 10_000L
-
 private const val CONTROLS_TIMEOUT_MS = 3_500L
 
 @Composable
@@ -50,6 +42,7 @@ fun PlayerScreen(
     onBack: () -> Unit,
     onEnterPip: () -> Unit,
     onRotate: () -> Unit,
+    showRotate: Boolean = true,
     resumed: Resumed? = null,
     onResumedDismiss: () -> Unit = {},
 ) {
@@ -70,29 +63,10 @@ fun PlayerScreen(
         }
     )
     var panel by remember { mutableStateOf<Panel?>(null) }
-    // Counts queue edits made here, so the list is read again.
-    var queueEdits by remember { mutableIntStateOf(0) }
-    val notSubtitleMessage = stringResource(R.string.subtitle_not_supported, SubtitleStore.EXTENSIONS)
-    val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val subtitle = SubtitleStore.describe(context, uri)
-        if (subtitle == null) {
-            Toast.makeText(context, notSubtitleMessage, Toast.LENGTH_LONG).show()
-        } else {
-            SubtitleStore.save(context, state.currentId, uri)
-            engine.addSubtitle(subtitle)
-        }
-    }
+    val pickSubtitle = rememberSubtitlePicker(engine, state.currentId)
 
     var scrubFraction by remember { mutableFloatStateOf(-1f) }
-    var hud by remember { mutableStateOf(Hud.NONE) }
-    var hudValue by remember { mutableFloatStateOf(0f) }
-    var seekPreviewMs by remember { mutableLongStateOf(0L) }
-    var dragSeekTarget by remember { mutableLongStateOf(-1L) }
-    var brightness by remember { mutableFloatStateOf(currentBrightness(context)) }
-    var speedBeforeBoost by remember { mutableFloatStateOf(1f) }
-    var volume by remember { mutableFloatStateOf(-1f) }
-    var volumeWritten by remember { mutableFloatStateOf(-1f) }
+    val gestures = rememberPlayerGestureState(context, resizeMode)
 
     // Auto-hide the chrome while something is actually playing.
     LaunchedEffect(controlsVisible, state.playing, locked, panel) {
@@ -100,14 +74,6 @@ fun PlayerScreen(
         if (controlsVisible && state.playing && !locked && panel == null) {
             delay(CONTROLS_TIMEOUT_MS)
             controlsVisible = false
-        }
-    }
-
-    // The transient HUD fades on its own so no gesture has to remember to clear it.
-    LaunchedEffect(hud, hudValue, seekPreviewMs, resizeMode) {
-        if (hud != Hud.NONE && hud != Hud.BOOST) {
-            delay(700)
-            hud = Hud.NONE
         }
     }
 
@@ -141,68 +107,21 @@ fun PlayerScreen(
         )
 
         if (!inPip) {
-            GestureLayer(
+            PlayerGestures(
+                engine = engine,
+                gestures = gestures,
                 locked = locked,
                 zoom = zoom,
                 onToggleControls = { controlsVisible = !controlsVisible },
-                onDoubleTapSeek = { forward ->
-                    engine.seekBy(if (forward) DOUBLE_TAP_SEEK_MS else -DOUBLE_TAP_SEEK_MS)
-                    seekPreviewMs = if (forward) DOUBLE_TAP_SEEK_MS else -DOUBLE_TAP_SEEK_MS
-                    hud = Hud.SEEK
-                },
-                onBrightness = { delta ->
-                    brightness = (brightness + delta).coerceIn(0.01f, 1f)
-                    setWindowBrightness(context, brightness)
-                    hudValue = brightness
-                    hud = Hud.BRIGHTNESS
-                },
-                onVolume = { delta ->
-                    // The system volume only has ~15 integer steps, so a small drag delta added
-                    // to it and truncated would never move it up and would drop it a step on
-                    // every event going down. Accumulate in our own float and write the
-                    // rounded step. If the system value is not the one we last wrote, the user
-                    // used the hardware buttons: start again from where it really is.
-                    // The scale runs 0..2: up to 1 it is the system volume, past 1 the system
-                    // volume stays at its maximum and the rest is added as gain (see
-                    // LoudnessBooster).
-                    if (volume < 0f || context.volumeFraction() != volumeWritten) {
-                        val system = context.volumeFraction()
-                        volume = if (system >= 1f) 1f + engine.state.value.loudnessBoost else system
-                    }
-                    volume = (volume + delta).coerceIn(0f, 2f)
-                    context.setVolumeFraction(volume.coerceAtMost(1f))
-                    engine.setLoudnessBoost((volume - 1f).coerceAtLeast(0f))
-                    volumeWritten = context.volumeFraction()
-                    hudValue = volume
-                    hud = Hud.VOLUME
-                },
-                onSeekDrag = { fractionDelta ->
-                    val duration = state.durationMs
-                    if (duration > 0) {
-                        val base = if (dragSeekTarget >= 0) dragSeekTarget else state.positionMs
-                        val target = (base + (fractionDelta * duration)).toLong().coerceIn(0L, duration)
-                        dragSeekTarget = target
-                        seekPreviewMs = target - state.positionMs
-                        hud = Hud.SEEK
-                    }
-                },
-                onSeekDragEnd = {
-                    if (dragSeekTarget >= 0) engine.seekTo(dragSeekTarget)
-                    dragSeekTarget = -1L
-                },
-                onBoostStart = {
-                    // Remember the speed to return to when the press is released.
-                    speedBeforeBoost = engine.state.value.speed
-                    engine.setSpeed(2f)
-                    hud = Hud.BOOST
-                },
-                onBoostEnd = {
-                    engine.setSpeed(speedBeforeBoost)
-                    hud = Hud.NONE
-                },
             )
 
-            Hud(hud = hud, value = hudValue, seekMs = seekPreviewMs, absoluteMs = dragSeekTarget, label = resizeLabel)
+            Hud(
+                hud = gestures.hud,
+                value = gestures.hudValue,
+                seekMs = gestures.seekPreviewMs,
+                absoluteMs = gestures.dragSeekTarget,
+                label = resizeLabel,
+            )
 
             if (locked) {
                 IconButton(
@@ -241,11 +160,12 @@ fun PlayerScreen(
                     onLock = { locked = true; controlsVisible = false },
                     onPip = onEnterPip,
                     onRotate = onRotate,
+                    showRotate = showRotate,
                     onResize = {
                         resizeMode = ResizeMode.entries[(resizeMode.ordinal + 1) % ResizeMode.entries.size]
                         engine.setResizeMode(resizeMode)
                         zoom.reset()
-                        hud = Hud.RESIZE
+                        gestures.hud = Hud.RESIZE
                     },
                     onPrevious = { engine.previous() },
                     onNext = { engine.next() },
@@ -262,28 +182,12 @@ fun PlayerScreen(
             }
 
             panel?.takeIf { state.error == null }?.let { open ->
-                PlayerPanel(
+                PlayerPanelHost(
                     panel = open,
+                    engine = engine,
                     state = state,
-                    onDismiss = { panel = null },
-                    onSpeed = { engine.setSpeed(it); panel = null },
-                    onAudioTrack = { engine.selectAudioTrack(it); panel = null },
-                    onTextTrack = { engine.selectTextTrack(it); panel = null },
-                    onSubtitleDelay = { engine.setSubtitleDelay(it) },
-                    onPickSubtitle = {
-                        panel = null
-                        // Subtitle files have no reliable MIME type, so let the picker show everything.
-                        pickSubtitle.launch(arrayOf("*/*"))
-                    },
-                    onSleepTimer = { engine.setSleepTimer(it); panel = null },
-                    onSleepAtEnd = { engine.setSleepAtEndOfFile(); panel = null },
-                    queue = remember(open, state.currentId, queueEdits) {
-                        if (open == Panel.QUEUE) engine.queue() else emptyList()
-                    },
-                    queueIndex = remember(open, state.currentId, queueEdits) { engine.queueIndex() },
-                    onPlayAt = { engine.playAt(it); panel = null },
-                    onQueueMove = { from, to -> engine.moveInQueue(from, to); queueEdits++ },
-                    onQueueRemove = { engine.removeFromQueue(it); queueEdits++ },
+                    onClose = { panel = null },
+                    onPickSubtitle = pickSubtitle,
                 )
             }
 
