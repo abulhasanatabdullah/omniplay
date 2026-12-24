@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -106,12 +107,10 @@ internal fun <T> ChoiceChips(
     selected: T,
     onSelect: (T) -> Unit,
     horizontalPadding: Dp = 16.dp,
+    /** Every choice in sight, on as many lines as it takes; otherwise one line that scrolls. */
+    wrap: Boolean = false,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        // Scrolls: five chips do not fit a narrow screen or a large font.
-        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = horizontalPadding),
-    ) {
+    val chips: @Composable () -> Unit = {
         options.forEach { (value, label) ->
             FilterChip(
                 selected = value == selected,
@@ -124,6 +123,14 @@ internal fun <T> ChoiceChips(
                 ),
             )
         }
+    }
+    val spacing = Arrangement.spacedBy(8.dp)
+    val padding = Modifier.padding(horizontal = horizontalPadding)
+    if (wrap) {
+        FlowRow(padding, horizontalArrangement = spacing) { chips() }
+    } else {
+        // Scrolls: five chips do not fit a narrow screen or a large font.
+        Row(Modifier.horizontalScroll(rememberScrollState()).then(padding), spacing) { chips() }
     }
 }
 

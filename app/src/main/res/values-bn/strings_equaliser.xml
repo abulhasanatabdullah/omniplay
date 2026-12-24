@@ -4,4 +4,21 @@
     <string name="equaliser_missing">এই ফোনে OmniPlay খুলতে পারে এমন কোনো ইকুয়ালাইজার নেই</string>
     <string name="equaliser_not_for_this_song">এই মুহূর্তে এই গানে ফোনের ইকুয়ালাইজার কাজ করবে না</string>
     <string name="equaliser_not_ready">শব্দ এখনো তৈরি হয়নি। একটু পরে আবার চেষ্টা করুন</string>
+    <string name="equaliser_use">ইকুয়ালাইজার চালু</string>
+    <string name="equaliser_scope">OmniPlay-এর সব গান ও ভিডিওর শব্দ বদলায়</string>
+    <string name="equaliser_refused">ফোন OmniPlay-কে শব্দ বদলাতে দেয়নি, তাই শব্দ আগের মতোই চলছে।</string>
+    <string name="equaliser_none">এই ফোন অ্যাপকে কোনো ইকুয়ালাইজার দেয় না। তবু ফোনের নিজেরটা খুলে দেখতে পারেন।</string>
+    <string name="equaliser_presets">তৈরি সেটিং</string>
+    <string name="equaliser_preset_flat">সমান</string>
+    <string name="equaliser_preset_bass">বেশি বেস</string>
+    <string name="equaliser_preset_treble">বেশি ট্রেবল</string>
+    <string name="equaliser_preset_voice">কণ্ঠ</string>
+    <string name="equaliser_preset_rock">রক</string>
+    <string name="equaliser_preset_custom">নিজের মতো</string>
+    <string name="equaliser_bands">গম্ভীর থেকে তীক্ষ্ণ শব্দ</string>
+    <string name="equaliser_hz">%1$s Hz</string>
+    <string name="equaliser_khz">%1$s kHz</string>
+    <string name="equaliser_db">%1$s dB</string>
+    <string name="equaliser_phone_open">ফোনের ইকুয়ালাইজার খুলুন</string>
+    <string name="equaliser_phone_note">ওটা খুললে এটা বন্ধ হয়ে যায়, যাতে দুটো একসাথে শব্দ না বদলায়।</string>
 </resources>

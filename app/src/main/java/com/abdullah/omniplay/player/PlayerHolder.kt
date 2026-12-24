@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -26,6 +27,7 @@ object PlayerHolder {
 
     private var player: ExoPlayer? = null
     private var booster: LoudnessBooster? = null
+    private var equaliser: SessionEqualiser? = null
     private var sleepTimer: SleepTimer? = null
 
     /** Sleep timer for the running player, or null when there is none. */
@@ -33,6 +35,9 @@ object PlayerHolder {
 
     /** Volume boost for the running player, or null when there is none. */
     fun loudnessBooster(): LoudnessBooster? = booster
+
+    /** Our own equaliser on the running player's sound, or null when there is no player. */
+    fun equaliser(): SessionEqualiser? = equaliser
 
     fun get(context: Context): ExoPlayer = player ?: create(context).also { player = it }
 
@@ -59,6 +64,13 @@ object PlayerHolder {
             setHandleAudioBecomingNoisy(true)
         }.also {
             booster = LoudnessBooster(it)
+            equaliser = SessionEqualiser(app, it.audioSessionId).also { own ->
+                it.addListener(
+                    object : Player.Listener {
+                        override fun onAudioSessionIdChanged(audioSessionId: Int) = own.moveTo(audioSessionId)
+                    },
+                )
+            }
             sleepTimer = SleepTimer(it)
         }
     }
@@ -66,6 +78,8 @@ object PlayerHolder {
     fun release() {
         booster?.release()
         booster = null
+        equaliser?.release()
+        equaliser = null
         sleepTimer?.release()
         sleepTimer = null
         player?.release()
