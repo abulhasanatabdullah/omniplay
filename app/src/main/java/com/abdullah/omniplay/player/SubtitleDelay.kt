@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TextRenderer
 
@@ -14,9 +15,6 @@ import androidx.media3.exoplayer.text.TextRenderer
  * Media3 has no subtitle-delay setting, so the delay is applied where subtitles are timed: the
  * text renderer is told a playback position that is [SubtitleDelay.ms] behind the real one, which
  * makes every cue appear that much later. A negative delay shows cues earlier.
- *
- * Audio delay is deliberately not handled. The audio renderer is the playback clock, so shifting
- * it breaks A/V sync rather than adjusting it; that needs libmpv. See docs/plan.md, T6.
  */
 object SubtitleDelay {
     @Volatile
@@ -30,9 +28,16 @@ private class DelayedTextRenderer(delegate: Renderer) : ForwardingRenderer(deleg
     }
 }
 
-/** A renderers factory whose subtitle renderers honour [SubtitleDelay]. */
+/** A renderers factory whose subtitles honour [SubtitleDelay] and whose sound honours [AudioDelay]. */
 @OptIn(UnstableApi::class)
 class OmniRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean,
+    ): AudioSink? =
+        super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)?.let { DelayedAudioSink(it) }
+
     override fun buildTextRenderers(
         context: Context,
         output: TextOutput,

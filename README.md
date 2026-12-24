@@ -27,6 +27,8 @@ Working today:
   picture-in-picture, immersive system bars, keep-screen-on.
 - Gestures: tap to toggle chrome, double-tap left/right to seek ±10 s, vertical drag for
   brightness (left half) and volume (right half), horizontal drag to scrub, long-press for 2×.
+  Settings can switch each one off, swap the halves, and change the double-tap step and the
+  sensitivity of the drags (seen on an emulator only).
 - Resume: reopening a file returns to where it was left, including across queue transitions.
 - A real playback queue in the player, so next/previous and auto-advance are ExoPlayer's job.
 - Background playback: audio continues with the screen off, under a media notification with
@@ -51,12 +53,12 @@ Built since Phase 2 (status of each item, including what is still unverified, is
 - Two playback engines: Media3, and an LGPL libmpv engine (arm64 only) that `FailoverEngine`
   switches to when Media3 cannot play a file. A software FFmpeg audio decoder for AC3, E-AC3,
   DTS and TrueHD.
-- Audio and subtitle track menus, loading a subtitle file, subtitle delay and styling, and a
-  friendly error screen with retry and next-file.
+- Audio and subtitle track menus, loading a subtitle file, subtitle delay and styling, audio delay,
+  and a friendly error screen with retry and next-file.
 - A `.srt` next to the video with the same name (`film.srt`, then `film.bn.srt`, the phone's
   languages first) is shown by itself; a file picked by hand wins. MediaStore lists these files to a
-  holder of the video permission, so no other permission is asked for. That was seen on Android 17
-  (emulator); the MediaProvider that ships with Android 11 lists none, so nothing is found there.
+  holder of the video permission, so no other permission is asked for. That was seen on
+  Android 11 and 17 (emulators).
 - Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
   timer, A-B repeat.
 - Library: skipping redundant scans, Continue watching, progress bars on thumbnails,

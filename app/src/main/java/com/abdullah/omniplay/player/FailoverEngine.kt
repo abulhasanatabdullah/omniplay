@@ -271,6 +271,7 @@ class FailoverEngine(
     override fun selectTextTrack(id: String?) = active.selectTextTrack(id)
     override fun addSubtitle(subtitle: ExternalSubtitle) = active.addSubtitle(subtitle)
     override fun setSubtitleDelay(delayMs: Long) = active.setSubtitleDelay(delayMs)
+    override fun setAudioDelay(delayMs: Long) = active.setAudioDelay(delayMs)
 
     override fun setResizeMode(mode: ResizeMode) {
         resize = mode
