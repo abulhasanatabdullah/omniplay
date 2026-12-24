@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_playback_summary">Languages, speed</string>
+    <string name="playback_audio_language">Preferred audio language</string>
+    <string name="playback_subtitle_language">Preferred subtitle language</string>
+    <string name="playback_language_not_set">Not set</string>
+    <string name="playback_languages_note">Used for every new video that has the language. What you pick in the player wins for that video, and so does a subtitle file.</string>
+    <string name="playback_remember_speed">Remember speed</string>
+    <string name="playback_remember_speed_summary">New videos start at the last speed you picked</string>
+</resources>

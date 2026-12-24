@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.TouchApp
@@ -91,6 +92,7 @@ import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 /** The pages of the settings; [ROOT] is the list of the others. */
 enum class SettingsPage(@StringRes val title: Int) {
     ROOT(R.string.settings_title),
+    PLAYBACK(R.string.settings_playback),
     GESTURES(R.string.settings_gestures),
     SUBTITLES(R.string.settings_subtitles),
     LIBRARY(R.string.settings_library),
@@ -98,7 +100,7 @@ enum class SettingsPage(@StringRes val title: Int) {
     PRIVACY(R.string.settings_privacy),
 }
 
-/** App settings: what the gestures do, how subtitles look, which folders are hidden, the theme and what is stored. */
+/** App settings: how videos start, what the gestures do, how subtitles look, which folders are hidden, the theme and what is stored. */
 class SettingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -167,6 +169,7 @@ private fun SettingsScreen(start: SettingsPage, onExit: () -> Unit) {
             ) {
                 when (page) {
                     SettingsPage.ROOT -> RootPage { page = it }
+                    SettingsPage.PLAYBACK -> PlaybackSettingsPage()
                     SettingsPage.GESTURES -> GestureSettingsPage()
                     SettingsPage.SUBTITLES -> SubtitlePage()
                     SettingsPage.LIBRARY -> HiddenFoldersSection()
@@ -181,6 +184,9 @@ private fun SettingsScreen(start: SettingsPage, onExit: () -> Unit) {
 @Composable
 private fun RootPage(onOpen: (SettingsPage) -> Unit) {
     val context = LocalContext.current
+    CategoryRow(Icons.Rounded.PlayCircle, R.string.settings_playback, stringResource(R.string.settings_playback_summary)) {
+        onOpen(SettingsPage.PLAYBACK)
+    }
     CategoryRow(Icons.Rounded.TouchApp, R.string.settings_gestures, stringResource(R.string.settings_gestures_summary)) {
         onOpen(SettingsPage.GESTURES)
     }

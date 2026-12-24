@@ -25,6 +25,9 @@ object SidecarSubtitles {
     @Volatile
     private var byVideo: Map<Long, ExternalSubtitle>? = null
 
+    /** What the last match was made from: the videos' paths by id, and the subtitle files by path. */
+    private var read: Pair<Map<Long, String>, Map<String, Uri>>? = null
+
     val isLoaded: Boolean get() = byVideo != null
 
     /** The file belonging to this video, if one was there when the list was last read. */
@@ -33,15 +36,31 @@ object SidecarSubtitles {
     /** Blocking: call off the main thread. A failed read keeps what was found before. */
     fun load(context: Context, videos: List<VideoItem>) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || MediaAccess.current(context) != MediaAccess.FULL) {
-            byVideo = emptyMap()
+            synchronized(this) {
+                read = null
+                byVideo = emptyMap()
+            }
             return
         }
         val files = runCatching { subtitleFiles(context) }.getOrNull() ?: return
+        synchronized(this) {
+            read = videos.associate { it.id to it.path } to files
+            match(context)
+        }
+    }
+
+    /** The preferred subtitle language changed. Blocking; does nothing before the first [load]. */
+    @Synchronized
+    fun rematch(context: Context) = match(context)
+
+    private fun match(context: Context) {
+        val (videos, files) = read ?: return
         val locales = Resources.getSystem().configuration.locales
         byVideo = matchSidecars(
-            videos = videos.associate { it.id to it.path },
+            videos = videos,
             subtitles = files.keys,
             languages = (0 until locales.size()).map { locales[it].language },
+            preferred = PlaybackPrefsStore.get(context).subtitleLanguage,
         ).mapNotNull { (id, path) ->
             SubtitleStore.describe(files.getValue(path), path.substringAfterLast('/'))?.let { id to it }
         }.toMap()
@@ -72,20 +91,30 @@ object SidecarSubtitles {
  * Which of the [subtitles] (paths) belongs to which of the [videos] (paths by id). Only files in the
  * same folder count: the video's own name first, then its name with a language after it, those in
  * [languages] (the phone's, two-letter codes) before any other.
+ *
+ * A file in the [preferred] language, the one set for subtitles in the settings, goes before even
+ * the plain name: which language that one is in cannot be told. Whichever file is chosen here is
+ * then shown over any track inside the video, see `PreferredLanguages.forFile`.
  */
 internal fun matchSidecars(
     videos: Map<Long, String>,
     subtitles: Collection<String>,
     languages: List<String>,
+    preferred: String? = null,
 ): Map<Long, String> {
+    val first = preferred?.let { languageOf(it) }
     val candidates = HashMap<String, MutableList<Pair<Int, String>>>()
     for (path in subtitles) {
         if (SubtitleStore.mimeTypeOf(path) == null) continue
         val name = nameKey(path)
         candidates.getOrPut(name) { ArrayList() } += 0 to path
         val language = languageOf(name.substringAfterLast('/').substringAfterLast('.', "")) ?: continue
-        val rank = languages.indexOf(language).let { if (it < 0) languages.size else it }
-        candidates.getOrPut(name.substringBeforeLast('.')) { ArrayList() } += rank + 1 to path
+        val rank = when (language) {
+            first -> -1
+            in languages -> languages.indexOf(language) + 1
+            else -> languages.size + 1
+        }
+        candidates.getOrPut(name.substringBeforeLast('.')) { ArrayList() } += rank to path
     }
     return buildMap {
         for ((id, path) in videos) {

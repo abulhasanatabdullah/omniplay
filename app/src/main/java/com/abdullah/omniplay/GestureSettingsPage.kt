@@ -126,7 +126,7 @@ private fun Choices(@StringRes title: Int, chips: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     icon: ImageVector,
     @StringRes title: Int,
     summary: String,
