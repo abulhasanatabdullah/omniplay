@@ -92,12 +92,15 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
     var sleepSheet by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var showLyrics by rememberSaveable { mutableStateOf(false) }
+    var showEqualiser by rememberSaveable { mutableStateOf(false) }
     val favourites = remember { Favourites.get(context) }
     val favouriteIds by favourites.ids.collectAsState()
 
     Surface(
-        // Behind the queue or the lyrics it is out of sight, so out of a screen reader's way too.
-        Modifier.fillMaxSize().then(if (showQueue || showLyrics) Modifier.clearAndSetSemantics {} else Modifier),
+        // Behind another screen it is out of sight, so out of a screen reader's way too.
+        Modifier.fillMaxSize().then(
+            if (showQueue || showLyrics || showEqualiser) Modifier.clearAndSetSemantics {} else Modifier,
+        ),
         color = MaterialTheme.colorScheme.background,
     ) {
         Column(Modifier.systemBarsPadding()) {
@@ -180,7 +183,7 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            EqualiserButton()
+                            EqualiserButton(onOpen = { showEqualiser = true })
                             IconButton(onClick = { sleepSheet = true }) {
                                 Icon(
                                     Icons.Rounded.Bedtime,
@@ -219,6 +222,7 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
     if (showLyrics) {
         LyricsScreen(engine, titleOf = { id -> songs.find { it.id == id }?.title }, onClose = { showLyrics = false })
     }
+    if (showEqualiser) EqualiserScreen(onClose = { showEqualiser = false })
 
     if (sleepSheet) {
         @OptIn(ExperimentalMaterial3Api::class)

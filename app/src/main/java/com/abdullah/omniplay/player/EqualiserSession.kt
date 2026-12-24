@@ -16,22 +16,31 @@ import androidx.media3.exoplayer.ExoPlayer
  * panel is opened from here, so settings the user already made would not be applied to the next
  * player. [PlaybackService] creates and releases this, because it owns the player's lifetime.
  *
- * libmpv makes its own audio output with a session we do not know, so it is not covered.
+ * While our own equaliser ([own]) is on, the session is withdrawn: two equalisers would add up, and
+ * on many phones they are one and the same effect, fighting over its levels. A phone-wide effect
+ * such as Dolby is not told apart by session, and carries on whatever is announced here.
+ *
+ * libmpv plays on another session, which is not announced.
  */
 @OptIn(UnstableApi::class)
-class EqualiserSession(context: Context, private val player: ExoPlayer) {
+class EqualiserSession(context: Context, private val player: ExoPlayer, private val own: SessionEqualiser?) {
 
     private val app = context.applicationContext
     private var announced = C.AUDIO_SESSION_ID_UNSET
 
     private val listener = object : Player.Listener {
-        override fun onAudioSessionIdChanged(audioSessionId: Int) = announce(audioSessionId)
+        override fun onAudioSessionIdChanged(audioSessionId: Int) = refresh()
     }
 
     init {
         player.addListener(listener)
-        announce(player.audioSessionId)
+        refresh()
     }
+
+    /** To be called when our own equaliser is switched on or off. */
+    fun refresh() = announce(
+        if (own?.status?.value == EqualiserStatus.ON) C.AUDIO_SESSION_ID_UNSET else player.audioSessionId,
+    )
 
     private fun announce(sessionId: Int) {
         if (sessionId == announced) return
