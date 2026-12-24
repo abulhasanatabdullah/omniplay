@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="equaliser_open">ইকুয়ালাইজার</string>
+    <string name="equaliser_missing">এই ফোনে OmniPlay খুলতে পারে এমন কোনো ইকুয়ালাইজার নেই</string>
+    <string name="equaliser_not_for_this_song">এই গানে ইকুয়ালাইজার চলবে না: এটি OmniPlay-র দ্বিতীয় প্লেয়ারে চলছে, ফোনের ইকুয়ালাইজার সেটার শব্দ বদলাতে পারে না</string>
+    <string name="equaliser_not_ready">শব্দ এখনো তৈরি হয়নি। একটু পরে আবার চেষ্টা করুন</string>
+</resources>
