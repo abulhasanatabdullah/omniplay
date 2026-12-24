@@ -81,6 +81,8 @@ class MediaRepository private constructor(private val appContext: Context) {
                     _state.value.videos.isNotEmpty()
                 ) {
                     _state.value = _state.value.copy(loading = false)
+                    // Kept in memory only, so a new process reads them even with nothing to scan.
+                    if (!SidecarSubtitles.isLoaded) SidecarSubtitles.load(appContext, _state.value.videos)
                     return@withLock
                 }
                 if (_state.value.videos.isEmpty()) {
@@ -94,6 +96,7 @@ class MediaRepository private constructor(private val appContext: Context) {
                         return@withLock
                     }
                 val folders = MediaStoreScanner.foldersOf(scanned)
+                SidecarSubtitles.load(appContext, scanned)
 
                 // Sync to Room in background. The generation is remembered only once the cache
                 // holds this scan, so a failed write cannot make a later scan look unnecessary.

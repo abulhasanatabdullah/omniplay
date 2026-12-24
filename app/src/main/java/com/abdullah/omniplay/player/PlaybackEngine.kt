@@ -8,12 +8,12 @@ import kotlinx.coroutines.flow.StateFlow
 /** How the video is fitted into the surface. Cycled by the resize button. */
 enum class ResizeMode { FIT, CROP, STRETCH }
 
-/** A subtitle file that lives next to nothing: the user picked it. [mimeType] is the standard type. */
+/** A subtitle in a file of its own, picked by the user or found next to the video. [mimeType] is the standard type. */
 data class ExternalSubtitle(val uri: Uri, val mimeType: String, val name: String)
 
 /**
  * One entry in the playback queue. [id] is the MediaStore row id, or -1 for external files.
- * [subtitle] is the file the user attached to this video earlier, if any.
+ * [subtitle] is the subtitle file that goes with this video, if any.
  */
 data class MediaEntry(
     val id: Long,

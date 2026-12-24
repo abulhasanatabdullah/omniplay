@@ -53,6 +53,10 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   DTS and TrueHD.
 - Audio and subtitle track menus, loading a subtitle file, subtitle delay and styling, and a
   friendly error screen with retry and next-file.
+- A `.srt` next to the video with the same name (`film.srt`, then `film.bn.srt`, the phone's
+  languages first) is shown by itself; a file picked by hand wins. MediaStore lists these files to a
+  holder of the video permission, so no other permission is asked for. That was seen on Android 17
+  (emulator); the MediaProvider that ships with Android 11 lists none, so nothing is found there.
 - Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
   timer, A-B repeat.
 - Library: skipping redundant scans, Continue watching, progress bars on thumbnails,

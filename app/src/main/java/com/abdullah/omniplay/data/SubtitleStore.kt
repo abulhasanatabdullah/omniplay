@@ -9,11 +9,12 @@ import androidx.core.net.toUri
 import com.abdullah.omniplay.player.ExternalSubtitle
 
 /**
- * Remembers which subtitle file the user picked for which video.
+ * Which subtitle file goes with which video: the one the user picked, or failing that the one lying
+ * next to the video ([SidecarSubtitles]).
  *
- * MediaStore does not index `.srt` files and the app may not hold all-files access, so a subtitle
- * can only come from the system file picker. The picker grants access to that one URI; we ask for
- * it to be kept across restarts and store the URI against the video's MediaStore id.
+ * The app may not hold all-files access, so any other file can only come from the system file
+ * picker. The picker grants access to that one URI; we ask for it to be kept across restarts and
+ * store the URI against the video's MediaStore id.
  */
 object SubtitleStore {
 
@@ -37,10 +38,14 @@ object SubtitleStore {
      * extension decides, because pickers report `.srt` as `application/octet-stream` or similar.
      */
     fun describe(context: Context, uri: Uri): ExternalSubtitle? {
-        val name = displayName(context, uri) ?: uri.lastPathSegment.orEmpty()
-        val mime = MIME_BY_EXTENSION[name.substringAfterLast('.', "").lowercase()] ?: return null
-        return ExternalSubtitle(uri, mime, name)
+        return describe(uri, displayName(context, uri) ?: uri.lastPathSegment.orEmpty())
     }
+
+    internal fun describe(uri: Uri, name: String): ExternalSubtitle? =
+        mimeTypeOf(name)?.let { ExternalSubtitle(uri, it, name) }
+
+    internal fun mimeTypeOf(name: String): String? =
+        MIME_BY_EXTENSION[name.substringAfterLast('.', "").lowercase()]
 
     /** Keeps access to [uri] across restarts and remembers it for [mediaId]. */
     fun save(context: Context, mediaId: Long, uri: Uri) {
@@ -53,12 +58,16 @@ object SubtitleStore {
         prefs(context).edit { putString(mediaId.toString(), uri.toString()) }
     }
 
+    /** The subtitle to show with [mediaId]: the user's own pick wins over a file found next to it. */
+    fun get(context: Context, mediaId: Long): ExternalSubtitle? =
+        picked(context, mediaId) ?: SidecarSubtitles.get(mediaId)
+
     /**
      * The remembered subtitle for [mediaId], or null if there is none or it can no longer be read
      * (file deleted, permission gone). An unreadable one is forgotten so it cannot make the video
      * fail to start.
      */
-    fun get(context: Context, mediaId: Long): ExternalSubtitle? {
+    private fun picked(context: Context, mediaId: Long): ExternalSubtitle? {
         val stored = prefs(context).getString(mediaId.toString(), null) ?: return null
         val uri = stored.toUri()
         val readable = runCatching { context.contentResolver.openInputStream(uri)?.use { true } ?: false }
