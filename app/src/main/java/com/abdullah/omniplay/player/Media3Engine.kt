@@ -15,6 +15,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.abdullah.omniplay.data.SubtitleStyleStore
@@ -101,12 +102,12 @@ internal fun buildMediaItem(
 /**
  * Media3/ExoPlayer implementation of [PlaybackEngine].
  *
- * Wraps a [Player] it does not own — the instance comes from [PlayerHolder] and outlives this
+ * Wraps an [ExoPlayer] it does not own — the instance comes from [PlayerHolder] and outlives this
  * engine, so that closing the player screen leaves audio running under the notification. Nothing
  * here releases the player; see [PlaybackService].
  */
 @OptIn(UnstableApi::class)
-class Media3Engine(private val player: Player) : PlaybackEngine {
+class Media3Engine(private val player: ExoPlayer) : PlaybackEngine {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -137,6 +138,8 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // The same file from its start again, so what was tuned for it stays.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
             // A new file starts clean; an error belongs to the file that raised it, and the
             // delays were tuned for the previous file.
             SubtitleDelay.ms = 0L
@@ -201,6 +204,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             durationMs = if (duration == C.TIME_UNSET) 0L else duration,
             bufferedMs = player.bufferedPosition.coerceAtLeast(0L),
             speed = player.playbackParameters.speed,
+            skipSilence = player.skipSilenceEnabled,
             repeat = when (player.repeatMode) {
                 Player.REPEAT_MODE_ALL -> RepeatMode.ALL
                 Player.REPEAT_MODE_ONE -> RepeatMode.ONE
@@ -450,6 +454,11 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     override fun setSpeed(speed: Float) {
         player.setPlaybackSpeed(speed)
+        pushState()
+    }
+
+    override fun setSkipSilence(skip: Boolean) {
+        player.skipSilenceEnabled = skip
         pushState()
     }
 

@@ -53,6 +53,7 @@ internal fun PlayerPanelHost(
         state = state,
         onDismiss = onClose,
         onSpeed = { engine.setSpeed(it); onClose() },
+        onSkipSilence = { engine.setSkipSilence(it) },
         onAudioTrack = { engine.selectAudioTrack(it); onClose() },
         onAudioDelay = { engine.setAudioDelay(it) },
         onTextTrack = { engine.selectTextTrack(it); onClose() },
