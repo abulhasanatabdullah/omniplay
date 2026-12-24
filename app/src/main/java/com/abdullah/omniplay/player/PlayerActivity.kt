@@ -22,7 +22,9 @@ import androidx.activity.compose.setContent
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,6 +34,7 @@ import com.abdullah.omniplay.MainActivity
 import com.abdullah.omniplay.data.History
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.ResumeStore
+import com.abdullah.omniplay.data.SidecarSubtitles
 import com.abdullah.omniplay.data.SubtitleStore
 import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.media.MediaStoreScanner
@@ -105,6 +108,8 @@ class PlayerActivity : ComponentActivity() {
                     onBack = { stopPlaybackAndExit() },
                     onEnterPip = { enterPipIfPossible() },
                     onRotate = { rotate() },
+                    // Asked again when the configuration changes: a foldable may just have been opened.
+                    showRotate = !remember(LocalConfiguration.current) { ignoresOrientationRequests() },
                     resumed = resumed,
                     onResumedDismiss = { resumed = null },
                 )
@@ -203,7 +208,13 @@ class PlayerActivity : ComponentActivity() {
         }
 
         val folder = withContext(Dispatchers.IO) {
-            runCatching { MediaStoreScanner.scanVideos(this@PlayerActivity) }.getOrElse { emptyList() }
+            runCatching { MediaStoreScanner.scanVideos(this@PlayerActivity) }
+                .onSuccess {
+                    // The library does this after its own scan, but it may not have run yet. For every
+                    // video and not just this folder's, because the library then takes it as done.
+                    if (!SidecarSubtitles.isLoaded) SidecarSubtitles.load(this@PlayerActivity, it)
+                }
+                .getOrElse { emptyList() }
         }.filter { it.folderKey == match.folderKey }
         val videos = if (folder.any { it.id == match.id }) folder else listOf(match)
         val queue = videos.map { entryFor(it.id, it.uri, it.title) }
@@ -288,6 +299,17 @@ class PlayerActivity : ComponentActivity() {
                     }
                 }
         }
+    }
+
+    /**
+     * From Android 16 the system does not turn a display whose smaller side is 600dp or more for an
+     * app, so there the rotate button would do nothing. The display counts, not the window: in split
+     * screen the window can be small.
+     */
+    private fun ignoresOrientationRequests(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return false
+        val display = windowManager.maximumWindowMetrics.bounds
+        return minOf(display.width(), display.height()) / resources.displayMetrics.density >= 600f
     }
 
     private fun rotate() {

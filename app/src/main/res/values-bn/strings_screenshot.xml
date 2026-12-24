@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_screenshot">ছবি তুলুন</string>
+    <string name="screenshot_saved">Pictures/OmniPlay-তে রাখা হয়েছে</string>
+    <string name="screenshot_failed">ছবিটা রাখা গেল না</string>
+    <string name="screenshot_no_space">ছবি রাখার জায়গা নেই</string>
+    <string name="screenshot_protected">এই ভিডিওর ছবি তোলা যায় না</string>
+</resources>

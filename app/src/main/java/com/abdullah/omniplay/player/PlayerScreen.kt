@@ -1,5 +1,7 @@
 package com.abdullah.omniplay.player
 
+import android.view.View
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -18,20 +20,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah.omniplay.R
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val CONTROLS_TIMEOUT_MS = 3_500L
 
@@ -68,6 +76,11 @@ fun PlayerScreen(
     var scrubFraction by remember { mutableFloatStateOf(-1f) }
     val gestures = rememberPlayerGestureState(context, resizeMode)
 
+    val scope = rememberCoroutineScope()
+    var videoView by remember { mutableStateOf<View?>(null) }
+    var buttonsHeight by remember { mutableIntStateOf(0) }
+    var savingFrame by remember { mutableStateOf(false) }
+
     // Auto-hide the chrome while something is actually playing.
     LaunchedEffect(controlsVisible, state.playing, locked, panel) {
         // An open panel keeps the controls up; closing it restarts the timer from that moment.
@@ -95,7 +108,7 @@ fun PlayerScreen(
             .background(Color.Black)
     ) {
         AndroidView(
-            factory = { ctx -> engine.createView(ctx) },
+            factory = { ctx -> engine.createView(ctx).also { videoView = it } },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -157,6 +170,21 @@ fun PlayerScreen(
                         scrubFraction = -1f
                     },
                     onBack = onBack,
+                    showScreenshot = canSaveFrames,
+                    onScreenshot = {
+                        val view = videoView
+                        if (canSaveFrames && view != null && !savingFrame) {
+                            savingFrame = true
+                            scope.launch {
+                                // Leaving the player straight after the tap still saves the picture.
+                                withContext(NonCancellable) {
+                                    val result = saveFrame(context, view, engine.state.value, resizeMode, zoom)
+                                    savingFrame = false
+                                    Toast.makeText(context.applicationContext, result.message, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    },
                     onLock = { locked = true; controlsVisible = false },
                     onPip = onEnterPip,
                     onRotate = onRotate,
@@ -169,16 +197,21 @@ fun PlayerScreen(
                     },
                     onPrevious = { engine.previous() },
                     onNext = { engine.next() },
+                    onButtonsHeight = { buttonsHeight = it },
                 )
             }
 
             if (!locked) {
-                ResumedNotice(
-                    resumed = resumed,
-                    state = state,
-                    onStartOver = { engine.seekTo(0L) },
-                    onDismiss = onResumedDismiss,
-                )
+                // The notice allows for one line of buttons below it; on a narrow screen there are more.
+                val extra = with(LocalDensity.current) { buttonsHeight.toDp() - 48.dp }.coerceAtLeast(0.dp)
+                Box(Modifier.padding(bottom = extra)) {
+                    ResumedNotice(
+                        resumed = resumed,
+                        state = state,
+                        onStartOver = { engine.seekTo(0L) },
+                        onDismiss = onResumedDismiss,
+                    )
+                }
             }
 
             panel?.takeIf { state.error == null }?.let { open ->
@@ -205,3 +238,11 @@ fun PlayerScreen(
         }
     }
 }
+
+private val FrameResult.message: Int
+    get() = when (this) {
+        FrameResult.SAVED -> R.string.screenshot_saved
+        FrameResult.PROTECTED -> R.string.screenshot_protected
+        FrameResult.NO_SPACE -> R.string.screenshot_no_space
+        FrameResult.FAILED -> R.string.screenshot_failed
+    }
