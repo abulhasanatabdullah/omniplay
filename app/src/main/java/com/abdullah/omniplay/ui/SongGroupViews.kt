@@ -239,6 +239,7 @@ internal fun GroupDetail(
                         )
                     },
                     supportingContent = { Text(formatDuration(song.durationMs)) },
+                    trailingContent = { SongMenuButton(song) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                     modifier = Modifier.clickable { PlaybackController.playSongs(context, songs, index) },
                 )

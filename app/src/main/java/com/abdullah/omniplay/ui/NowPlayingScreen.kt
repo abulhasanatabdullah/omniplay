@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -54,11 +57,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
+import com.abdullah.omniplay.data.Favourites
 import com.abdullah.omniplay.data.Song
 import com.abdullah.omniplay.media.ThumbnailCache
 import com.abdullah.omniplay.player.PlaybackController
@@ -90,8 +95,15 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
     val shuffled by PlaybackController.shuffled.collectAsState()
     val song = songs.find { it.id == state.currentId }
     var sleepSheet by rememberSaveable { mutableStateOf(false) }
+    var showQueue by rememberSaveable { mutableStateOf(false) }
+    val favourites = remember { Favourites.get(context) }
+    val favouriteIds by favourites.ids.collectAsState()
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(
+        // Behind the queue this screen is out of sight, so out of a screen reader's way too.
+        Modifier.fillMaxSize().then(if (showQueue) Modifier.clearAndSetSemantics {} else Modifier),
+        color = MaterialTheme.colorScheme.background,
+    ) {
         Column(Modifier.systemBarsPadding()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
                 IconButton(onClick = onClose) {
@@ -108,20 +120,36 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
                 val art: @Composable (Modifier) -> Unit = { LargeArt(song, it) }
                 val controls: @Composable (Modifier) -> Unit = { modifier ->
                     Column(modifier) {
-                        Text(
-                            song?.title ?: state.currentTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            listOfNotNull(song?.artist ?: stringResource(R.string.unknown), song?.album)
-                                .joinToString(" · "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    song?.title ?: state.currentTitle,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    listOfNotNull(song?.artist ?: stringResource(R.string.unknown), song?.album)
+                                        .joinToString(" · "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (song != null) {
+                                val favourite = song.id in favouriteIds
+                                IconButton(onClick = { favourites.toggle(song) }) {
+                                    Icon(
+                                        if (favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                        stringResource(
+                                            if (favourite) R.string.favourite_remove else R.string.favourite_add,
+                                        ),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
                         if (state.error != null) {
                             Text(
                                 stringResource(R.string.player_error_unknown),
@@ -141,7 +169,14 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
                                 engine.setRepeat(RepeatMode.entries[(state.repeat.ordinal + 1) % RepeatMode.entries.size])
                             },
                         )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            IconButton(onClick = { showQueue = true }) {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.QueueMusic,
+                                    contentDescription = stringResource(R.string.queue_open),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             IconButton(onClick = { sleepSheet = true }) {
                                 Icon(
                                     Icons.Rounded.Bedtime,
@@ -170,6 +205,8 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
             }
         }
     }
+
+    if (showQueue) QueueScreen(songs, onClose = { showQueue = false })
 
     if (sleepSheet) {
         @OptIn(ExperimentalMaterial3Api::class)

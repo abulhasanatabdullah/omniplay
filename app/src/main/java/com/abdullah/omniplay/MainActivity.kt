@@ -245,6 +245,7 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
             tabs.SaveableStateProvider("playlists") {
                 PlaylistsScreen(
                     videos = state.videos,
+                    songs = songs,
                     hiddenKeys = hiddenFolders.keys,
                     modifier = Modifier.padding(padding),
                     onPlay = { item, queue -> openPlayer(activity, item, queue, replaceQueue = true) },

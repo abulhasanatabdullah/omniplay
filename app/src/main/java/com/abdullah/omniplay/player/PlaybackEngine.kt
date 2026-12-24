@@ -146,6 +146,9 @@ interface PlaybackEngine {
     /** Plays the queue's file at [index] from its start. */
     fun playAt(index: Int)
 
+    /** Puts [entry] into the queue at [index], from 0 to the queue's size; what is playing carries on. */
+    fun insertInQueue(index: Int, entry: MediaEntry)
+
     /** Moves a queued file; what is playing carries on. */
     fun moveInQueue(from: Int, to: Int)
 

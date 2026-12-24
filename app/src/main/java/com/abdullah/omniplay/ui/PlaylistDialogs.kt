@@ -35,8 +35,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
+import com.abdullah.omniplay.data.MediaFile
+import com.abdullah.omniplay.data.MediaRef
 import com.abdullah.omniplay.data.Playlist
-import com.abdullah.omniplay.data.VideoItem
 
 /** Asks for a playlist name, for a new one or a rename. */
 @Composable
@@ -69,11 +70,14 @@ internal fun PlaylistNameDialog(
     )
 }
 
-/** A tap adds all of [videos] to a playlist, or takes them out if every one is already there. */
+/**
+ * A tap adds all of [files] to a playlist, or takes them out if every one is already there. Only
+ * the playlists that can hold them are offered.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddToPlaylistSheet(
-    videos: List<VideoItem>,
+    files: List<MediaFile>,
     playlists: List<Playlist>,
     onSet: (Playlist, included: Boolean) -> Unit,
     onNew: () -> Unit,
@@ -96,14 +100,16 @@ internal fun AddToPlaylistSheet(
                 colors = colors,
                 modifier = Modifier.clickable(onClick = onNew),
             )
-            playlists.forEach { playlist ->
-                val inList = playlist.entries.mapNotNull { it.video?.id }.toSet()
-                val there = videos.all { it.id in inList }
+            playlists.filter { it.takes(files) }.forEach { playlist ->
+                val inList = playlist.entries.mapNotNull { it.file?.id }.toSet()
+                val there = files.all { it.id in inList }
                 ListItem(
                     headlineContent = { Text(playlist.name) },
                     supportingContent = {
                         val count = playlist.entries.size
-                        Text(pluralStringResource(R.plurals.folder_video_count, count, count))
+                        val unit = if (playlist.kind == MediaRef.AUDIO) R.plurals.song_count
+                        else R.plurals.folder_video_count
+                        Text(pluralStringResource(unit, count, count))
                     },
                     trailingContent = {
                         if (there) {

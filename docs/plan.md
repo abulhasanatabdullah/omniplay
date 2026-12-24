@@ -393,7 +393,7 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
   - এমুলেটরে যাচাই: Now playing, shuffle, এক গান পুনরাবৃত্তি, Back, notification থেকে ফেরা, landscape, গানের পর ভিডিও, mini player থেকে বন্ধ। ফোনে (RMX3395) libmpv গানে play/pause, পরের/আগের, শেষে পরের গান, এক গান পুনরাবৃত্তি, shuffle, Back, media session কমান্ড, বন্ধ করা যাচাই হয়েছে; notification-এর বোতাম হাতে চাপা হয়নি।
   - favourite, queue, lyrics, equaliser বোতাম নিজ নিজ ধাপে (R3.5, R3.7, R3.8) যোগ হবে।
 - [~] R3.4 Albums, Artists, Folders, সার্চ ও সাজানো
-- [ ] R3.5 গানের favourites ও প্লেলিস্ট, queue পর্দা
+- [~] R3.5 গানের favourites ও প্লেলিস্ট, queue পর্দা
 - [ ] R3.6 queue ফিরিয়ে আনা
 - [ ] R3.7 lyrics
 - [ ] R3.8 equaliser

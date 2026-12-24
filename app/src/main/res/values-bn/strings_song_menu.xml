@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_menu_add_to_queue">কিউতে যোগ করুন</string>
+    <string name="song_menu_added_to_queue">কিউতে যোগ হয়েছে</string>
+</resources>

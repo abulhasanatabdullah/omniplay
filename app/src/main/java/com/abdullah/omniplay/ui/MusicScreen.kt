@@ -358,6 +358,7 @@ private fun SongList(songs: List<Song>, shuffleRow: Boolean, modifier: Modifier 
                     )
                 },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                trailingContent = { SongMenuButton(song) },
                 modifier = Modifier.clickable {
                     PlaybackController.playSongs(context, songs, songs.indexOf(song))
                 },

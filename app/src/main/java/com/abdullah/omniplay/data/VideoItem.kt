@@ -4,11 +4,11 @@ import android.net.Uri
 
 /** One playable video row as MediaStore knows it. */
 data class VideoItem(
-    val id: Long,
+    override val id: Long,
     val uri: Uri,
-    val title: String,
-    val durationMs: Long,
-    val sizeBytes: Long,
+    override val title: String,
+    override val durationMs: Long,
+    override val sizeBytes: Long,
     val folderKey: String,
     val folderName: String,
     val dateAddedSec: Long,
@@ -16,7 +16,7 @@ data class VideoItem(
     val height: Int,
     val mimeType: String,
     val path: String = "",
-)
+) : MediaFile
 
 /** A directory as the library presents it, with the newest item as its cover. */
 data class VideoFolder(

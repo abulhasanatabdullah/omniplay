@@ -264,4 +264,7 @@
     <string name="music_folder">ফোল্ডার</string>
     <string name="sort_songs">গান সাজান</string>
     <string name="music_search_nothing_hint">বানান দেখে নিন। লুকানো ফোল্ডারের গান খোঁজা হয় না।</string>
+    <string name="favourite_songs">প্রিয় গান</string>
+    <string name="favourite_songs_empty">এখনো কোনো প্রিয় গান নেই</string>
+    <string name="queue_open">কিউ</string>
 </resources>
