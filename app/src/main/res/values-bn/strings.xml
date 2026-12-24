@@ -252,4 +252,16 @@
     <string name="repeat_off">পুনরাবৃত্তি বন্ধ</string>
     <string name="repeat_all">সব পুনরাবৃত্তি</string>
     <string name="repeat_one">এই গানটি পুনরাবৃত্তি</string>
+    <string name="music_songs">গান</string>
+    <string name="music_albums">অ্যালবাম</string>
+    <string name="music_artists">শিল্পী</string>
+    <string name="music_folders">ফোল্ডার</string>
+    <string name="music_play">চালান</string>
+    <string name="music_search_hint">গান খুঁজুন…</string>
+    <string name="sort_artist">শিল্পী</string>
+    <string name="music_album">অ্যালবাম</string>
+    <string name="music_artist">শিল্পী</string>
+    <string name="music_folder">ফোল্ডার</string>
+    <string name="sort_songs">গান সাজান</string>
+    <string name="music_search_nothing_hint">বানান দেখে নিন। লুকানো ফোল্ডারের গান খোঁজা হয় না।</string>
 </resources>

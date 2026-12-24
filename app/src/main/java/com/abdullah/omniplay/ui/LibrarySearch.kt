@@ -59,14 +59,19 @@ internal enum class SearchKind { ALL, VIDEOS, FOLDERS }
 
 /** Takes the place of the title bar while searching. */
 @Composable
-internal fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+internal fun SearchBar(
+    query: String,
+    onQuery: (String) -> Unit,
+    onClose: () -> Unit,
+    hint: Int = R.string.search_hint,
+) {
     val focus = remember { FocusRequester() }
     // Not on coming back to a search with something typed: the results are what is wanted then.
     LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
     TextField(
         value = query,
         onValueChange = onQuery,
-        placeholder = { Text(stringResource(R.string.search_hint)) },
+        placeholder = { Text(stringResource(hint)) },
         leadingIcon = {
             IconButton(onClick = onClose) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.search_close))
