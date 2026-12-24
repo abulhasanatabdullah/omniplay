@@ -417,6 +417,10 @@ class MpvEngine(context: Context) : PlaybackEngine {
         load(0L)
     }
 
+    override fun insertInQueue(index: Int, entry: MediaEntry) {
+        if (index in 0..queue.size) reorder(queue.toMutableList().apply { add(index, entry) })
+    }
+
     override fun moveInQueue(from: Int, to: Int) = reorder(queue.moved(from, to))
 
     override fun removeFromQueue(index: Int) {

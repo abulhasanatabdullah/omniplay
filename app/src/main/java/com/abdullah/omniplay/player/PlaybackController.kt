@@ -64,7 +64,7 @@ object PlaybackController {
         NowPlayingControl.dismissScreen?.invoke()
         // Before the queue: the bookkeeping must know these are songs when they start.
         songs.forEach { songIds += it.id }
-        val entries = songs.map { MediaEntry(it.id, it.uri, it.title, artist = it.artist) }
+        val entries = songs.map { entryOf(it) }
         unshuffled = entries
         _shuffled.value = shuffle
         if (shuffle) {
@@ -73,6 +73,45 @@ object PlaybackController {
             engine(app).playSongs(entries, startIndex)
         }
     }
+
+    /**
+     * Puts [song] right after the one playing. False when no song was loaded, so it was played
+     * straight away instead.
+     */
+    fun playNext(context: Context, song: Song): Boolean = enqueue(context, song, next = true)
+
+    /** Puts [song] at the end of the queue. False as for [playNext]. */
+    fun addToQueue(context: Context, song: Song): Boolean = enqueue(context, song, next = false)
+
+    /** A song already queued is moved, not duplicated; the one playing stays where it is. */
+    private fun enqueue(context: Context, song: Song, next: Boolean): Boolean {
+        val playing = engine
+        val currentId = currentSongId()
+        if (playing == null || currentId == null) {
+            playSongs(context, listOf(song), 0)
+            return false
+        }
+        if (currentId == song.id) return true
+
+        val queue = playing.queue()
+        val current = playing.queueIndex()
+        val existing = queue.indexOfFirst { it.id == song.id }
+        // Before the queue changes, as in playSongs.
+        songIds += song.id
+        val entry = entryOf(song)
+        if (existing >= 0) {
+            playing.moveInQueue(existing, if (next) nextSlot(existing, current) else queue.lastIndex)
+        } else {
+            playing.insertInQueue(if (next) current + 1 else queue.size, entry)
+        }
+        // The same change in the order that turning shuffle off goes back to.
+        val rest = unshuffled.filter { it.id != song.id }
+        val at = if (next) rest.indexOfFirst { it.id == currentId } + 1 else rest.size
+        unshuffled = rest.toMutableList().apply { add(at, entry) }
+        return true
+    }
+
+    private fun entryOf(song: Song) = MediaEntry(song.id, song.uri, song.title, artist = song.artist)
 
     /** A video's place, to come back to. Songs always start from the beginning. */
     fun saveResume(context: Context, id: Long, positionMs: Long, durationMs: Long) {

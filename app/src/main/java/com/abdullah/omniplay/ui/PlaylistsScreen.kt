@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
@@ -76,13 +77,17 @@ import com.abdullah.omniplay.SettingsActivity
 import com.abdullah.omniplay.data.Favourites
 import com.abdullah.omniplay.data.History
 import com.abdullah.omniplay.data.HistoryEntry
+import com.abdullah.omniplay.data.MediaFile
+import com.abdullah.omniplay.data.MediaRef
 import com.abdullah.omniplay.data.Playlist
 import com.abdullah.omniplay.data.PlaylistEntry
 import com.abdullah.omniplay.data.Playlists
 import com.abdullah.omniplay.data.ResumeStore
+import com.abdullah.omniplay.data.Song
 import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.data.dayOf
 import com.abdullah.omniplay.data.moved
+import com.abdullah.omniplay.player.PlaybackController
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -91,16 +96,18 @@ import java.time.format.FormatStyle
 private const val ROOT = 0L
 private const val FAVOURITES = -1L
 private const val HISTORY = -2L
+private const val FAVOURITE_SONGS = -3L
 private val ROW_HEIGHT = 76.dp
 
 /**
- * The Playlists tab: favourites and the user's playlists. [videos] is the library as shown, so
- * [hiddenKeys] is only needed to tell a hidden video from one that is gone.
+ * The Playlists tab: favourites and the user's playlists. [videos] and [songs] are the library as
+ * shown, so [hiddenKeys] is only needed to tell a hidden file from one that is gone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistsScreen(
     videos: List<VideoItem>,
+    songs: List<Song>,
     hiddenKeys: Set<String>,
     modifier: Modifier = Modifier,
     onPlay: (VideoItem, List<VideoItem>) -> Unit,
@@ -123,10 +130,23 @@ fun PlaylistsScreen(
 
     val playlist = playlists.firstOrNull { it.id == open }
     // A deleted playlist has nothing left to show.
-    val showing = if (open == FAVOURITES || open == HISTORY || playlist != null) open else ROOT
+    val fixed = open == FAVOURITES || open == FAVOURITE_SONGS || open == HISTORY
+    val showing = if (fixed || playlist != null) open else ROOT
     BackHandler(enabled = showing != ROOT) { open = ROOT }
 
-    fun shown(list: Playlist) = list.entries.filter { it.video?.folderKey !in hiddenKeys }
+    fun shown(list: Playlist) = list.entries.filter {
+        it.video?.folderKey !in hiddenKeys && it.song?.folderKey !in hiddenKeys
+    }
+    // Videos go to the player screen; songs play without one.
+    val play: (MediaFile, List<MediaFile>) -> Unit = { file, queue ->
+        when (file) {
+            is VideoItem -> onPlay(file, queue.filterIsInstance<VideoItem>())
+            is Song -> queue.filterIsInstance<Song>().let {
+                PlaybackController.playSongs(context, it, it.indexOf(file))
+            }
+        }
+    }
+    val favouriteSongs = remember(songs, favouriteIds) { songs.filter { it.id in favouriteIds } }
     val favouriteVideos = remember(videos, favouriteIds) { videos.filter { it.id in favouriteIds } }
     val watched = remember(historyEntries, hiddenKeys) {
         historyEntries.filter { it.video?.folderKey !in hiddenKeys }
@@ -140,6 +160,7 @@ fun PlaylistsScreen(
                         when (showing) {
                             ROOT -> stringResource(R.string.tab_playlists)
                             FAVOURITES -> stringResource(R.string.filter_favourites)
+                            FAVOURITE_SONGS -> stringResource(R.string.favourite_songs)
                             HISTORY -> stringResource(R.string.history_title)
                             else -> playlist?.name.orEmpty()
                         },
@@ -165,7 +186,7 @@ fun PlaylistsScreen(
                                 Icon(Icons.Rounded.Delete, stringResource(R.string.history_clear))
                             }
                         }
-                    } else if (showing != FAVOURITES) {
+                    } else if (playlist != null) {
                         Box {
                             IconButton(onClick = { menu = true }) {
                                 Icon(Icons.Rounded.MoreVert, stringResource(R.string.playlist_options))
@@ -199,6 +220,13 @@ fun PlaylistsScreen(
                     }
                     item {
                         RootRow(
+                            Icons.Rounded.MusicNote,
+                            stringResource(R.string.favourite_songs),
+                            count(favouriteSongs.size, MediaRef.AUDIO),
+                        ) { open = FAVOURITE_SONGS }
+                    }
+                    item {
+                        RootRow(
                             Icons.Rounded.History,
                             stringResource(R.string.history_title),
                             stringResource(if (historyOn) R.string.history_period else R.string.history_off),
@@ -206,7 +234,7 @@ fun PlaylistsScreen(
                     }
                     item { RootRow(Icons.Rounded.Add, stringResource(R.string.playlist_new), null) { creating = true } }
                     itemsIndexed(playlists, key = { _, it -> it.id }) { _, list ->
-                        RootRow(Icons.AutoMirrored.Rounded.PlaylistPlay, list.name, count(shown(list).size)) {
+                        RootRow(Icons.AutoMirrored.Rounded.PlaylistPlay, list.name, count(shown(list).size, list.kind)) {
                             open = list.id
                         }
                     }
@@ -214,14 +242,29 @@ fun PlaylistsScreen(
                 showing == FAVOURITES -> if (favouriteVideos.isEmpty()) {
                     EmptyText(R.string.favourites_empty)
                 } else {
-                    PlayButtons(favouriteVideos, onPlay)
+                    PlayButtons(favouriteVideos, play)
                     LazyColumn {
                         itemsIndexed(favouriteVideos, key = { _, it -> it.id }) { _, video ->
                             EntryRow(
                                 name = video.title,
-                                video = video,
-                                onOpen = { onPlay(video, favouriteVideos) },
+                                file = video,
+                                onOpen = { play(video, favouriteVideos) },
                                 menu = listOf(R.string.favourite_remove to { favourites.toggle(video) }),
+                            )
+                        }
+                    }
+                }
+                showing == FAVOURITE_SONGS -> if (favouriteSongs.isEmpty()) {
+                    EmptyText(R.string.favourite_songs_empty)
+                } else {
+                    PlayButtons(favouriteSongs, play)
+                    LazyColumn {
+                        itemsIndexed(favouriteSongs, key = { _, it -> it.id }) { _, song ->
+                            EntryRow(
+                                name = song.title,
+                                file = song,
+                                onOpen = { play(song, favouriteSongs) },
+                                menu = listOf(R.string.favourite_remove to { favourites.toggle(song) }),
                             )
                         }
                     }
@@ -240,10 +283,10 @@ fun PlaylistsScreen(
                     if (entries.isEmpty()) {
                         EmptyText(R.string.playlist_empty)
                     } else {
-                        PlayButtons(entries.mapNotNull { it.video }, onPlay)
+                        PlayButtons(entries.mapNotNull { it.file }, play)
                         Entries(
                             entries = entries,
-                            onPlay = onPlay,
+                            onPlay = play,
                             onRemove = { store.remove(it.rowId) },
                             onMove = { rowId, target -> store.move(playlist.id, rowId, target) },
                         )
@@ -336,7 +379,7 @@ private fun HistoryList(
                 val progress = video?.let { v -> positions[v.id]?.let { watchProgress(v, it) } }
                 EntryRow(
                     name = entry.name,
-                    video = video,
+                    file = video,
                     detail = when {
                         progress != null -> stringResource(R.string.history_percent, (progress * 100).toInt())
                         video != null && video.id in finished -> stringResource(R.string.history_finished)
@@ -351,7 +394,11 @@ private fun HistoryList(
 }
 
 @Composable
-private fun count(videos: Int) = pluralStringResource(R.plurals.folder_video_count, videos, videos)
+private fun count(files: Int, kind: String? = null) = pluralStringResource(
+    if (kind == MediaRef.AUDIO) R.plurals.song_count else R.plurals.folder_video_count,
+    files,
+    files,
+)
 
 @Composable
 private fun EmptyText(text: Int) {
@@ -386,16 +433,25 @@ private fun RootRow(
 }
 
 @Composable
-private fun PlayButtons(videos: List<VideoItem>, onPlay: (VideoItem, List<VideoItem>) -> Unit) {
+private fun PlayButtons(files: List<MediaFile>, onPlay: (MediaFile, List<MediaFile>) -> Unit) {
+    val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp, 8.dp)) {
-        Button(onClick = { onPlay(videos.first(), videos) }, enabled = videos.isNotEmpty()) {
+        Button(onClick = { onPlay(files.first(), files) }, enabled = files.isNotEmpty()) {
             Icon(Icons.Rounded.PlayArrow, contentDescription = null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.video_play_short))
         }
         OutlinedButton(
-            onClick = { videos.shuffled().let { onPlay(it.first(), it) } },
-            enabled = videos.size > 1,
+            onClick = {
+                val songs = files.filterIsInstance<Song>()
+                // For songs the player keeps the list's own order, so shuffle can be turned off.
+                if (songs.isNotEmpty()) {
+                    PlaybackController.playSongs(context, songs, songs.indices.random(), shuffle = true)
+                } else {
+                    files.shuffled().let { onPlay(it.first(), it) }
+                }
+            },
+            enabled = files.size > 1,
         ) {
             Icon(Icons.Rounded.Shuffle, contentDescription = null)
             Spacer(Modifier.width(6.dp))
@@ -404,11 +460,11 @@ private fun PlayButtons(videos: List<VideoItem>, onPlay: (VideoItem, List<VideoI
     }
 }
 
-/** A playlist's videos. The handle drags a row; the menu does the same for TalkBack. */
+/** A playlist's videos or songs. The handle drags a row; the menu does the same for TalkBack. */
 @Composable
 private fun Entries(
     entries: List<PlaylistEntry>,
-    onPlay: (VideoItem, List<VideoItem>) -> Unit,
+    onPlay: (MediaFile, List<MediaFile>) -> Unit,
     onRemove: (PlaylistEntry) -> Unit,
     onMove: (rowId: Long, targetRowId: Long) -> Unit,
 ) {
@@ -436,8 +492,8 @@ private fun Entries(
             }
             EntryRow(
                 name = entry.name,
-                video = entry.video,
-                onOpen = entry.video?.let { video -> { onPlay(video, order.mapNotNull { it.video }) } },
+                file = entry.file,
+                onOpen = entry.file?.let { file -> { onPlay(file, order.mapNotNull { it.file }) } },
                 menu = menu,
                 modifier = Modifier
                     .zIndex(if (moving) 1f else 0f)
@@ -478,7 +534,7 @@ private fun Entries(
 @Composable
 private fun EntryRow(
     name: String,
-    video: VideoItem?,
+    file: MediaFile?,
     onOpen: (() -> Unit)?,
     menu: List<Pair<Int, () -> Unit>>,
     modifier: Modifier = Modifier,
@@ -496,17 +552,19 @@ private fun EntryRow(
                 .padding(start = 16.dp, end = 4.dp),
         ) {
             val thumb = Modifier.size(width = 96.dp, height = 54.dp).clip(RoundedCornerShape(8.dp))
-            if (video != null) {
-                androidx.compose.runtime.key(video.id) { VideoThumb(video, thumb) }
-            } else {
-                Box(thumb, contentAlignment = Alignment.Center) {
+            when (file) {
+                is VideoItem -> androidx.compose.runtime.key(file.id) { VideoThumb(file, thumb) }
+                is Song -> androidx.compose.runtime.key(file.id) {
+                    SongArt(file, Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)))
+                }
+                null -> Box(thumb, contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Movie, contentDescription = null)
                 }
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (video != null) detail ?: formatDuration(video.durationMs)
+                    if (file != null) detail ?: formatDuration(file.durationMs)
                     else stringResource(R.string.playlist_missing),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -213,6 +213,7 @@ class FailoverEngine(
         repeat = mode
         active.setRepeat(mode)
     }
+    override fun insertInQueue(index: Int, entry: MediaEntry) = active.insertInQueue(index, entry)
     override fun moveInQueue(from: Int, to: Int) = active.moveInQueue(from, to)
     override fun removeFromQueue(index: Int) = active.removeFromQueue(index)
     override fun previous() = active.previous()

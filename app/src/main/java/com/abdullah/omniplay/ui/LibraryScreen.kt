@@ -585,7 +585,7 @@ fun LibraryScreen(
             playlistTargetId = null
         } else {
             AddToPlaylistSheet(
-                videos = listOf(video),
+                files = listOf(video),
                 playlists = playlists,
                 onSet = { playlist, included -> playlistStore.setAll(playlist.id, listOf(video), included) },
                 onNew = {
@@ -611,7 +611,7 @@ fun LibraryScreen(
 
     if (addSelectionToPlaylist && selected.isNotEmpty()) {
         AddToPlaylistSheet(
-            videos = selected,
+            files = selected,
             playlists = playlists,
             onSet = { playlist, included ->
                 playlistStore.setAll(playlist.id, selected, included)

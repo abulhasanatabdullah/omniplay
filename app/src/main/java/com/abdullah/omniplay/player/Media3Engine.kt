@@ -316,6 +316,12 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         player.play()
     }
 
+    override fun insertInQueue(index: Int, entry: MediaEntry) {
+        if (index !in 0..player.mediaItemCount) return
+        player.addMediaItem(index, buildMediaItem(entry.id, entry.uri, entry.title, entry.subtitle, entry.artist))
+        pushState()
+    }
+
     override fun moveInQueue(from: Int, to: Int) {
         val range = 0 until player.mediaItemCount
         if (from in range && to in range) player.moveMediaItem(from, to)

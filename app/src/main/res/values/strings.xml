@@ -264,4 +264,7 @@
     <string name="music_folder">Folder</string>
     <string name="sort_songs">Sort songs</string>
     <string name="music_search_nothing_hint">Check the spelling. Songs in hidden folders are not searched.</string>
+    <string name="favourite_songs">Favourite songs</string>
+    <string name="favourite_songs_empty">No favourite songs yet</string>
+    <string name="queue_open">Queue</string>
 </resources>
