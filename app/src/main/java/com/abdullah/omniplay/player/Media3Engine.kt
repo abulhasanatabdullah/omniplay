@@ -31,6 +31,9 @@ import kotlinx.coroutines.launch
 
 internal const val MIN_LOOP_MS = 500L
 
+/** The longest the picture may stand still for the sound when the audio delay changes. */
+private const val MAX_PICTURE_WAIT_MS = 200L
+
 /**
  * Whether the file has a video track that nothing can decode: at least one video track is listed
  * and none of them is supported (a track that merely exceeds the device's capabilities counts as
@@ -134,10 +137,14 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // A new file starts clean; an error belongs to the file that raised it, and a
-            // subtitle delay was tuned for the previous file.
+            // A new file starts clean; an error belongs to the file that raised it, and the
+            // delays were tuned for the previous file.
             SubtitleDelay.ms = 0L
-            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, videoUnsupported = false, videoTrackCount = 0, tracksFinal = false)
+            val soundWasAhead = AudioDelay.ms < 0
+            AudioDelay.ms = 0L
+            // Sound that ran ahead is already some way into this file; its picture starts now.
+            if (soundWasAhead && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) player.seekTo(0L)
+            _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, audioDelayMs = 0L, videoUnsupported = false, videoTrackCount = 0, tracksFinal = false)
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -261,8 +268,12 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .build()
+        val audioDelayMs = AudioDelay.ms
         player.replaceMediaItem(index, replacement)
-        player.seekTo(index, position)
+        // The player takes this for another file, but it is the same sound.
+        AudioDelay.ms = audioDelayMs
+        _state.value = _state.value.copy(audioDelayMs = audioDelayMs)
+        player.seekTo(index, soundPosition(position))
     }
 
     override fun setSubtitleDelay(delayMs: Long) {
@@ -270,8 +281,26 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         _state.value = _state.value.copy(subtitleDelayMs = SubtitleDelay.ms)
         // The renderer only reads the delay while it renders; seeking in place makes it drop the
         // cue on screen and pick up the right one now, even while paused.
-        player.seekTo(player.currentMediaItemIndex, player.currentPosition)
+        seekInPlace()
     }
+
+    override fun setAudioDelay(delayMs: Long) {
+        val before = AudioDelay.ms
+        AudioDelay.ms = limitAudioDelay(delayMs)
+        _state.value = _state.value.copy(audioDelayMs = AudioDelay.ms)
+        // The picture never goes back: it waits for the sound instead. Fine for a step, not for
+        // a reset from seconds away.
+        if (before - AudioDelay.ms > MAX_PICTURE_WAIT_MS) seekInPlace()
+    }
+
+    private fun seekInPlace() = player.seekTo(player.currentMediaItemIndex, soundPosition(player.currentPosition))
+
+    /**
+     * Where to seek so that the picture ends up at [positionMs]. The sound starts from the place
+     * asked for, and the picture runs ahead of a late sound.
+     */
+    private fun soundPosition(positionMs: Long): Long =
+        (positionMs - AudioDelay.ms.coerceAtLeast(0L)).coerceAtLeast(0L)
 
     override fun play() { player.playFromAnyState() }
 
@@ -308,7 +337,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     override fun seekTo(positionMs: Long) {
         val duration = player.duration
         val max = if (duration == C.TIME_UNSET) Long.MAX_VALUE else duration
-        player.seekTo(positionMs.coerceIn(0L, max))
+        player.seekTo(soundPosition(positionMs.coerceIn(0L, max)))
         pushState()
     }
 
@@ -396,7 +425,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     private fun enforceLoop() {
         val s = _state.value
         if (s.loopEndMs < 0 || s.loopStartMs < 0) return
-        if (player.currentPosition >= s.loopEndMs) player.seekTo(s.loopStartMs)
+        if (player.currentPosition >= s.loopEndMs) player.seekTo(soundPosition(s.loopStartMs))
     }
 
     override fun setSleepTimer(minutes: Int?) {

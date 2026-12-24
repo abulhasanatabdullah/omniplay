@@ -10,9 +10,7 @@ debug build-এ জোর করে libmpv চালানো যায়: `adb
 
 ## `MpvEngine` যা করে
 
-queue (একবারে একটা ফাইল খোলে, তাই fd জমে না), seek, speed, next/previous, অডিও/সাবটাইটেল ট্র্যাক বাছা, সাইডকার সাবটাইটেল (cache-এ কপি করে `sub-add`), সাবটাইটেল delay (`sub-delay`), সাবটাইটেল স্টাইল (আকার, রং, পটভূমি), resize মোড, A-B repeat, sleep timer, ভলিউম boost (`volume` ১০০–২০০), resume অবস্থান (`start=`)।
-
-**সীমা:** অডিও delay UI নেই।
+queue (একবারে একটা ফাইল খোলে, তাই fd জমে না), seek, speed, next/previous, অডিও/সাবটাইটেল ট্র্যাক বাছা, সাইডকার সাবটাইটেল (cache-এ কপি করে `sub-add`), সাবটাইটেল delay (`sub-delay`), অডিও delay (`audio-delay`), সাবটাইটেল স্টাইল (আকার, রং, পটভূমি), resize মোড, A-B repeat, sleep timer, ভলিউম boost (`volume` ১০০–২০০), resume অবস্থান (`start=`)।
 
 ## ব্যাকগ্রাউন্ড অডিও ([~], ফোনে যাচাই হয়নি)
 

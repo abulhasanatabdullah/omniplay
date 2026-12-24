@@ -54,6 +54,7 @@ internal fun PlayerPanelHost(
         onDismiss = onClose,
         onSpeed = { engine.setSpeed(it); onClose() },
         onAudioTrack = { engine.selectAudioTrack(it); onClose() },
+        onAudioDelay = { engine.setAudioDelay(it) },
         onTextTrack = { engine.selectTextTrack(it); onClose() },
         onSubtitleDelay = { engine.setSubtitleDelay(it) },
         onPickSubtitle = { onClose(); onPickSubtitle() },

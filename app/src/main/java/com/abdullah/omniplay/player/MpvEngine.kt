@@ -372,12 +372,16 @@ class MpvEngine(context: Context) : PlaybackEngine {
                 positionMs = startMs,
                 durationMs = 0L,
                 subtitleDelayMs = 0L,
+                audioDelayMs = 0L,
                 loopStartMs = -1L,
                 loopEndMs = -1L,
                 audioTracks = emptyList(),
                 textTracks = emptyList(),
             )
         }
+        // mpv keeps both from file to file.
+        mpv.setPropertyDouble("sub-delay", 0.0)
+        mpv.setPropertyDouble("audio-delay", 0.0)
         scope.launch {
             val source = withContext(Dispatchers.IO) { sourceFor(entry.uri, entry.id) }
             if (token != loadToken || released) {
@@ -764,6 +768,12 @@ class MpvEngine(context: Context) : PlaybackEngine {
         val clamped = delayMs.coerceIn(-MAX_SUBTITLE_DELAY_MS, MAX_SUBTITLE_DELAY_MS)
         mpv.setPropertyDouble("sub-delay", clamped / 1000.0)
         _state.update { it.copy(subtitleDelayMs = clamped) }
+    }
+
+    override fun setAudioDelay(delayMs: Long) {
+        val limited = limitAudioDelay(delayMs)
+        mpv.setPropertyDouble("audio-delay", limited / 1000.0)
+        _state.update { it.copy(audioDelayMs = limited) }
     }
 
     private fun applySubtitleStyle() {
