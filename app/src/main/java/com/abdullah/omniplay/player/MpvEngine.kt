@@ -108,6 +108,16 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     private var pausedForCache = false
     private var userPaused = false
+
+    /**
+     * Whether the queue has played to its end and stopped there. mpv pauses itself at the end
+     * (`keep-open`), so its pause flag cannot tell this from the user's pause.
+     */
+    var playedOut = false
+        private set
+
+    /** Whether the last seek was made while paused: reaching the end that way is not playing to it. */
+    private var soughtPaused = false
     private var released = false
     private var sleepTask: Runnable? = null
 
@@ -130,7 +140,10 @@ class MpvEngine(context: Context) : PlaybackEngine {
                 when (property) {
                     "pause" -> {
                         userPaused = value
-                        if (!value) requestAudioFocus()
+                        if (!value) {
+                            soughtPaused = false
+                            requestAudioFocus()
+                        }
                         publishPlaying()
                     }
                     "paused-for-cache" -> {
@@ -326,6 +339,8 @@ class MpvEngine(context: Context) : PlaybackEngine {
     private fun load(startMs: Long) {
         val entry = queue.getOrNull(index) ?: return
         val token = ++loadToken
+        playedOut = false
+        soughtPaused = false
         _state.update {
             it.copy(
                 currentId = entry.id,
@@ -471,7 +486,10 @@ class MpvEngine(context: Context) : PlaybackEngine {
         else if (index < queue.lastIndex || s.repeat == RepeatMode.ALL) {
             index = (index + 1) % queue.size
             load(0L)
-        } else _state.update { it.copy(playing = false) }
+        } else {
+            playedOut = !soughtPaused
+            _state.update { it.copy(playing = false) }
+        }
     }
 
     // ---- transport --------------------------------------------------------------------------
@@ -494,6 +512,8 @@ class MpvEngine(context: Context) : PlaybackEngine {
     override fun seekTo(positionMs: Long) {
         val duration = _state.value.durationMs
         val target = if (duration > 0) positionMs.coerceIn(0L, duration) else positionMs.coerceAtLeast(0L)
+        playedOut = false
+        soughtPaused = userPaused
         mpv.command(arrayOf("seek", (target / 1000.0).toString(), "absolute"))
         _state.update { it.copy(positionMs = target) }
     }
@@ -663,6 +683,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     override fun stop() {
         loadToken++
+        playedOut = false
         queue = emptyList()
         mpv.command(arrayOf("stop"))
         abandonAudioFocus()
