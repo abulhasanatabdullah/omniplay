@@ -410,7 +410,7 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
 
 **R4: গভীর প্লেব্যাক** ([design/playback-r4.md](design/playback-r4.md))। প্রতিটা PR শুধু নিজের লাইন বদলাবে।
 
-- [ ] R4.1 প্রস্তুতি: `PlayerScreen` ভাগ করা (দেখতে কোনো বদল নেই)
+- [~] R4.1 প্রস্তুতি: `PlayerScreen` ভাগ করা (দেখতে কোনো বদল নেই)
 
 - [ ] R4.2 অডিও delay
 
