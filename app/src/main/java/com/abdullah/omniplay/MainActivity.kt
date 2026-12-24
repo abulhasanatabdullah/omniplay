@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -49,12 +50,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah.omniplay.data.HiddenFolders
 import com.abdullah.omniplay.data.MediaAccess
 import com.abdullah.omniplay.data.MediaRepository
+import com.abdullah.omniplay.data.SongRepository
 import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.data.visibleWith
 import com.abdullah.omniplay.player.PlayerActivity
 import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
 import com.abdullah.omniplay.ui.MiniPlayer
+import com.abdullah.omniplay.ui.MusicScreen
 import com.abdullah.omniplay.ui.PartialAccessBanner
 import com.abdullah.omniplay.ui.PlaylistsScreen
 import com.abdullah.omniplay.ui.StateScreen
@@ -85,6 +88,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Media can change while we are away — a download finishing, a file deleted elsewhere.
         if (MediaAccess.current(this) != MediaAccess.NONE) MediaRepository.get(this).refresh()
+        SongRepository.get(this).refresh()
     }
 }
 
@@ -170,16 +174,27 @@ private fun Root() {
     val state = remember(fullState, hiddenFolders) { fullState.visibleWith(hiddenFolders.keys) }
     var currentTab by rememberSaveable { mutableStateOf(LibraryNavTab.VIDEOS) }
 
+    val songLibrary by SongRepository.get(context).state.collectAsStateWithLifecycle()
+    val songs = remember(songLibrary, hiddenFolders) {
+        songLibrary.songs.filter { it.folderKey !in hiddenFolders.keys }
+    }
+
     Scaffold(
         bottomBar = {
             Column {
-                MiniPlayer(state.videos)
+                MiniPlayer(state.videos, songs)
                 NavigationBar {
                     NavigationBarItem(
                         selected = currentTab == LibraryNavTab.VIDEOS,
                         onClick = { currentTab = LibraryNavTab.VIDEOS },
                         icon = { Icon(Icons.Rounded.Movie, contentDescription = null) },
                         label = { Text(stringResource(R.string.tab_videos)) },
+                    )
+                    NavigationBarItem(
+                        selected = currentTab == LibraryNavTab.MUSIC,
+                        onClick = { currentTab = LibraryNavTab.MUSIC },
+                        icon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
+                        label = { Text(stringResource(R.string.tab_music)) },
                     )
                     NavigationBarItem(
                         selected = currentTab == LibraryNavTab.PLAYLISTS,
@@ -199,7 +214,11 @@ private fun Root() {
     ) { padding ->
         // Keeps each side's place (open folder, filter, open playlist) while the other shows.
         val tabs = rememberSaveableStateHolder()
-        if (currentTab == LibraryNavTab.PLAYLISTS) {
+        if (currentTab == LibraryNavTab.MUSIC) {
+            tabs.SaveableStateProvider("music") {
+                MusicScreen(songLibrary, songs, Modifier.padding(padding))
+            }
+        } else if (currentTab == LibraryNavTab.PLAYLISTS) {
             tabs.SaveableStateProvider("playlists") {
                 PlaylistsScreen(
                     videos = state.videos,

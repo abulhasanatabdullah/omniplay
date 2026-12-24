@@ -234,4 +234,16 @@
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
     </plurals>
+
+    <string name="tab_music">Music</string>
+    <string name="music_permission_title">Your music, on this phone</string>
+    <string name="music_permission_body">Android asks separately for music. OmniPlay only reads the files; it has no internet permission.</string>
+    <string name="music_permission_grant">Allow access to music</string>
+    <string name="music_empty_title">No music found</string>
+    <string name="music_empty_body">Songs of 30 seconds or more that this phone marks as music appear here.</string>
+    <string name="music_shuffle_all">Shuffle all</string>
+    <plurals name="song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
 </resources>

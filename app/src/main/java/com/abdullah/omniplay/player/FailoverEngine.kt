@@ -112,6 +112,7 @@ class FailoverEngine(
         val engine = MpvHolder.get(context) ?: return null
         mpv = engine
         active = engine
+        MpvHolder.setInUse(true)
         follow(engine)
         engine.setResizeMode(resize)
         engine.setLoudnessBoost(boost)
@@ -122,6 +123,29 @@ class FailoverEngine(
         return engine
     }
 
+    // ---- music ------------------------------------------------------------------------------
+
+    /** Songs start on Media3, and take none of the last video's speed, repeat or boost with them. */
+    fun playSongs(items: List<MediaEntry>, startIndex: Int) {
+        if (usingMpv) backToMedia3()
+        boost = 0f
+        media3.setLoudnessBoost(0f)
+        media3.setSpeed(1f)
+        media3.setQueue(items, startIndex, 0L)
+    }
+
+    private fun backToMedia3() {
+        mpv?.stop()
+        mpv?.detachView()
+        active = media3
+        MpvHolder.setInUse(false)
+        follow(media3)
+        container?.let { host ->
+            host.removeAllViews()
+            host.addView(media3.createView(host.context))
+        }
+    }
+
     // ---- screens ----------------------------------------------------------------------------
 
     /**
@@ -130,10 +154,7 @@ class FailoverEngine(
      */
     fun openScreen(startOnMpv: Boolean): Int {
         this.startOnMpv = startOnMpv
-        if (usingMpv && mpv?.hasMedia != true) {
-            active = media3
-            follow(media3)
-        }
+        if (usingMpv && mpv?.hasMedia != true) backToMedia3()
         resize = ResizeMode.FIT
         active.setResizeMode(ResizeMode.FIT)
         if (!usingMpv) {
@@ -165,6 +186,8 @@ class FailoverEngine(
     // ---- everything else goes to whoever is playing -----------------------------------------
 
     override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
+        // A song that needed libmpv must not take the next video there with it.
+        if (usingMpv && PlaybackController.isSong(active.state.value.currentId)) backToMedia3()
         if (startOnMpv && !usingMpv) activateMpv()
         active.setQueue(items, startIndex, startPositionMs)
     }

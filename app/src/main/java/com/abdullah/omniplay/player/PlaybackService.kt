@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -53,7 +55,9 @@ class PlaybackService : MediaSessionService() {
             .also { addSession(it) }
 
         scope.launch {
-            MpvHolder.active.collect { mpv -> useEngine(mpv) }
+            MpvHolder.active.combine(MpvHolder.inUse) { mpv, inUse -> mpv.takeIf { inUse } }
+                .distinctUntilChanged()
+                .collect { mpv -> useEngine(mpv) }
         }
     }
 

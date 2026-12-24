@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 
 enum class LibraryNavTab {
     VIDEOS,
+    MUSIC,
     PLAYLISTS,
     FOLDERS,
 }

@@ -6,13 +6,14 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [VideoEntity::class, FolderEntity::class],
-    version = 1,
+    entities = [VideoEntity::class, FolderEntity::class, SongEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class OmniPlayDatabase : RoomDatabase() {
 
     abstract fun videoDao(): VideoDao
+    abstract fun songDao(): SongDao
 
     companion object {
         @Volatile
@@ -24,7 +25,10 @@ abstract class OmniPlayDatabase : RoomDatabase() {
                     context.applicationContext,
                     OmniPlayDatabase::class.java,
                     "omniplay.db",
-                ).build().also { instance = it }
+                )
+                    // Only a mirror of MediaStore: rebuilt by the next scan, so nothing is lost.
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build().also { instance = it }
             }
     }
 }

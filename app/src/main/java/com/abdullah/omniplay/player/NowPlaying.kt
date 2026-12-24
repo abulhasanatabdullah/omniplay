@@ -3,7 +3,6 @@ package com.abdullah.omniplay.player
 import android.content.Context
 import android.content.Intent
 import androidx.media3.common.Player
-import com.abdullah.omniplay.data.ResumeStore
 
 /** What is loaded in the shared player, as the library's mini player needs it. */
 data class NowPlaying(
@@ -28,6 +27,9 @@ object NowPlayingControl {
 
     /** Stops playback the way the player's Back does, while a player screen still exists. */
     var closeScreen: (() -> Unit)? = null
+
+    /** Closes a player screen that still exists, leaving playback alone. */
+    var dismissScreen: (() -> Unit)? = null
 
     /** Null when there is nothing to show: nothing loaded, finished, failed, or on screen already. */
     fun read(): NowPlaying? {
@@ -106,6 +108,6 @@ object NowPlayingControl {
 
     private fun saveResume(context: Context) {
         val now = read() ?: return
-        if (now.id >= 0) ResumeStore.save(context, now.id, now.positionMs, now.durationMs)
+        PlaybackController.saveResume(context, now.id, now.positionMs, now.durationMs)
     }
 }
