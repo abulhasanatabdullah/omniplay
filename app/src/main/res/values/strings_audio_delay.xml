@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_delay">Delay %1$+.2f s</string>
+</resources>

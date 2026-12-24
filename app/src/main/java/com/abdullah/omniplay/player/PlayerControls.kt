@@ -171,8 +171,7 @@ internal fun Controls(
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Box(Modifier.weight(1f))
-                // Only worth a button when there is something to choose between.
-                if (state.audioTracks.size > 1) {
+                if (state.audioTracks.isNotEmpty()) {
                     IconButton(onClick = { onOpenPanel(Panel.AUDIO) }) {
                         Icon(Icons.Rounded.Audiotrack, contentDescription = stringResource(R.string.player_audio_track), tint = Color.White)
                     }

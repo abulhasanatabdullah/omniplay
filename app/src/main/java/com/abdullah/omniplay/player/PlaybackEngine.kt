@@ -98,6 +98,8 @@ data class PlaybackState(
     val textTracks: List<TrackInfo> = emptyList(),
     /** How much later (positive) or earlier (negative) subtitles show, in ms. */
     val subtitleDelayMs: Long = 0L,
+    /** How much later (positive) or earlier (negative) the sound plays, in ms. */
+    val audioDelayMs: Long = 0L,
     /** Volume above the system maximum: 0 is none, 1 is the most (twice the signal). */
     val loudnessBoost: Float = 0f,
     val sleepTimer: SleepTimerState = SleepTimerState(),
@@ -191,6 +193,9 @@ interface PlaybackEngine {
 
     /** Shows subtitles [delayMs] later (positive) or earlier (negative) than the file says. */
     fun setSubtitleDelay(delayMs: Long)
+
+    /** Plays the sound [delayMs] later (positive) or earlier (negative), until the file changes. */
+    fun setAudioDelay(delayMs: Long)
 
     fun setResizeMode(mode: ResizeMode)
 

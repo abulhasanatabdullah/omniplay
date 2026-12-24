@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -75,6 +76,7 @@ internal fun PlayerPanel(
     onDismiss: () -> Unit,
     onSpeed: (Float) -> Unit,
     onAudioTrack: (String) -> Unit,
+    onAudioDelay: (Long) -> Unit,
     onTextTrack: (String?) -> Unit,
     onSubtitleDelay: (Long) -> Unit,
     onPickSubtitle: () -> Unit,
@@ -134,8 +136,11 @@ internal fun PlayerPanel(
             )
             when (panel) {
                 Panel.QUEUE -> QueueList(queue, queueIndex, onPlayAt, onQueueMove, onQueueRemove)
-                Panel.AUDIO -> state.audioTracks.forEachIndexed { index, track ->
-                    Choice(trackName(track, index), track.selected) { onAudioTrack(track.id) }
+                Panel.AUDIO -> {
+                    state.audioTracks.forEachIndexed { index, track ->
+                        Choice(trackName(track, index), track.selected) { onAudioTrack(track.id) }
+                    }
+                    DelayRow(R.string.audio_delay, state.audioDelayMs, AUDIO_DELAY_STEP_MS, onAudioDelay)
                 }
                 Panel.SPEED -> SPEEDS.forEach { speed ->
                     val label = if (speed == 1f) stringResource(R.string.speed_normal)
@@ -148,7 +153,7 @@ internal fun PlayerPanel(
                     state.textTracks.forEachIndexed { index, track ->
                         Choice(trackName(track, index), track.selected) { onTextTrack(track.id) }
                     }
-                    if (anySelected) DelayRow(state.subtitleDelayMs, onSubtitleDelay)
+                    if (anySelected) DelayRow(R.string.subtitle_delay, state.subtitleDelayMs, SUBTITLE_DELAY_STEP_MS, onSubtitleDelay)
                     Choice(
                         stringResource(R.string.menu_load_from_file),
                         selected = false,
@@ -219,7 +224,7 @@ private fun Choice(label: String, selected: Boolean, opensScreen: Boolean = fals
 
 /** Stays open while stepping, so the delay can be tuned against the picture. Tap the value to reset. */
 @Composable
-private fun DelayRow(delayMs: Long, onDelay: (Long) -> Unit) {
+private fun DelayRow(@StringRes label: Int, delayMs: Long, stepMs: Long, onDelay: (Long) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -234,13 +239,13 @@ private fun DelayRow(delayMs: Long, onDelay: (Long) -> Unit) {
                 .heightIn(min = 48.dp),
         ) {
             Text(
-                stringResource(R.string.subtitle_delay, delayMs / 1000f),
+                stringResource(label, delayMs / 1000f),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        TextButton(onClick = { onDelay(delayMs - SUBTITLE_DELAY_STEP_MS) }) { Text("−") }
-        TextButton(onClick = { onDelay(delayMs + SUBTITLE_DELAY_STEP_MS) }) { Text("+") }
+        TextButton(onClick = { onDelay(delayMs - stepMs) }) { Text("−") }
+        TextButton(onClick = { onDelay(delayMs + stepMs) }) { Text("+") }
     }
 }
 
