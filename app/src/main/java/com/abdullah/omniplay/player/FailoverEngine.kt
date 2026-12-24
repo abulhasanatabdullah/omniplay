@@ -140,6 +140,9 @@ class FailoverEngine(
         media3.load(items, startIndex, startPositionMs, play)
     }
 
+    /** Libmpv does not hand over the tags, so a song it plays shows only a picked file. */
+    fun embeddedLyrics(): String? = if (usingMpv) null else media3.embeddedLyrics()
+
     private fun backToMedia3() {
         mpv?.stop()
         mpv?.detachView()

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_title">Lyrics</string>
+    <string name="lyrics_choose">Choose a lyrics file</string>
+    <string name="lyrics_remove">Remove the chosen lyrics</string>
+    <string name="lyrics_none_title">No lyrics</string>
+    <string name="lyrics_none_body">This song has no lyrics inside it. You can choose an .lrc or .txt file from your phone.</string>
+    <string name="lyrics_unreadable">No lyrics could be read from this file</string>
+</resources>
