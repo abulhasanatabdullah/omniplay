@@ -386,7 +386,9 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
 - [x] R3.1 Playback controller (দেখতে কোনো বদল নেই)।
   ফোনে (RMX3395, Android 14) দেখা: পর্দা ছাড়া Next-এ libmpv-তে যাওয়া, resume ও history লেখা,
   পর্দায় ফেরা, Back। দেখা হয়নি: পর্দা ছাড়া A-B repeat।
-- [~] R3.2 গান স্ক্যান, অনুমতি, Music ট্যাব ও Songs তালিকা
+- [x] R3.2 গান স্ক্যান, অনুমতি, Music ট্যাব ও Songs তালিকা।
+  ফোনে (RMX3395, Android 14) দেখা: তালিকা, পেছনে চালানো, libmpv-র গান, গান ও ভিডিও বদল, PiP।
+  দেখা হয়নি: Android 12 ও পুরনো; libmpv-র গানে notification-এ শিল্পীর নাম আসে না (R3.3)।
 - [ ] R3.3 Now playing, mini player, Back-এর নিয়ম, notification
 - [ ] R3.4 Albums, Artists, Folders, সার্চ ও সাজানো
 - [ ] R3.5 গানের favourites ও প্লেলিস্ট, queue পর্দা

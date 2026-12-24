@@ -112,6 +112,7 @@ class FailoverEngine(
         val engine = MpvHolder.get(context) ?: return null
         mpv = engine
         active = engine
+        MpvHolder.setInUse(true)
         follow(engine)
         engine.setResizeMode(resize)
         engine.setLoudnessBoost(boost)
@@ -137,6 +138,7 @@ class FailoverEngine(
         mpv?.stop()
         mpv?.detachView()
         active = media3
+        MpvHolder.setInUse(false)
         follow(media3)
         container?.let { host ->
             host.removeAllViews()
@@ -152,10 +154,7 @@ class FailoverEngine(
      */
     fun openScreen(startOnMpv: Boolean): Int {
         this.startOnMpv = startOnMpv
-        if (usingMpv && mpv?.hasMedia != true) {
-            active = media3
-            follow(media3)
-        }
+        if (usingMpv && mpv?.hasMedia != true) backToMedia3()
         resize = ResizeMode.FIT
         active.setResizeMode(ResizeMode.FIT)
         if (!usingMpv) {

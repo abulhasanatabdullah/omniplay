@@ -24,6 +24,18 @@ object MpvHolder {
 
     fun peek(): MpvEngine? = _active.value
 
+    private val _inUse = MutableStateFlow(false)
+
+    /**
+     * Whether playback is libmpv's just now. The engine stays alive when the app goes back to
+     * Media3, so the media session has to be told which of the two to show.
+     */
+    val inUse: StateFlow<Boolean> = _inUse.asStateFlow()
+
+    fun setInUse(inUse: Boolean) {
+        _inUse.value = inUse
+    }
+
     /** Set when libmpv failed to start once, so nothing tries again for the rest of the process. */
     private var failed = false
 
@@ -57,6 +69,7 @@ object MpvHolder {
     fun release() {
         val engine = _active.value ?: return
         _active.value = null
+        _inUse.value = false
         engine.dispose()
     }
 }
