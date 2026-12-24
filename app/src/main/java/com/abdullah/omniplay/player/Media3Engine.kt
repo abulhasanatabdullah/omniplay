@@ -204,6 +204,9 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         view = null
     }
 
+    /** Lyrics in the tags of the file loaded, once its tracks are known. */
+    fun embeddedLyrics(): String? = embeddedLyrics(player.currentTracks)
+
     /** Whether playback is wanted, even while it cannot run yet. */
     val playWhenReady: Boolean get() = player.playWhenReady
 

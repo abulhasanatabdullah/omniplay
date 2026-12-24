@@ -58,6 +58,9 @@ object PlaybackController {
     fun currentSongId(): Long? =
         engine?.takeIf { it.hasMedia }?.state?.value?.currentId?.takeIf { isSong(it) }
 
+    /** The engine, while it holds a song. */
+    fun songEngine(): FailoverEngine? = engine?.takeIf { currentSongId() != null }
+
     fun toggleShuffle() {
         val playing = engine ?: return
         val queue = playing.queue()

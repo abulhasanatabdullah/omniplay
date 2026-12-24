@@ -25,13 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
@@ -39,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -53,10 +50,7 @@ import com.abdullah.omniplay.R
 import com.abdullah.omniplay.data.Song
 import com.abdullah.omniplay.data.moved
 import com.abdullah.omniplay.player.MediaEntry
-import com.abdullah.omniplay.player.PlaybackController
-import kotlinx.coroutines.delay
 
-private const val POLL_MS = 500L
 private val QUEUE_ROW_HEIGHT = 64.dp
 
 /** A queued song with a key that stays unique when the same song is queued twice. */
@@ -66,22 +60,12 @@ private data class Queued(val key: String, val entry: MediaEntry)
 @Composable
 fun QueueScreen(songs: List<Song>, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
-    // Playback can be stopped from the notification, which tells no screen.
-    val loaded by produceState(PlaybackController.currentSongId() != null) {
-        while (true) {
-            value = PlaybackController.currentSongId() != null
-            delay(POLL_MS)
-        }
-    }
-    LaunchedEffect(loaded) { if (!loaded) onClose() }
-    if (!loaded || PlaybackController.currentSongId() == null) return
+    val engine = rememberSongEngine(onClose) ?: return
 
-    val context = LocalContext.current
-    val engine = remember { PlaybackController.engine(context) }
     val state by engine.state.collectAsState()
     // The queue is not a flow: it is read again after each edit and when the song changes.
     var edits by remember { mutableIntStateOf(0) }
-    val queue = remember(state.currentId, edits) {
+    val queue = remember(engine, state.currentId, edits) {
         val seen = HashMap<Long, Int>()
         engine.queue().map { entry ->
             val copy = seen.getOrDefault(entry.id, 0)
