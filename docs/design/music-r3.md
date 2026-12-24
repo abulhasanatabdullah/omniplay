@@ -1,6 +1,6 @@
 # R3: গান (নকশা-নোট)
 
-অবস্থা: **অনুমোদন বাকি** (নিচে F1–F5)। মকআপ: [04-music.png](screens/04-music.png)। ভিত্তি: [blueprint.md](blueprint.md)।
+অবস্থা: **অনুমোদিত** (F1–F5 প্রস্তাবমতো)। মকআপ: [04-music.png](screens/04-music.png)। ভিত্তি: [blueprint.md](blueprint.md)।
 
 ## কী বানানো হবে
 

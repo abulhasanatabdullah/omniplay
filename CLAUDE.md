@@ -98,11 +98,12 @@ MainActivity            permission gate + library host
                         search + sort + grid/list + info sheet (in-memory, local UI state)
         └─ tap → PlayerActivity (uri + media id + queue ids)
                     └─ PlayerScreen   player UI; controls, gestures and HUD in sibling files
-                         └─ PlaybackEngine  ← Media3Engine (libmpv engine later)
+                         └─ PlaybackEngine  ← FailoverEngine (Media3Engine, then MpvEngine)
 
 PlayerHolder            the single ExoPlayer in the process
+PlaybackController      the single FailoverEngine; saves resume positions and history
    ├─ PlaybackService   MediaSession, notification, foreground, owns the player's lifetime
-   └─ Media3Engine      created per PlayerActivity, attaches a PlayerView, never releases
+   └─ Media3Engine      lives in PlaybackController, attaches a PlayerView, never releases
 ```
 
 Both the service and the activity drive the **same** player instance. There is no
@@ -142,7 +143,8 @@ builds will crash on upgrade.
 
 - **Back vs. Home**: Back (`stopPlaybackAndExit`) stops playback, stops `PlaybackService`, and exits. Home / recents leaves playback alive in the background under the notification.
 - **Position polling**: `Player` has no continuous progress callback; `Media3Engine` polls position every 200 ms while playing. Do not remove the coroutine loop.
-- **Resume bookkeeping**: Positions < 5 s or within 15 s of the end are discarded as finished. When queue transitions occur, the outgoing item is already gone from ExoPlayer; `PlayerActivity` tracks `lastPositionMs` to bank the outgoing file's resume point.
+- **Resume bookkeeping**: Positions < 5 s or within 15 s of the end are discarded as finished. When queue transitions occur, the outgoing item is already gone from ExoPlayer; `PlaybackController` keeps the last position seen (`PlaybackLedger`) and saves it on a transition or a pause, with or without a player screen.
+- **One engine, many screens**: `PlayerActivity` never disposes the engine. It calls `openScreen` and `closeScreen`; only `PlaybackService.onDestroy` releases `PlaybackController`, before the players.
 - **Render view ownership**: `PlaybackEngine.createView` creates and owns the render view (`PlayerView`). Never hoist a `SurfaceView` into `PlayerScreen` — libmpv and ExoPlayer attach surfaces incompatibly.
 - **Gesture detectors**: `GestureLayer` deliberately uses separate pointer detectors for tap, drag, and long-press (`requireUnconsumed = false`). Do not combine them into a single `awaitEachGesture` loop.
 - **Storage & Permissions**: No `MANAGE_EXTERNAL_STORAGE`. MediaStore folder grouping uses `BUCKET_ID`/`BUCKET_DISPLAY_NAME` on API 29+ and parses parent path from `DATA` on API 24–28 (both paths must stay). `POST_NOTIFICATIONS` is requested only after media permission is granted. On Android 14+ access can be partial (`MediaAccess.PARTIAL`); MediaStore's generation does not move when the picked set changes, so `MediaRepository.refresh` must not skip the scan then.
