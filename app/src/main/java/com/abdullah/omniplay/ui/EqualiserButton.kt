@@ -12,19 +12,40 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import com.abdullah.omniplay.R
+import com.abdullah.omniplay.data.EqualiserStore
 import com.abdullah.omniplay.player.MpvHolder
 import com.abdullah.omniplay.player.PlayerHolder
 import com.abdullah.omniplay.player.equaliserIntent
 
-/** Opens the phone's own equaliser on our sound, or says why it cannot. */
+/** Opens [EqualiserScreen]; lit while the equaliser is on. */
+@Composable
+fun EqualiserButton(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val choice by remember(context) { EqualiserStore.state(context) }.collectAsState()
+    IconButton(onClick = onOpen) {
+        Icon(
+            Icons.Rounded.Equalizer,
+            contentDescription = stringResource(R.string.equaliser_open),
+            tint = if (choice.on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * Opens the phone's own equaliser on our sound, or says why it cannot. Once it is open ours is
+ * switched off: the two would add up, or fight over the same effect.
+ */
 @OptIn(UnstableApi::class)
 @Composable
-fun EqualiserButton() {
+internal fun rememberPhoneEqualiser(): () -> Unit {
     val context = LocalContext.current
     // Started for a result, though none is used: that is how the panel learns who called it.
     val panel = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
@@ -42,18 +63,13 @@ fun EqualiserButton() {
                 equaliserIntent(context, AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL, sessionId),
             )
         } catch (_: ActivityNotFoundException) {
-            toast(R.string.equaliser_missing)
+            return toast(R.string.equaliser_missing)
         } catch (_: SecurityException) {
             // The phone has one, but keeps it to itself.
-            toast(R.string.equaliser_missing)
+            return toast(R.string.equaliser_missing)
         }
+        val choice = EqualiserStore.state(context).value
+        if (choice.on) EqualiserStore.save(context, choice.copy(on = false))
     }
-
-    IconButton(onClick = ::open) {
-        Icon(
-            Icons.Rounded.Equalizer,
-            contentDescription = stringResource(R.string.equaliser_open),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    return ::open
 }

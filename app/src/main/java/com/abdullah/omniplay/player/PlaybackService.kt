@@ -54,7 +54,10 @@ class PlaybackService : MediaSessionService() {
             // MediaController cannot render video, so the activity drives the player directly.
             // Without this the service never goes foreground and no notification is ever posted.
             .also { addSession(it) }
-        equaliser = EqualiserSession(this, PlayerHolder.get(this))
+        val player = PlayerHolder.get(this)
+        val ownEqualiser = PlayerHolder.equaliser()
+        val announced = EqualiserSession(this, player, ownEqualiser).also { equaliser = it }
+        scope.launch { ownEqualiser?.status?.collect { announced.refresh() } }
 
         scope.launch {
             MpvHolder.active.combine(MpvHolder.inUse) { mpv, inUse -> mpv.takeIf { inUse } }

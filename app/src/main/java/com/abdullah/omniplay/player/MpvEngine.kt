@@ -800,6 +800,19 @@ class MpvEngine(context: Context) : PlaybackEngine {
         _state.update { PlaybackState() }
     }
 
+    private var audioSession = 0
+
+    /**
+     * Plays on this audio session from now on, so that an effect on it is heard. mpv reads the number
+     * only when it opens its audio output, so an open one is opened again (nothing happens if none is).
+     */
+    fun useAudioSession(id: Int) {
+        if (released || id == audioSession) return
+        audioSession = id
+        mpv.setPropertyInt("audiotrack-session-id", id)
+        mpv.command(arrayOf("ao-reload"))
+    }
+
     /** Frees mpv. The engine cannot be used afterwards. Only [MpvHolder] calls this. */
     fun dispose() {
         if (released) return
