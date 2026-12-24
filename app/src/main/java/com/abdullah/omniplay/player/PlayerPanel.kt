@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,6 +77,7 @@ internal fun PlayerPanel(
     state: PlaybackState,
     onDismiss: () -> Unit,
     onSpeed: (Float) -> Unit,
+    onSkipSilence: (Boolean) -> Unit,
     onAudioTrack: (String) -> Unit,
     onAudioDelay: (Long) -> Unit,
     onTextTrack: (String?) -> Unit,
@@ -142,10 +145,14 @@ internal fun PlayerPanel(
                     }
                     DelayRow(R.string.audio_delay, state.audioDelayMs, AUDIO_DELAY_STEP_MS, onAudioDelay)
                 }
-                Panel.SPEED -> SPEEDS.forEach { speed ->
-                    val label = if (speed == 1f) stringResource(R.string.speed_normal)
-                    else "${speed.toString().removeSuffix(".0")}×"
-                    Choice(label, state.speed == speed) { onSpeed(speed) }
+                Panel.SPEED -> {
+                    // First, or it would be below the edge in landscape.
+                    state.skipSilence?.let { SwitchRow(R.string.skip_silence, it, onSkipSilence) }
+                    SPEEDS.forEach { speed ->
+                        val label = if (speed == 1f) stringResource(R.string.speed_normal)
+                        else "${speed.toString().removeSuffix(".0")}×"
+                        Choice(label, state.speed == speed) { onSpeed(speed) }
+                    }
                 }
                 Panel.SUBTITLES -> {
                     val anySelected = state.textTracks.any { it.selected }
@@ -219,6 +226,26 @@ private fun Choice(label: String, selected: Boolean, opensScreen: Boolean = fals
         if (opensScreen) {
             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+@Composable
+private fun SwitchRow(@StringRes label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+    ) {
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

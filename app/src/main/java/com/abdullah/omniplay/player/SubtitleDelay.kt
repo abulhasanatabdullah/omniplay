@@ -8,6 +8,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TextRenderer
 
@@ -35,8 +36,14 @@ class OmniRenderersFactory(context: Context) : DefaultRenderersFactory(context) 
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioOutputPlaybackParams: Boolean,
-    ): AudioSink? =
-        super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)?.let { DelayedAudioSink(it) }
+    ): AudioSink =
+        DelayedAudioSink(
+            DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                .setAudioProcessorChain(HeardSilenceChain())
+                .build(),
+        )
 
     override fun buildTextRenderers(
         context: Context,

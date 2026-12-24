@@ -54,7 +54,7 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   switches to when Media3 cannot play a file. A software FFmpeg audio decoder for AC3, E-AC3,
   DTS and TrueHD.
 - Audio and subtitle track menus, loading a subtitle file, subtitle delay and styling, audio delay,
-  and a friendly error screen with retry and next-file.
+  skipping silence (Media3 only), and a friendly error screen with retry and next-file.
 - A `.srt` next to the video with the same name (`film.srt`, then `film.bn.srt`, the phone's
   languages first) is shown by itself; a file picked by hand wins. MediaStore lists these files to a
   holder of the video permission, so no other permission is asked for. That was seen on

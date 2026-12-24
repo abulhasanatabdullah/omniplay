@@ -162,12 +162,16 @@ class FailoverEngine(
 
     // ---- music ------------------------------------------------------------------------------
 
-    /** Songs start on Media3, and take none of the last video's speed, repeat or boost with them. */
+    /**
+     * Songs start on Media3, and take none of the last video's speed, repeat, boost or skipping of
+     * silence with them.
+     */
     fun playSongs(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long = 0L, play: Boolean = true) {
         if (usingMpv) backToMedia3()
         boost = 0f
         media3.setLoudnessBoost(0f)
         media3.setSpeed(1f)
+        media3.setSkipSilence(false)
         media3.setRepeat(repeat)
         media3.load(items, startIndex, startPositionMs, play)
     }
@@ -194,13 +198,15 @@ class FailoverEngine(
 
     /**
      * A player screen is about to use this engine. It starts from a fitted picture at normal
-     * volume, on Media3 unless libmpv still holds a file. Pass the result to [closeScreen].
+     * volume with silence not skipped, on Media3 unless libmpv still holds a file. Pass the result
+     * to [closeScreen].
      */
     fun openScreen(startOnMpv: Boolean): Int {
         this.startOnMpv = startOnMpv
         if (usingMpv && mpv?.hasMedia != true) backToMedia3()
         resize = ResizeMode.FIT
         active.setResizeMode(ResizeMode.FIT)
+        media3.setSkipSilence(false)
         if (!usingMpv) {
             boost = 0f
             media3.setLoudnessBoost(0f)
@@ -234,6 +240,8 @@ class FailoverEngine(
         if (usingMpv && PlaybackController.isSong(active.state.value.currentId)) backToMedia3()
         // Only videos come this way, and they do not inherit a song's repeat.
         setRepeat(RepeatMode.OFF)
+        // A screen still open gets its next video this way too.
+        media3.setSkipSilence(false)
         if (startOnMpv && !usingMpv) activateMpv()
         PlaybackPrefsStore.get(context).startSpeed?.let { active.setSpeed(it) }
         active.setQueue(items, startIndex, startPositionMs)
@@ -260,6 +268,7 @@ class FailoverEngine(
     override fun removeFromQueue(index: Int) = active.removeFromQueue(index)
     override fun previous() = active.previous()
     override fun setSpeed(speed: Float) = active.setSpeed(speed)
+    override fun setSkipSilence(skip: Boolean) = active.setSkipSilence(skip)
 
     override fun setLoudnessBoost(level: Float) {
         boost = level
