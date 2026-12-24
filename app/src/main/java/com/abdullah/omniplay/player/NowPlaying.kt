@@ -96,11 +96,14 @@ object NowPlayingControl {
             return
         }
         saveResume(context)
+        val songs = PlaybackController.currentSongId() != null
         runningMpv()?.stop()
         PlayerHolder.peek()?.run {
             stop()
             clearMediaItems()
         }
+        // Last: stopping writes the queue down.
+        if (songs) PlaybackController.forgetQueue(context)
         context.stopService(Intent(context, PlaybackService::class.java))
     }
 

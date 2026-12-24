@@ -3,15 +3,21 @@ package com.abdullah.omniplay.player
 import android.content.Context
 import android.content.Intent
 import com.abdullah.omniplay.data.History
+import com.abdullah.omniplay.data.QueueStore
 import com.abdullah.omniplay.data.ResumeStore
+import com.abdullah.omniplay.data.SavedQueue
 import com.abdullah.omniplay.data.Song
+import com.abdullah.omniplay.data.restoredQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -22,8 +28,12 @@ import kotlinx.coroutines.launch
  */
 object PlaybackController {
 
+    /** How often queue edits and the position are written down while a song is loaded. */
+    private const val QUEUE_SAVE_MS = 5_000L
+
     private var engine: FailoverEngine? = null
     private var scope: CoroutineScope? = null
+    private var appContext: Context? = null
 
     /** The ids loaded as songs. Videos and songs share MediaStore's ids, so none means both. */
     private val songIds = HashSet<Long>()
@@ -39,6 +49,11 @@ object PlaybackController {
 
     private var unshuffled: List<MediaEntry> = emptyList()
 
+    /** Whether a video was the last thing played: going Back from it must not bring songs up. */
+    private var videoWasLast = false
+
+    private var lastSaved: SavedQueue? = null
+
     /** The song loaded in the player, or null when it holds none. */
     fun currentSongId(): Long? =
         engine?.takeIf { it.hasMedia }?.state?.value?.currentId?.takeIf { isSong(it) }
@@ -53,6 +68,52 @@ object PlaybackController {
             playing.reorderQueue(shuffledFrom(queue, playing.queueIndex()))
         }
         _shuffled.value = !_shuffled.value
+    }
+
+    /**
+     * Puts the last song queue back, paused, when the player holds nothing. [songs] are the ones
+     * that may be shown now.
+     */
+    fun restoreQueue(context: Context, songs: List<Song>) {
+        if (videoWasLast || songs.isEmpty()) return
+        if ((PlayerHolder.peek()?.mediaItemCount ?: 0) > 0 || MpvHolder.peek()?.hasMedia == true) return
+        val app = context.applicationContext
+        val saved = QueueStore.load(app) ?: return
+        val queue = restoredQueue(saved, songs.associateBy { it.id }) ?: return
+        // Refused when the app has already left the screen; it is tried again on the next visit.
+        if (runCatching { app.startService(Intent(app, PlaybackService::class.java)) }.isFailure) return
+        queue.items.forEach { songIds += it.id }
+        unshuffled = queue.unshuffled.map { entryOf(it) }
+        _shuffled.value = saved.shuffled
+        engine(app).run {
+            setRepeat(RepeatMode.entries.find { it.name == saved.repeat } ?: RepeatMode.OFF)
+            playSongs(queue.items.map { entryOf(it) }, queue.index, queue.positionMs, play = false)
+        }
+    }
+
+    /** The songs were closed on purpose, so they are not to come back. */
+    fun forgetQueue(context: Context) {
+        lastSaved = null
+        QueueStore.clear(context)
+    }
+
+    private fun saveQueue(context: Context) {
+        val playing = engine ?: return
+        val currentId = currentSongId() ?: return
+        val state = playing.state.value
+        // Coming back to the last instant of a finished song would be no use.
+        val finished = state.durationMs > 0 && state.positionMs >= state.durationMs
+        val queue = SavedQueue(
+            ids = playing.queue().map { it.id },
+            currentId = currentId,
+            positionMs = if (finished) 0L else state.positionMs,
+            unshuffledIds = unshuffled.map { it.id },
+            shuffled = _shuffled.value,
+            repeat = state.repeat.name,
+        )
+        if (queue == lastSaved || queue.ids.isEmpty()) return
+        lastSaved = queue
+        QueueStore.save(context, queue)
     }
 
     /** Plays [songs] from [startIndex], with or without a player screen. */
@@ -121,6 +182,7 @@ object PlaybackController {
     private fun create(app: Context): FailoverEngine {
         val created = FailoverEngine(app, Media3Engine(PlayerHolder.get(app)))
         engine = created
+        appContext = app
         val ledger = PlaybackLedger()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also {
             it.launch {
@@ -128,6 +190,17 @@ object PlaybackController {
                     val step = ledger.next(s.currentId, s.positionMs, s.durationMs, s.playing)
                     step.save?.let { at -> saveResume(app, at.id, at.positionMs, at.durationMs) }
                     step.started?.let { id -> if (!isSong(id)) History.get(app).record(id) }
+                    if (created.hasMedia) videoWasLast = !isSong(s.currentId)
+                }
+            }
+            it.launch {
+                created.state.map { s -> s.currentId to s.playing }.distinctUntilChanged()
+                    .collect { saveQueue(app) }
+            }
+            it.launch {
+                while (true) {
+                    delay(QUEUE_SAVE_MS)
+                    saveQueue(app)
                 }
             }
         }
@@ -136,6 +209,7 @@ object PlaybackController {
 
     /** Before the players are released. Only [PlaybackService] calls this. */
     fun release() {
+        appContext?.let { saveQueue(it) }
         scope?.cancel()
         scope = null
         engine?.dispose()

@@ -143,7 +143,9 @@ opening). Songs never get resume positions or history (`PlaybackController.isSon
 Songs have their own screen, `ui/NowPlayingScreen`, drawn over the library in `MainActivity`; Back
 closes it and the music carries on. `PlayerActivity` opened without a file while a song is loaded
 (the notification tap) hands over to it. Shuffle keeps the unshuffled order in `PlaybackController`;
-repeat lives in the engines and is reset when a video is opened.
+repeat lives in the engines and is reset when a video is opened. The last song queue is kept in
+`QueueStore` (SharedPreferences) and put back paused by `PlaybackController.restoreQueue`; closing the
+mini player forgets it.
 
 ## Critical Invariants
 
