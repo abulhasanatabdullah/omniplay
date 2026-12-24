@@ -1,5 +1,25 @@
 package com.abdullah.omniplay.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import com.abdullah.omniplay.data.SongSort
+import com.abdullah.omniplay.data.albumsOf
+import com.abdullah.omniplay.data.artistsOf
+import com.abdullah.omniplay.data.searchSongs
+import com.abdullah.omniplay.data.songFoldersOf
+import com.abdullah.omniplay.data.sortSongs
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -66,6 +86,15 @@ import com.abdullah.omniplay.player.PlaybackController
 
 private const val PREFS = "music"
 private const val KEY_ASKED = "asked_for_access"
+private const val KEY_SORT = "sort"
+
+/** The lists the Music tab is split into. */
+private enum class MusicSection(val label: Int, val detailTitle: Int) {
+    SONGS(R.string.music_songs, R.string.music_songs),
+    ALBUMS(R.string.music_albums, R.string.music_album),
+    ARTISTS(R.string.music_artists, R.string.music_artist),
+    FOLDERS(R.string.music_folders, R.string.music_folder),
+}
 
 /** The Music tab. It asks for audio access the first time it is opened, not at start-up. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,16 +127,72 @@ fun MusicScreen(library: SongLibrary, songs: List<Song>, modifier: Modifier = Mo
         }
     }
 
+    var section by rememberSaveable { mutableStateOf(MusicSection.SONGS) }
+    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sorting by rememberSaveable { mutableStateOf(false) }
+    var sort by remember {
+        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SORT, null)
+        mutableStateOf(SongSort.entries.find { it.name == saved } ?: SongSort.TITLE)
+    }
+    val sorted = remember(songs, sort) { sortSongs(songs, sort) }
+    val groups = remember(songs, section) {
+        when (section) {
+            MusicSection.SONGS -> emptyList()
+            MusicSection.ALBUMS -> albumsOf(songs)
+            MusicSection.ARTISTS -> artistsOf(songs)
+            MusicSection.FOLDERS -> songFoldersOf(songs)
+        }
+    }
+    val ready = granted && !library.loading && songs.isNotEmpty()
+
+    // A group that is gone (folder hidden, files deleted) leaves the list it was opened from.
+    val open = if (ready) groups.find { it.key == openKey } else null
+    if (open != null) {
+        GroupDetail(
+            title = stringResource(section.detailTitle),
+            group = open,
+            album = section == MusicSection.ALBUMS,
+            onBack = { openKey = null },
+            modifier = modifier,
+        )
+        return
+    }
+
+    val closeSearch = {
+        searching = false
+        query = ""
+    }
+    BackHandler(enabled = searching, onBack = closeSearch)
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.tab_music)) },
-                actions = {
-                    IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
-                        Icon(Icons.Rounded.SettingsIcon, contentDescription = stringResource(R.string.settings_open))
-                    }
-                },
-            )
+            if (searching) {
+                SearchBar(query, onQuery = { query = it }, onClose = closeSearch, hint = R.string.music_search_hint)
+            } else {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.tab_music)) },
+                    actions = {
+                        if (ready) {
+                            IconButton(onClick = { searching = true }) {
+                                Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.action_search))
+                            }
+                            if (section == MusicSection.SONGS) {
+                                IconButton(onClick = { sorting = true }) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.Sort,
+                                        contentDescription = stringResource(R.string.sort_songs),
+                                    )
+                                }
+                            }
+                        }
+                        IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
+                            Icon(Icons.Rounded.SettingsIcon, contentDescription = stringResource(R.string.settings_open))
+                        }
+                    },
+                )
+            }
         },
         modifier = modifier,
     ) { padding ->
@@ -146,19 +231,88 @@ fun MusicScreen(library: SongLibrary, songs: List<Song>, modifier: Modifier = Mo
                     stringResource(R.string.music_empty_title),
                     stringResource(R.string.music_empty_body),
                 ) {}
-                else -> SongList(songs)
+                searching -> {
+                    val found = remember(sorted, query) { searchSongs(sorted, query) }
+                    if (found.isEmpty()) {
+                        StateScreen(
+                            null,
+                            stringResource(R.string.search_nothing, query.trim()),
+                            stringResource(R.string.music_search_nothing_hint),
+                        ) {
+                            OutlinedButton(onClick = { query = "" }) { Text(stringResource(R.string.search_clear)) }
+                        }
+                    } else {
+                        SongList(found, shuffleRow = false, Modifier.imePadding())
+                    }
+                }
+                else -> {
+                    ChoiceChips(
+                        MusicSection.entries.map { it to stringResource(it.label) },
+                        selected = section,
+                        onSelect = {
+                            section = it
+                            openKey = null
+                        },
+                    )
+                    when (section) {
+                        MusicSection.SONGS -> SongList(sorted, shuffleRow = true)
+                        MusicSection.ALBUMS -> AlbumsGrid(groups, onOpen = { openKey = it.key })
+                        MusicSection.ARTISTS -> GroupList(groups, icon = null, onOpen = { openKey = it.key })
+                        MusicSection.FOLDERS ->
+                            GroupList(groups, icon = Icons.Rounded.Folder, onOpen = { openKey = it.key })
+                    }
+                }
+            }
+        }
+    }
+
+    if (sorting) {
+        SongSortSheet(
+            sort = sort,
+            onSort = {
+                sort = it
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY_SORT, it.name) }
+                sorting = false
+            },
+            onDismiss = { sorting = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SongSortSheet(sort: SongSort, onSort: (SongSort) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.selectableGroup().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Text(
+                stringResource(R.string.sort_songs),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            listOf(
+                SongSort.TITLE to R.string.sort_name,
+                SongSort.ARTIST to R.string.sort_artist,
+                SongSort.DATE_ADDED to R.string.sort_date_added,
+                SongSort.DURATION to R.string.sort_duration,
+            ).forEach { (option, label) ->
+                ListItem(
+                    headlineContent = { Text(stringResource(label)) },
+                    trailingContent = { RadioButton(selected = option == sort, onClick = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.selectable(selected = option == sort, role = Role.RadioButton) { onSort(option) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SongList(songs: List<Song>) {
+private fun SongList(songs: List<Song>, shuffleRow: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val now by rememberNowPlaying()
 
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
+    LazyColumn(modifier.fillMaxSize()) {
+        if (shuffleRow) item {
             ListItem(
                 leadingContent = {
                     Box(

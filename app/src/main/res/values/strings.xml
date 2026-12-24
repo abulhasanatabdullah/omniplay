@@ -252,4 +252,16 @@
     <string name="repeat_off">Repeat off</string>
     <string name="repeat_all">Repeat all</string>
     <string name="repeat_one">Repeat this song</string>
+    <string name="music_songs">Songs</string>
+    <string name="music_albums">Albums</string>
+    <string name="music_artists">Artists</string>
+    <string name="music_folders">Folders</string>
+    <string name="music_play">Play</string>
+    <string name="music_search_hint">Search songs…</string>
+    <string name="sort_artist">Artist</string>
+    <string name="music_album">Album</string>
+    <string name="music_artist">Artist</string>
+    <string name="music_folder">Folder</string>
+    <string name="sort_songs">Sort songs</string>
+    <string name="music_search_nothing_hint">Check the spelling. Songs in hidden folders are not searched.</string>
 </resources>
