@@ -443,7 +443,7 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
   - গান ও ভিডিও দুটোতেই লাগে। একসাথে একটাই: আমাদেরটা চালু থাকলে ফোনের equaliser সরে যায়, বন্ধ করলে ফেরে (এমুলেটরের MusicFX-এ যাচাই); ফোনেরটা খুললে আমাদেরটা বন্ধ হয়। Dolby-র মতো পুরো ফোনের effect আলাদা, সেটা সাথে চলতে পারে।
   - বাকি: ফোনে কানে শোনা (Dolby চালু ও বন্ধ রেখে), libmpv-র গান ও ভিডিওতে (এমুলেটরে চলে না, শুধু mpv-র সোর্স পড়ে লেখা), TalkBack দিয়ে চালানো।
 
-- [ ] R4.9 Baseline Profile (সবার শেষে)
+- [~] R4.9 Baseline Profile — PRLINK, [docs/baseline-profile.md](baseline-profile.md)। এমুলেটরে ঠান্ডা থেকে খোলা প্রায় ১২% দ্রুত, scroll-এ লাভ দেখা যায়নি; ফোনে মাপা বাকি
 
 আগের তালিকা: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
 
