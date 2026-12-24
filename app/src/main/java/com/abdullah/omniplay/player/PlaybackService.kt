@@ -90,6 +90,7 @@ class PlaybackService : MediaSessionService() {
         session = null
         mpvBridge?.release()
         mpvBridge = null
+        PlaybackController.release()
         MpvHolder.release()
         PlayerHolder.release()
         super.onDestroy()

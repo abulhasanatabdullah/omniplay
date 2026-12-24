@@ -379,7 +379,18 @@ R2-র নকশা-নোট: [design/library-r2.md](design/library-r2.md)।
   - ফোনে যাচাই (২০২৬-১২-২৩, RMX3395, debug বিল্ড, নিজের test ফাইলে): favourite যোগ; ফাইল অন্য ফোল্ডারে সরানোর পরও favourite ও প্লেলিস্টে থাকা; প্লেলিস্ট বানানো, যোগ, টেনে ক্রম বদল, Play (শেষে পরেরটা), Shuffle চালু হওয়া, মোছা; history-তে ওঠা, একটা বাদ, বন্ধ রাখলে না ওঠা; libmpv ও Media3-এ queue ও Play next; দুটো বেছে প্লেলিস্টে যোগ, শেয়ার শিট, মোছা; বাছা অবস্থায় স্ক্রিন ঘোরানো।
   - ফোনে দেখা হয়নি: অ্যাপ থেকে rename-এর পর মিল, লুকানো ফোল্ডার, আংশিক অনুমতি, প্লেলিস্টের নাম বদল ও একটা বাদ, history-র সব মোছা ও ৩০ দিন পার হওয়া, অনেক ভিডিও একসাথে, বাংলা UI, TalkBack।
 
-R3-র নকশা-নোট (অনুমোদন বাকি): [design/music-r3.md](design/music-r3.md)।
+R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
+
+## R3 — গান
+
+- [~] R3.1 Playback controller (দেখতে কোনো বদল নেই)
+- [ ] R3.2 গান স্ক্যান, অনুমতি, Music ট্যাব ও Songs তালিকা
+- [ ] R3.3 Now playing, mini player, Back-এর নিয়ম, notification
+- [ ] R3.4 Albums, Artists, Folders, সার্চ ও সাজানো
+- [ ] R3.5 গানের favourites ও প্লেলিস্ট, queue পর্দা
+- [ ] R3.6 queue ফিরিয়ে আনা
+- [ ] R3.7 lyrics
+- [ ] R3.8 equaliser
 
 পরে: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
 

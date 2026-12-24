@@ -131,8 +131,6 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     init {
         player.addListener(listener)
-        // The boost belongs to what the user is doing on this screen: open it at normal volume.
-        PlayerHolder.loudnessBooster()?.set(0f)
         PlayerHolder.sleepTimer()?.let { timer ->
             scope.launch { timer.state.collect { _state.value = _state.value.copy(sleepTimer = it) } }
         }

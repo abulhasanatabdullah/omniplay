@@ -104,7 +104,7 @@ across a process boundary.
 
 So OmniPlay shares the player instance in-process instead. `PlayerHolder` holds the single
 `ExoPlayer`; `PlaybackService` builds a `MediaSession` around that same instance and owns its
-lifetime; `PlayerActivity` wraps it in a `Media3Engine` and attaches a `PlayerView` directly.
+lifetime; `PlaybackController` wraps it in a `Media3Engine`, which `PlayerActivity` uses to attach a `PlayerView` directly.
 One player, two consumers.
 
 Two consequences that are easy to get wrong:

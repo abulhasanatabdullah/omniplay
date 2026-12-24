@@ -53,16 +53,12 @@ import kotlin.math.roundToInt
 class PlayerActivity : ComponentActivity() {
 
     private lateinit var engine: FailoverEngine
+    private var screen = 0
     private var inPip by mutableStateOf(false)
     private val closeFromLibrary = { stopPlaybackAndExit() }
 
     /** Set when a file is opened part-way through, for the player's "Start over". */
     private var resumed by mutableStateOf<Resumed?>(null)
-
-    /** Last position seen for the current file, so a queue transition can bank it. */
-    private var lastId: Long = -1L
-    private var lastPositionMs: Long = 0L
-    private var lastDurationMs: Long = 0L
 
     /** Set by the rotate button. It beats the automatic choice until another file starts. */
     private var orientationChosenFor: Long? = null
@@ -84,11 +80,8 @@ class PlayerActivity : ComponentActivity() {
 
         // `--es engine mpv` on a debuggable build plays through libmpv straight away.
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        engine = FailoverEngine(
-            this,
-            Media3Engine(PlayerHolder.get(this)),
-            startOnMpv = debuggable && intent.getStringExtra("engine") == "mpv",
-        )
+        engine = PlaybackController.engine(this)
+        screen = engine.openScreen(startOnMpv = debuggable && intent.getStringExtra("engine") == "mpv")
 
         if (!applyIntent(intent)) {
             finish()
@@ -96,7 +89,6 @@ class PlayerActivity : ComponentActivity() {
         }
 
         NowPlayingControl.closeScreen = closeFromLibrary
-        trackResumePositions()
         followVideoOrientation()
 
         setContent {
@@ -144,7 +136,11 @@ class PlayerActivity : ComponentActivity() {
         val replaceQueue = intent.getBooleanExtra(EXTRA_REPLACE_QUEUE, false)
         intent.removeExtra(EXTRA_REPLACE_QUEUE)
         val loaded = engine.hasMedia && engine.state.value.currentId == mediaId
-        if (loaded && !replaceQueue) return true
+        if (loaded && !replaceQueue) {
+            // Opened again: it counts as played now, though nothing changes in the player.
+            History.get(this).record(mediaId)
+            return true
+        }
 
         val queueIds = intent.getLongArrayExtra(EXTRA_QUEUE_IDS)?.toList().orEmpty()
         val library = MediaRepository.get(this).state.value.videos
@@ -184,6 +180,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         if (engine.hasMedia && engine.state.value.currentId == match.id) {
+            History.get(this).record(match.id)
             return
         }
 
@@ -251,26 +248,6 @@ class PlayerActivity : ComponentActivity() {
                 ?.let { return it }
         }
         return intent.data
-    }
-
-    /**
-     * Keeps a running copy of the current position so a queue transition can write the resume
-     * point for the file being *left*, which is gone from the player by the time it is reported.
-     */
-    private fun trackResumePositions() {
-        lifecycleScope.launch {
-            engine.state.collect { state ->
-                if (state.currentId != lastId) {
-                    if (lastId >= 0) {
-                        ResumeStore.save(this@PlayerActivity, lastId, lastPositionMs, lastDurationMs)
-                    }
-                    lastId = state.currentId
-                    if (lastId >= 0) History.get(this@PlayerActivity).record(lastId)
-                }
-                if (state.positionMs > 0) lastPositionMs = state.positionMs
-                if (state.durationMs > 0) lastDurationMs = state.durationMs
-            }
-        }
     }
 
     /**
@@ -371,8 +348,8 @@ class PlayerActivity : ComponentActivity() {
     override fun onDestroy() {
         if (NowPlayingControl.closeScreen === closeFromLibrary) NowPlayingControl.closeScreen = null
         saveResume()
-        // Detach from the shared player; PlaybackService owns its lifetime.
-        if (this::engine.isInitialized) engine.dispose()
+        // Only the view goes; the engine carries on for as long as PlaybackService does.
+        if (this::engine.isInitialized) engine.closeScreen(screen)
         super.onDestroy()
     }
 

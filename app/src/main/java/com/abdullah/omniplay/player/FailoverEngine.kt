@@ -21,15 +21,19 @@ import kotlinx.coroutines.withContext
  * or when a Matroska file has a video track that Media3 dropped from its track list ([probeMatroskaVideoTracks]),
  * moves the same queue, at the same position, to a [MpvEngine]. The screen never learns.
  *
- * Once on libmpv it stays there for the rest of this screen's life; a switch back per file would
- * mean tearing down mpv between files. A file that libmpv cannot play either shows libmpv's error.
+ * Once on libmpv it stays there until a screen is opened with nothing loaded in it; a switch back
+ * per file would mean tearing down mpv between files. A file that libmpv cannot play either shows libmpv's error.
  */
 class FailoverEngine(
     private val context: Context,
     private val media3: Media3Engine,
-    /** Debug builds only: skip Media3 and go straight to libmpv, to try libmpv on any file. */
-    private val startOnMpv: Boolean = false,
 ) : PlaybackEngine {
+
+    /** Debug builds only: skip Media3 and go straight to libmpv, to try libmpv on any file. */
+    private var startOnMpv = false
+
+    /** Counts player screens, so that one on its way out cannot take the view from its successor. */
+    private var screen = 0
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -118,6 +122,32 @@ class FailoverEngine(
         return engine
     }
 
+    // ---- screens ----------------------------------------------------------------------------
+
+    /**
+     * A player screen is about to use this engine. It starts from a fitted picture at normal
+     * volume, on Media3 unless libmpv still holds a file. Pass the result to [closeScreen].
+     */
+    fun openScreen(startOnMpv: Boolean): Int {
+        this.startOnMpv = startOnMpv
+        if (usingMpv && mpv?.hasMedia != true) {
+            active = media3
+            follow(media3)
+        }
+        resize = ResizeMode.FIT
+        active.setResizeMode(ResizeMode.FIT)
+        if (!usingMpv) {
+            boost = 0f
+            media3.setLoudnessBoost(0f)
+        }
+        return ++screen
+    }
+
+    /** Takes the view away from the screen that got [token], unless a newer screen has it now. */
+    fun closeScreen(token: Int) {
+        if (token == screen) detachView()
+    }
+
     // ---- view -------------------------------------------------------------------------------
 
     override fun createView(context: Context): View =
@@ -176,7 +206,7 @@ class FailoverEngine(
         active.stop()
     }
 
-    /** Detaches from the shared players. [PlaybackService] owns their lifetime, libmpv's included. */
+    /** Detaches from the shared players, which [PlaybackService] releases, libmpv's included. */
     fun dispose() {
         scope.cancel()
         detachView()
