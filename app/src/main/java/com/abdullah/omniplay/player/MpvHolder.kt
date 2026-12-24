@@ -1,6 +1,7 @@
 package com.abdullah.omniplay.player
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,11 @@ object MpvHolder {
     val active: StateFlow<MpvEngine?> = _active.asStateFlow()
 
     fun peek(): MpvEngine? = _active.value
+
+    private var equaliser: SessionEqualiser? = null
+
+    /** Our own equaliser on libmpv's sound, or null when libmpv is not running. */
+    fun equaliser(): SessionEqualiser? = equaliser
 
     private val _inUse = MutableStateFlow(false)
 
@@ -60,6 +66,10 @@ object MpvHolder {
             Log.w(TAG, "libmpv could not start; not trying again in this process", t)
             return null
         }
+        // Its own session, not the ExoPlayer's: that one also carries [LoudnessBooster], and libmpv
+        // does its own boost. libmpv is moved to it only once the equaliser is on.
+        val session = context.getSystemService(AudioManager::class.java).generateAudioSessionId()
+        equaliser = SessionEqualiser(context, session, onAttached = engine::useAudioSession)
         _active.value = engine
         return engine
     }
@@ -71,5 +81,7 @@ object MpvHolder {
         _active.value = null
         _inUse.value = false
         engine.dispose()
+        equaliser?.release()
+        equaliser = null
     }
 }

@@ -12,6 +12,12 @@ debug build-এ জোর করে libmpv চালানো যায়: `adb
 
 queue (একবারে একটা ফাইল খোলে, তাই fd জমে না), seek, speed, next/previous, অডিও/সাবটাইটেল ট্র্যাক বাছা, সাইডকার সাবটাইটেল (cache-এ কপি করে `sub-add`), সাবটাইটেল delay (`sub-delay`), অডিও delay (`audio-delay`), সাবটাইটেল স্টাইল (আকার, রং, পটভূমি), resize মোড, A-B repeat, sleep timer, ভলিউম boost (`volume` ১০০–২০০), resume অবস্থান (`start=`)।
 
+## Equaliser ([~], libmpv-তে কখনও চালানো হয়নি)
+
+`Equalizer` effect বসে একটা audio session-এ, তাই mpv-কে session নম্বর জানাতে হয়। mpv 0.42.0-র `audio/out/ao_audiotrack.c` অনুযায়ী option-টার নাম `audiotrack-session-id` (পূর্ণসংখ্যা; ০ মানে Android নিজে বাছে), আর সেটা পড়া হয় শুধু অডিও আউটপুট খোলার সময়। তাই `MpvEngine.useAudioSession` property বসিয়ে `ao-reload` দেয় (manual-এ এটা "undocumented/internal" বলা, তাই mpv বদলালে আবার দেখতে হবে)। equaliser কখনও চালু না হলে mpv-কে কিছুই বলা হয় না। `opensles` আউটপুটে (audiotrack ব্যর্থ হলে) নম্বরটা কাজে লাগে না।
+
+ফোনে দেখার আছে: libmpv-র গান চলার সময় চালু করলে শব্দ বদলায় কি না, আর তখন শব্দ কতটা কাটে।
+
 ## ব্যাকগ্রাউন্ড অডিও ([~], ফোনে যাচাই হয়নি)
 
 - `MpvHolder` প্রক্রিয়ায় একটাই `MpvEngine` রাখে, ঠিক `PlayerHolder`-এর মতো। activity এটা ছাড়ে না, `PlaybackService.onDestroy` ছাড়ে (Back চাপলে `stopService` তাই libmpv-ও বন্ধ)।
