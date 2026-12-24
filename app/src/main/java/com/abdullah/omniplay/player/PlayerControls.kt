@@ -58,6 +58,7 @@ internal fun Controls(
     onLock: () -> Unit,
     onPip: () -> Unit,
     onRotate: () -> Unit,
+    showRotate: Boolean,
     onResize: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -100,8 +101,10 @@ internal fun Controls(
                     .weight(1f)
                     .padding(horizontal = 4.dp),
             )
-            IconButton(onClick = onRotate) {
-                Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.player_rotate), tint = Color.White)
+            if (showRotate) {
+                IconButton(onClick = onRotate) {
+                    Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.player_rotate), tint = Color.White)
+                }
             }
             IconButton(onClick = onPip) {
                 Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = stringResource(R.string.player_pip), tint = Color.White)
