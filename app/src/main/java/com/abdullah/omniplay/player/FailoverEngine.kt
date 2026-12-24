@@ -122,6 +122,22 @@ class FailoverEngine(
         return engine
     }
 
+    // ---- music ------------------------------------------------------------------------------
+
+    /** Songs start on Media3, and take none of the last video's speed, repeat or boost with them. */
+    fun playSongs(items: List<MediaEntry>, startIndex: Int) {
+        if (usingMpv) {
+            mpv?.stop()
+            mpv?.detachView()
+            active = media3
+            follow(media3)
+        }
+        boost = 0f
+        media3.setLoudnessBoost(0f)
+        media3.setSpeed(1f)
+        media3.setQueue(items, startIndex, 0L)
+    }
+
     // ---- screens ----------------------------------------------------------------------------
 
     /**

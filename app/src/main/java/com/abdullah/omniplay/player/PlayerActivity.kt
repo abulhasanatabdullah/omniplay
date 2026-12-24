@@ -56,6 +56,7 @@ class PlayerActivity : ComponentActivity() {
     private var screen = 0
     private var inPip by mutableStateOf(false)
     private val closeFromLibrary = { stopPlaybackAndExit() }
+    private val dismiss = { finish() }
 
     /** Set when a file is opened part-way through, for the player's "Start over". */
     private var resumed by mutableStateOf<Resumed?>(null)
@@ -89,6 +90,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         NowPlayingControl.closeScreen = closeFromLibrary
+        NowPlayingControl.dismissScreen = dismiss
         followVideoOrientation()
 
         setContent {
@@ -330,8 +332,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun saveResume() {
         val state = engine.state.value
-        if (state.currentId < 0) return
-        ResumeStore.save(this, state.currentId, state.positionMs, state.durationMs)
+        PlaybackController.saveResume(this, state.currentId, state.positionMs, state.durationMs)
     }
 
     override fun onStart() {
@@ -347,6 +348,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (NowPlayingControl.closeScreen === closeFromLibrary) NowPlayingControl.closeScreen = null
+        if (NowPlayingControl.dismissScreen === dismiss) NowPlayingControl.dismissScreen = null
         saveResume()
         // Only the view goes; the engine carries on for as long as PlaybackService does.
         if (this::engine.isInitialized) engine.closeScreen(screen)

@@ -1,8 +1,10 @@
 package com.abdullah.omniplay.player
 
 import android.content.Context
+import android.content.Intent
 import com.abdullah.omniplay.data.History
 import com.abdullah.omniplay.data.ResumeStore
+import com.abdullah.omniplay.data.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,7 +22,29 @@ object PlaybackController {
     private var engine: FailoverEngine? = null
     private var scope: CoroutineScope? = null
 
+    /** The ids loaded as songs. Videos and songs share MediaStore's ids, so none means both. */
+    private val songIds = HashSet<Long>()
+
     fun engine(context: Context): FailoverEngine = engine ?: create(context.applicationContext)
+
+    fun isSong(id: Long): Boolean = id in songIds
+
+    /** Plays [songs] from [startIndex], with or without a player screen. */
+    fun playSongs(context: Context, songs: List<Song>, startIndex: Int) {
+        if (songs.isEmpty()) return
+        val app = context.applicationContext
+        app.startService(Intent(app, PlaybackService::class.java))
+        // A video screen still around (picture-in-picture, say) has nothing to show for a song.
+        NowPlayingControl.dismissScreen?.invoke()
+        // Before the queue: the bookkeeping must know these are songs when they start.
+        songs.forEach { songIds += it.id }
+        engine(app).playSongs(songs.map { MediaEntry(it.id, it.uri, it.title) }, startIndex)
+    }
+
+    /** A video's place, to come back to. Songs always start from the beginning. */
+    fun saveResume(context: Context, id: Long, positionMs: Long, durationMs: Long) {
+        if (id >= 0 && !isSong(id)) ResumeStore.save(context, id, positionMs, durationMs)
+    }
 
     private fun create(app: Context): FailoverEngine {
         val created = FailoverEngine(app, Media3Engine(PlayerHolder.get(app)))
@@ -30,8 +54,8 @@ object PlaybackController {
             it.launch {
                 created.state.collect { s ->
                     val step = ledger.next(s.currentId, s.positionMs, s.durationMs, s.playing)
-                    step.save?.let { at -> ResumeStore.save(app, at.id, at.positionMs, at.durationMs) }
-                    step.started?.let { id -> History.get(app).record(id) }
+                    step.save?.let { at -> saveResume(app, at.id, at.positionMs, at.durationMs) }
+                    step.started?.let { id -> if (!isSong(id)) History.get(app).record(id) }
                 }
             }
         }

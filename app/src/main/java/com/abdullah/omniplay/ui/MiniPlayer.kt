@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -39,7 +41,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.abdullah.omniplay.R
+import com.abdullah.omniplay.data.Song
 import com.abdullah.omniplay.data.VideoItem
+import com.abdullah.omniplay.player.NowPlaying
+import com.abdullah.omniplay.player.PlaybackController
 import com.abdullah.omniplay.player.NowPlayingControl
 import com.abdullah.omniplay.player.PlayerActivity
 import kotlinx.coroutines.delay
@@ -51,11 +56,10 @@ private const val POLL_MS = 500L
  * there is none. Tapping it goes back to the player.
  */
 @Composable
-fun MiniPlayer(videos: List<VideoItem>) {
-    val context = LocalContext.current
+fun rememberNowPlaying(): State<NowPlaying?> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Looked at only while the library is in front; the players have no one listener to offer.
-    val playing by produceState(NowPlayingControl.read(), lifecycle) {
+    return produceState(NowPlayingControl.read(), lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 value = NowPlayingControl.read()
@@ -63,8 +67,16 @@ fun MiniPlayer(videos: List<VideoItem>) {
             }
         }
     }
+}
+
+@Composable
+fun MiniPlayer(videos: List<VideoItem>, songs: List<Song>) {
+    val context = LocalContext.current
+    val playing by rememberNowPlaying()
     val now = playing ?: return
+    val isSong = PlaybackController.isSong(now.id)
     val video = videos.find { it.id == now.id }
+    val song = if (isSong) songs.find { it.id == now.id } else null
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column {
@@ -72,7 +84,8 @@ fun MiniPlayer(videos: List<VideoItem>) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = stringResource(R.string.mini_open)) {
+                    // Songs get their own screen later; the video player is not it.
+                    .clickable(enabled = !isSong, onClickLabel = stringResource(R.string.mini_open)) {
                         context.startActivity(Intent(context, PlayerActivity::class.java))
                     }
                     .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
@@ -80,11 +93,17 @@ fun MiniPlayer(videos: List<VideoItem>) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(width = 64.dp, height = 40.dp)
+                        .size(width = if (isSong) 40.dp else 64.dp, height = 40.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
-                    if (video != null) {
+                    if (isSong) {
+                        if (song != null) {
+                            key(song.id) { SongArt(song, Modifier.fillMaxSize()) }
+                        } else {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null)
+                        }
+                    } else if (video != null) {
                         // Keyed: the bar stays put while the file in it changes.
                         key(video.id) { VideoThumb(video, Modifier.fillMaxSize()) }
                     } else {
@@ -98,7 +117,7 @@ fun MiniPlayer(videos: List<VideoItem>) {
                 ) {
                     Text(now.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        stringResource(if (now.playing) R.string.mini_playing else R.string.mini_paused),
+                        song?.artist ?: stringResource(if (now.playing) R.string.mini_playing else R.string.mini_paused),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

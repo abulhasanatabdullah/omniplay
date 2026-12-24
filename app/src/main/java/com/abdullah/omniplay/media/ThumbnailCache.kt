@@ -4,6 +4,7 @@ package com.abdullah.omniplay.media
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
@@ -27,6 +28,17 @@ object ThumbnailCache {
     }
 
     fun peek(id: Long): Bitmap? = cache.get(id)
+
+    /** A song's cover, if it has one. The platform can only say from Android 10. */
+    suspend fun loadArt(context: Context, id: Long, uri: Uri): Bitmap? {
+        cache.get(id)?.let { return it }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val bmp = withContext(Dispatchers.IO) {
+            runCatching { context.contentResolver.loadThumbnail(uri, Size(256, 256), null) }.getOrNull()
+        }
+        if (bmp != null) cache.put(id, bmp)
+        return bmp
+    }
 
     suspend fun load(context: Context, item: VideoItem): Bitmap? {
         cache.get(item.id)?.let { return it }

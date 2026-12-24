@@ -134,10 +134,11 @@ What the user makes (favourites; later playlists and history) is in a second Roo
 (`app/schemas`), real migrations only, never a destructive fallback. Rows hold a `MediaRef`, and
 `MediaMatcher` finds the file again when its MediaStore id changes.
 
-The database is `version = 1`, `exportSchema = false`, with no migrations and no destructive
-fallback. Any change to `VideoEntity`/`FolderEntity` needs a version bump plus a migration
-(or `fallbackToDestructiveMigration`, acceptable since it is only a cache), or installed
-builds will crash on upgrade.
+`omniplay.db` is only a cache (`videos`, `folders`, `songs`): `exportSchema = false`, destructive
+fallback. Any change to an entity needs a version bump, or installed builds crash on upgrade.
+
+Music is read by `SongRepository`, only with the audio permission (asked on the Music tab's first
+opening). Songs never get resume positions or history (`PlaybackController.isSong`).
 
 ## Critical Invariants
 
