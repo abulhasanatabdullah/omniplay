@@ -421,7 +421,8 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
 
 - [ ] R4.4 Gesture সেটিংস
 
-- [ ] R4.5 Tablet ও foldable
+- [~] R4.5 Tablet ও foldable
+  - কোড হয়েছে; শুধু এমুলেটরে (API 30) tablet ও foldable-এর মাপে দেখা, আসল যন্ত্রে নয়। বাকি: Android 16+ বড় পর্দায় ঘোরানোর বোতাম লুকানো (R4.1-এর পরে)।
 
 - [ ] R4.6 Screenshot
 

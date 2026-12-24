@@ -171,13 +171,14 @@ private fun Words(lyrics: Lyrics, positionMs: Long, onSeek: (Long) -> Unit) {
     // The first line, too, should be able to sit where the eye is: a third of the way down.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val third = maxHeight / 3
+        val side = centredListSpace()
         LaunchedEffect(lyrics, current, held) {
             if (lyrics.timed && !held) list.animateScrollToItem(current.coerceAtLeast(0))
         }
         LazyColumn(
             state = list,
-            contentPadding = if (lyrics.timed) PaddingValues(top = third, bottom = third * 2)
-            else PaddingValues(vertical = 24.dp),
+            contentPadding = if (lyrics.timed) PaddingValues(start = side, top = third, end = side, bottom = third * 2)
+            else PaddingValues(horizontal = side, vertical = 24.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             itemsIndexed(lyrics.lines) { index, line ->

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -71,6 +72,12 @@ import com.abdullah.omniplay.player.PlaybackState
 import com.abdullah.omniplay.player.RepeatMode
 import com.abdullah.omniplay.player.SeekBar
 import com.abdullah.omniplay.player.SleepChoices
+
+/** On a large screen: the widest the cover and the controls under it get. */
+private val COLUMN_MAX = 560.dp
+
+/** The height kept for everything but the cover. */
+private val CONTROLS_ROOM = 380.dp
 
 /** The song playing, full screen. Closes itself once no song is loaded. */
 @Composable
@@ -191,12 +198,17 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
                         controls(Modifier.weight(1.4f).padding(start = 24.dp).verticalScroll(rememberScrollState()))
                     }
                 } else {
+                    // A large screen is nearly square when it is a foldable's: a full-width cover
+                    // would push the buttons out of sight.
+                    val large = isLargeScreen()
+                    val artMax = if (large) (maxHeight - CONTROLS_ROOM).coerceIn(160.dp, COLUMN_MAX) else maxWidth
+                    val columnMax = if (large) COLUMN_MAX else maxWidth
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        art(Modifier.fillMaxWidth().padding(vertical = 24.dp).aspectRatio(1f))
-                        controls(Modifier.fillMaxWidth().padding(bottom = 24.dp))
+                        art(Modifier.padding(vertical = 24.dp).widthIn(max = artMax).fillMaxWidth().aspectRatio(1f))
+                        controls(Modifier.widthIn(max = columnMax).fillMaxWidth().padding(bottom = 24.dp))
                     }
                 }
             }

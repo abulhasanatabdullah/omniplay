@@ -63,7 +63,7 @@ internal fun VideoGrid(
 ) {
     val selecting = selection.isNotEmpty()
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
+        columns = GridCells.Adaptive(minSize = if (isLargeScreen()) 180.dp else 150.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -149,7 +149,7 @@ internal fun VideoList(
 ) {
     val selecting = selection.isNotEmpty()
     LazyColumn(
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = listPadding(vertical = 8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (header != null) item(key = "continue-header") { header() }
@@ -247,7 +247,7 @@ internal fun FolderList(
     onOpen: (VideoFolder) -> Unit,
     onHide: (VideoFolder) -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
         items(folders, key = { it.key }) { folder ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,

@@ -5,7 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -92,6 +91,7 @@ internal fun SearchBar(
             unfocusedIndicatorColor = Color.Transparent,
         ),
         modifier = Modifier
+            .limitToListWidth()
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -180,7 +180,7 @@ internal fun SearchResults(
             }
             return@Column
         }
-        LazyColumn(contentPadding = PaddingValues(vertical = 8.dp), modifier = Modifier.fillMaxSize()) {
+        LazyColumn(contentPadding = listPadding(vertical = 8.dp), modifier = Modifier.fillMaxSize()) {
             if (shownVideos.isNotEmpty()) {
                 if (shownFolders.isNotEmpty()) item(key = "videos-title") { SectionTitle(R.string.tab_videos) }
                 items(shownVideos, key = { it.id }) { video ->

@@ -209,7 +209,7 @@ fun PlaylistsScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             when {
-                showing == ROOT -> LazyColumn {
+                showing == ROOT -> LazyColumn(contentPadding = listPadding()) {
                     item {
                         RootRow(
                             Icons.Rounded.Favorite,
@@ -242,7 +242,7 @@ fun PlaylistsScreen(
                     EmptyText(R.string.favourites_empty)
                 } else {
                     PlayButtons(favouriteVideos, play)
-                    LazyColumn {
+                    LazyColumn(contentPadding = listPadding()) {
                         itemsIndexed(favouriteVideos, key = { _, it -> it.id }) { _, video ->
                             EntryRow(
                                 name = video.title,
@@ -257,7 +257,7 @@ fun PlaylistsScreen(
                     EmptyText(R.string.favourite_songs_empty)
                 } else {
                     PlayButtons(favouriteSongs, play)
-                    LazyColumn {
+                    LazyColumn(contentPadding = listPadding()) {
                         itemsIndexed(favouriteSongs, key = { _, it -> it.id }) { _, song ->
                             EntryRow(
                                 name = song.title,
@@ -360,7 +360,7 @@ private fun HistoryList(
     val today = LocalDate.now(zone)
     val days = remember(entries, zone) { entries.groupBy { dayOf(it.playedAtMs, zone) } }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
         days.forEach { (day, ofDay) ->
             item(key = day.toEpochDay().unaryMinus() - 1) {
                 Text(
@@ -479,7 +479,7 @@ private fun Entries(
         offset = 0f
     }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
         itemsIndexed(order, key = { _, it -> it.rowId }) { index, entry ->
             val moving = dragged == entry.rowId
             val menu = buildList {

@@ -310,7 +310,7 @@ private fun SongList(songs: List<Song>, shuffleRow: Boolean, modifier: Modifier 
     val context = LocalContext.current
     val now by rememberNowPlaying()
 
-    LazyColumn(modifier.fillMaxSize()) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = listPadding()) {
         if (shuffleRow) item {
             ListItem(
                 leadingContent = {
