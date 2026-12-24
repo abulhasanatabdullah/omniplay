@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.baselineprofile.consumer)
 }
 
 // Release signing comes from keystore.properties in the repo root (gitignored; format and the
@@ -57,6 +58,23 @@ android {
                 // Never use this for an APK that is handed to anyone.
                 project.findProperty("signReleaseWithDebugKey") == "true" -> signingConfigs.getByName("debug")
                 else -> null
+            }
+        }
+        // What :baselineprofile installs: the first to record the profile, the second to measure.
+        // Always the debug key and an id of their own, so they can never replace an installed
+        // release. Written out here because the plugin that would add them
+        // (androidx.baselineprofile.apptarget) breaks KSP; see docs/baseline-profile.md.
+        for (name in listOf("nonMinifiedRelease", "benchmarkRelease")) {
+            create(name) {
+                initWith(getByName("release"))
+                applicationIdSuffix = ".benchmark"
+                signingConfig = signingConfigs.getByName("debug")
+                isProfileable = true
+                // The profile must hold the real names; R8 translates them in the release build.
+                if (name == "nonMinifiedRelease") {
+                    isMinifyEnabled = false
+                    isShrinkResources = false
+                }
             }
         }
     }
@@ -122,4 +140,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+
+    baselineProfile(project(":baselineprofile"))
 }
