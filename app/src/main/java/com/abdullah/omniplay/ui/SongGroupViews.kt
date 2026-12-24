@@ -1,6 +1,5 @@
 package com.abdullah.omniplay.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +123,7 @@ internal fun GroupDetail(
     val now by rememberNowPlaying()
     val songs = group.songs
 
-    BackHandler(onBack = onBack)
+    LibraryBackHandler(onBack = onBack)
 
     Scaffold(
         topBar = {

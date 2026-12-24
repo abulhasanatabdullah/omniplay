@@ -1,7 +1,6 @@
 package com.abdullah.omniplay.ui
 
 import android.content.Intent
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -132,7 +131,7 @@ fun PlaylistsScreen(
     // A deleted playlist has nothing left to show.
     val fixed = open == FAVOURITES || open == FAVOURITE_SONGS || open == HISTORY
     val showing = if (fixed || playlist != null) open else ROOT
-    BackHandler(enabled = showing != ROOT) { open = ROOT }
+    LibraryBackHandler(enabled = showing != ROOT) { open = ROOT }
 
     fun shown(list: Playlist) = list.entries.filter {
         it.video?.folderKey !in hiddenKeys && it.song?.folderKey !in hiddenKeys
