@@ -100,6 +100,8 @@ data class PlaybackState(
     val subtitleDelayMs: Long = 0L,
     /** How much later (positive) or earlier (negative) the sound plays, in ms. */
     val audioDelayMs: Long = 0L,
+    /** Whether silent parts are skipped, or null while the engine playing cannot do that. */
+    val skipSilence: Boolean? = null,
     /** Volume above the system maximum: 0 is none, 1 is the most (twice the signal). */
     val loudnessBoost: Float = 0f,
     val sleepTimer: SleepTimerState = SleepTimerState(),
@@ -166,6 +168,9 @@ interface PlaybackEngine {
     fun retry()
     fun previous()
     fun setSpeed(speed: Float)
+
+    /** Skips the silent parts. Does nothing while [PlaybackState.skipSilence] is null. */
+    fun setSkipSilence(skip: Boolean)
 
     /** Plays louder than the system volume allows. [level] runs from 0 (off) to 1 (the most). */
     fun setLoudnessBoost(level: Float)

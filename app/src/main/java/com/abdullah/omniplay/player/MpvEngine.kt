@@ -379,7 +379,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
         return mpvTrackOptions(wanted, pickedAudio, pickedText)
     }
 
-    private fun load(startMs: Long, play: Boolean = true) {
+    private fun load(startMs: Long, play: Boolean = true, sameFile: Boolean = false) {
         val entry = queue.getOrNull(index) ?: return
         val token = ++loadToken
         awaitingStart = true
@@ -395,8 +395,8 @@ class MpvEngine(context: Context) : PlaybackEngine {
                 error = null,
                 positionMs = startMs,
                 durationMs = 0L,
-                subtitleDelayMs = 0L,
-                audioDelayMs = 0L,
+                subtitleDelayMs = if (sameFile) it.subtitleDelayMs else 0L,
+                audioDelayMs = if (sameFile) it.audioDelayMs else 0L,
                 loopStartMs = -1L,
                 loopEndMs = -1L,
                 audioTracks = emptyList(),
@@ -404,8 +404,10 @@ class MpvEngine(context: Context) : PlaybackEngine {
             )
         }
         // mpv keeps both from file to file.
-        mpv.setPropertyDouble("sub-delay", 0.0)
-        mpv.setPropertyDouble("audio-delay", 0.0)
+        if (!sameFile) {
+            mpv.setPropertyDouble("sub-delay", 0.0)
+            mpv.setPropertyDouble("audio-delay", 0.0)
+        }
         val trackOptions = trackOptionsFor(entry)
         scope.launch {
             val source = withContext(Dispatchers.IO) { sourceFor(entry.uri, entry.id) }
@@ -577,7 +579,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
             return
         }
         // Brought to its end while paused, a file does not set the next one off.
-        if (s.repeat == RepeatMode.ONE) load(0L, playWhenReady)
+        if (s.repeat == RepeatMode.ONE) load(0L, playWhenReady, sameFile = true)
         else if (index < queue.lastIndex || s.repeat == RepeatMode.ALL) {
             index = (index + 1) % queue.size
             load(0L, playWhenReady)
@@ -797,6 +799,9 @@ class MpvEngine(context: Context) : PlaybackEngine {
         mpv.setPropertyDouble("sub-delay", clamped / 1000.0)
         _state.update { it.copy(subtitleDelayMs = clamped) }
     }
+
+    /** libmpv has nothing like it. */
+    override fun setSkipSilence(skip: Boolean) = Unit
 
     override fun setAudioDelay(delayMs: Long) {
         val limited = limitAudioDelay(delayMs)
