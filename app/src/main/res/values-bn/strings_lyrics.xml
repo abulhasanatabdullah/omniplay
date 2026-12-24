@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_title">গানের কথা</string>
+    <string name="lyrics_choose">গানের কথার ফাইল বাছুন</string>
+    <string name="lyrics_remove">বাছা ফাইলটা সরান</string>
+    <string name="lyrics_none_title">গানের কথা নেই</string>
+    <string name="lyrics_none_body">এই গানের ভেতরে কথা নেই। ফোন থেকে .lrc বা .txt ফাইল বেছে দিতে পারেন।</string>
+    <string name="lyrics_unreadable">এই ফাইল থেকে গানের কথা পড়া গেল না</string>
+</resources>
