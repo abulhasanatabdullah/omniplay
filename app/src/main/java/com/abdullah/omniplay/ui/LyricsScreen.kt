@@ -75,13 +75,15 @@ fun LyricsScreen(engine: FailoverEngine, titleOf: (Long) -> String?, onClose: ()
     val songId = state.currentId
     var changes by remember { mutableIntStateOf(0) }
 
+    // Libmpv never reports the tags, so there is nothing to wait for there.
+    val tagsRead = engine.usingMpv || state.tracksFinal || state.error != null
     // Null while still looking: the tags are known only once the file has been opened.
-    val found by produceState<Found?>(null, engine, songId, state.tracksFinal, changes) {
+    val found by produceState<Found?>(null, engine, songId, tagsRead, changes) {
         value = null
         val picked = withContext(Dispatchers.IO) { LyricsStore.load(context, songId) }
         value = when {
             picked != null -> Found(picked, picked = true)
-            state.tracksFinal || state.error != null ->
+            tagsRead ->
                 Found(engine.embeddedLyrics()?.let(::parseLyrics), picked = false)
             else -> null
         }
