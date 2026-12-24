@@ -48,6 +48,7 @@ class FailoverEngine(
     private var container: FrameLayout? = null
     private var resize = ResizeMode.FIT
     private var boost = 0f
+    private var repeat = RepeatMode.OFF
 
     /** True while libmpv is the one playing. */
     val usingMpv: Boolean get() = active !== media3
@@ -116,6 +117,7 @@ class FailoverEngine(
         follow(engine)
         engine.setResizeMode(resize)
         engine.setLoudnessBoost(boost)
+        engine.setRepeat(repeat)
         container?.let { host ->
             host.removeAllViews()
             host.addView(engine.createView(host.context))
@@ -131,6 +133,7 @@ class FailoverEngine(
         boost = 0f
         media3.setLoudnessBoost(0f)
         media3.setSpeed(1f)
+        media3.setRepeat(repeat)
         media3.setQueue(items, startIndex, 0L)
     }
 
@@ -188,6 +191,8 @@ class FailoverEngine(
     override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
         // A song that needed libmpv must not take the next video there with it.
         if (usingMpv && PlaybackController.isSong(active.state.value.currentId)) backToMedia3()
+        // Only videos come this way, and they do not inherit a song's repeat.
+        setRepeat(RepeatMode.OFF)
         if (startOnMpv && !usingMpv) activateMpv()
         active.setQueue(items, startIndex, startPositionMs)
     }
@@ -202,6 +207,12 @@ class FailoverEngine(
     override fun queue() = active.queue()
     override fun queueIndex() = active.queueIndex()
     override fun playAt(index: Int) = active.playAt(index)
+    override fun reorderQueue(order: List<MediaEntry>) = active.reorderQueue(order)
+
+    override fun setRepeat(mode: RepeatMode) {
+        repeat = mode
+        active.setRepeat(mode)
+    }
     override fun moveInQueue(from: Int, to: Int) = active.moveInQueue(from, to)
     override fun removeFromQueue(index: Int) = active.removeFromQueue(index)
     override fun previous() = active.previous()

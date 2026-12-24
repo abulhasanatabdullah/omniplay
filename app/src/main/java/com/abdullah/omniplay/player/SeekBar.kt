@@ -31,6 +31,8 @@ internal fun SeekBar(
     marks: List<Float>,
     onScrub: (Float) -> Unit,
     onScrubEnd: () -> Unit,
+    /** The unplayed track; white suits the video, a screen that follows the theme passes its own. */
+    base: Color = Color.White,
 ) {
     Slider(
         value = fraction.coerceIn(0f, 1f),
@@ -51,8 +53,8 @@ internal fun SeekBar(
                     size = Size(size.width * to.coerceIn(0f, 1f), thick),
                     cornerRadius = CornerRadius(thick / 2),
                 )
-                bar(1f, Color.White.copy(alpha = 0.25f))
-                bar(buffered, Color.White.copy(alpha = 0.45f))
+                bar(1f, base.copy(alpha = 0.25f))
+                bar(buffered, base.copy(alpha = 0.45f))
                 bar(fraction, Amber)
                 val mark = 2.dp.toPx()
                 marks.forEach {

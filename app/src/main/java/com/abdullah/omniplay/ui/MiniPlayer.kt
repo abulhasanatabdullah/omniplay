@@ -70,7 +70,7 @@ fun rememberNowPlaying(): State<NowPlaying?> {
 }
 
 @Composable
-fun MiniPlayer(videos: List<VideoItem>, songs: List<Song>) {
+fun MiniPlayer(videos: List<VideoItem>, songs: List<Song>, onOpenSong: () -> Unit) {
     val context = LocalContext.current
     val playing by rememberNowPlaying()
     val now = playing ?: return
@@ -84,9 +84,9 @@ fun MiniPlayer(videos: List<VideoItem>, songs: List<Song>) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Songs get their own screen later; the video player is not it.
-                    .clickable(enabled = !isSong, onClickLabel = stringResource(R.string.mini_open)) {
-                        context.startActivity(Intent(context, PlayerActivity::class.java))
+                    .clickable(onClickLabel = stringResource(R.string.mini_open)) {
+                        if (isSong) onOpenSong()
+                        else context.startActivity(Intent(context, PlayerActivity::class.java))
                     }
                     .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             ) {
@@ -117,9 +117,12 @@ fun MiniPlayer(videos: List<VideoItem>, songs: List<Song>) {
                 ) {
                     Text(now.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        song?.artist ?: stringResource(if (now.playing) R.string.mini_playing else R.string.mini_paused),
+                        song?.let { listOfNotNull(it.artist, it.album).joinToString(" · ") }?.takeIf { it.isNotEmpty() }
+                            ?: stringResource(if (now.playing) R.string.mini_playing else R.string.mini_paused),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(onClick = { NowPlayingControl.togglePlay(context) }) {

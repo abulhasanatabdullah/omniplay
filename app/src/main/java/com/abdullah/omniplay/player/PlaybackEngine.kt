@@ -15,7 +15,17 @@ data class ExternalSubtitle(val uri: Uri, val mimeType: String, val name: String
  * One entry in the playback queue. [id] is the MediaStore row id, or -1 for external files.
  * [subtitle] is the file the user attached to this video earlier, if any.
  */
-data class MediaEntry(val id: Long, val uri: Uri, val title: String, val subtitle: ExternalSubtitle? = null)
+data class MediaEntry(
+    val id: Long,
+    val uri: Uri,
+    val title: String,
+    val subtitle: ExternalSubtitle? = null,
+    /** Songs only, for the notification where the engine does not read tags itself. */
+    val artist: String? = null,
+)
+
+/** What happens at the end of a file, or of the queue. */
+enum class RepeatMode { OFF, ALL, ONE }
 
 /**
  * Why playback stopped, in terms the UI can explain. Deliberately engine-neutral: a libmpv engine
@@ -61,6 +71,7 @@ data class PlaybackState(
     val durationMs: Long = 0L,
     val bufferedMs: Long = 0L,
     val speed: Float = 1f,
+    val repeat: RepeatMode = RepeatMode.OFF,
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
     val currentId: Long = -1L,
@@ -140,6 +151,11 @@ interface PlaybackEngine {
 
     /** Takes a file out of the queue. The one playing stays. */
     fun removeFromQueue(index: Int)
+
+    /** Takes the same files in another [order]; what is playing carries on. */
+    fun reorderQueue(order: List<MediaEntry>)
+
+    fun setRepeat(mode: RepeatMode)
 
     /** Tries the current file again after an error. */
     fun retry()

@@ -163,7 +163,7 @@ internal fun PlayerPanel(
 }
 
 @Composable
-private fun SleepChoices(sleep: SleepTimerState, onSleepTimer: (Int?) -> Unit, onSleepAtEnd: () -> Unit) {
+internal fun SleepChoices(sleep: SleepTimerState, onSleepTimer: (Int?) -> Unit, onSleepAtEnd: () -> Unit) {
     // Counts down on screen only while the panel is open; the timer itself runs in the player's
     // service.
     val now by produceState(SystemClock.elapsedRealtime(), sleep.endsAtMs) {

@@ -140,6 +140,11 @@ fallback. Any change to an entity needs a version bump, or installed builds cras
 Music is read by `SongRepository`, only with the audio permission (asked on the Music tab's first
 opening). Songs never get resume positions or history (`PlaybackController.isSong`).
 
+Songs have their own screen, `ui/NowPlayingScreen`, drawn over the library in `MainActivity`; Back
+closes it and the music carries on. `PlayerActivity` opened without a file while a song is loaded
+(the notification tap) hands over to it. Shuffle keeps the unshuffled order in `PlaybackController`;
+repeat lives in the engines and is reset when a video is opened.
+
 ## Critical Invariants
 
 - **Back vs. Home**: Back (`stopPlaybackAndExit`) stops playback, stops `PlaybackService`, and exits. Home / recents leaves playback alive in the background under the notification.

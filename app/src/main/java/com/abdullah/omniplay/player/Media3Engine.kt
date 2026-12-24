@@ -48,13 +48,19 @@ internal fun areTracksFinal(playbackState: Int): Boolean =
 
 /** A queue entry as the shared player holds it. */
 @OptIn(UnstableApi::class)
-internal fun buildMediaItem(id: Long, uri: Uri, title: CharSequence, subtitle: ExternalSubtitle?): MediaItem =
+internal fun buildMediaItem(
+    id: Long,
+    uri: Uri,
+    title: CharSequence,
+    subtitle: ExternalSubtitle?,
+    artist: CharSequence? = null,
+): MediaItem =
     MediaItem.Builder()
         .setUri(uri)
         // The MediaStore id rides along as the media id so resume positions can be keyed
         // to the right file after an automatic transition.
         .setMediaId(id.toString())
-        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).build())
         .apply {
             if (subtitle != null) {
                 // Media3 swaps a replaced item's contents in place when the media itself looks
@@ -168,6 +174,11 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             durationMs = if (duration == C.TIME_UNSET) 0L else duration,
             bufferedMs = player.bufferedPosition.coerceAtLeast(0L),
             speed = player.playbackParameters.speed,
+            repeat = when (player.repeatMode) {
+                Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                else -> RepeatMode.OFF
+            },
             // Read here too: a screen opened onto a file already playing gets no size callback.
             videoWidth = player.videoSize.width,
             videoHeight = player.videoSize.height,
@@ -195,7 +206,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
         if (items.isEmpty()) return
-        val mediaItems = items.map { entry -> buildMediaItem(entry.id, entry.uri, entry.title, entry.subtitle) }
+        val mediaItems = items.map { entry -> buildMediaItem(entry.id, entry.uri, entry.title, entry.subtitle, entry.artist) }
         player.setMediaItems(mediaItems, startIndex.coerceIn(0, items.lastIndex), startPositionMs)
         player.prepare()
         player.playWhenReady = true
@@ -214,6 +225,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             current.localConfiguration?.uri ?: return,
             current.mediaMetadata.title ?: "",
             subtitle,
+            current.mediaMetadata.artist,
         )
         player.replaceMediaItem(index, replacement)
         player.seekTo(index, position)
@@ -231,7 +243,39 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     override fun pause() { player.pause() }
 
-    override fun togglePlay() { if (player.isPlaying) player.pause() else player.play() }
+    override fun togglePlay() {
+        if (player.isPlaying) {
+            player.pause()
+            return
+        }
+        // At the end of the last file, play means start over.
+        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+        player.play()
+    }
+
+    override fun reorderQueue(order: List<MediaEntry>) {
+        val current = player.currentMediaItemIndex
+        val playing = player.currentMediaItem?.mediaId ?: return
+        val at = order.indexOfFirst { it.id.toString() == playing }
+        if (at < 0 || order.size != player.mediaItemCount) return
+        fun items(entries: List<MediaEntry>) =
+            entries.map { buildMediaItem(it.id, it.uri, it.title, it.subtitle, it.artist) }
+        // Built around the file playing, which is never taken out, so it does not stutter.
+        player.removeMediaItems(current + 1, player.mediaItemCount)
+        player.removeMediaItems(0, current)
+        player.addMediaItems(0, items(order.subList(0, at)))
+        player.addMediaItems(items(order.subList(at + 1, order.size)))
+        pushState()
+    }
+
+    override fun setRepeat(mode: RepeatMode) {
+        player.repeatMode = when (mode) {
+            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+        }
+        pushState()
+    }
 
     override fun seekTo(positionMs: Long) {
         val duration = player.duration
@@ -259,6 +303,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             uri = item.localConfiguration?.uri ?: Uri.EMPTY,
             title = item.mediaMetadata.title?.toString().orEmpty(),
             subtitle = subtitle?.let { ExternalSubtitle(it.uri, it.mimeType.orEmpty(), it.label.orEmpty()) },
+            artist = item.mediaMetadata.artist?.toString(),
         )
     }
 

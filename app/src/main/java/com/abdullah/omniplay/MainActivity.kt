@@ -31,6 +31,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +59,7 @@ import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
 import com.abdullah.omniplay.ui.MiniPlayer
 import com.abdullah.omniplay.ui.MusicScreen
+import com.abdullah.omniplay.ui.NowPlayingScreen
 import com.abdullah.omniplay.ui.PartialAccessBanner
 import com.abdullah.omniplay.ui.PlaylistsScreen
 import com.abdullah.omniplay.ui.StateScreen
@@ -69,19 +71,28 @@ import com.abdullah.omniplay.ui.theme.OmniPlayTheme
  */
 class MainActivity : ComponentActivity() {
 
+    /** Set when something outside asks for the Now playing screen. */
+    private var nowPlayingAsked by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) nowPlayingAsked = intent.getBooleanExtra(EXTRA_NOW_PLAYING, false)
         setContent {
             OmniPlayTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    Root()
+                    Root(nowPlayingAsked) { nowPlayingAsked = false }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_NOW_PLAYING, false)) nowPlayingAsked = true
     }
 
     override fun onResume() {
@@ -90,10 +101,14 @@ class MainActivity : ComponentActivity() {
         if (MediaAccess.current(this) != MediaAccess.NONE) MediaRepository.get(this).refresh()
         SongRepository.get(this).refresh()
     }
+
+    companion object {
+        const val EXTRA_NOW_PLAYING = "now_playing"
+    }
 }
 
 @Composable
-private fun Root() {
+private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
     var access by remember { mutableStateOf(MediaAccess.current(context)) }
@@ -173,6 +188,12 @@ private fun Root() {
     // Continue watching row read from this filtered state.
     val state = remember(fullState, hiddenFolders) { fullState.visibleWith(hiddenFolders.keys) }
     var currentTab by rememberSaveable { mutableStateOf(LibraryNavTab.VIDEOS) }
+    var showNowPlaying by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(nowPlayingAsked) {
+        if (!nowPlayingAsked) return@LaunchedEffect
+        showNowPlaying = true
+        onNowPlayingShown()
+    }
 
     val songLibrary by SongRepository.get(context).state.collectAsStateWithLifecycle()
     val songs = remember(songLibrary, hiddenFolders) {
@@ -180,9 +201,11 @@ private fun Root() {
     }
 
     Scaffold(
+        // A screen reader must not reach the library behind the Now playing screen.
+        modifier = if (showNowPlaying) Modifier.clearAndSetSemantics {} else Modifier,
         bottomBar = {
             Column {
-                MiniPlayer(state.videos, songs)
+                MiniPlayer(state.videos, songs, onOpenSong = { showNowPlaying = true })
                 NavigationBar {
                     NavigationBarItem(
                         selected = currentTab == LibraryNavTab.VIDEOS,
@@ -269,6 +292,8 @@ private fun Root() {
         )
         }
     }
+    // Over the library, so that Back returns to it with the music still playing.
+    if (showNowPlaying) NowPlayingScreen(songs, onClose = { showNowPlaying = false })
 }
 
 @Composable

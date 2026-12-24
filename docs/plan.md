@@ -389,7 +389,9 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
 - [x] R3.2 গান স্ক্যান, অনুমতি, Music ট্যাব ও Songs তালিকা।
   ফোনে (RMX3395, Android 14) দেখা: তালিকা, পেছনে চালানো, libmpv-র গান, গান ও ভিডিও বদল, PiP।
   দেখা হয়নি: Android 12 ও পুরনো; libmpv-র গানে notification-এ শিল্পীর নাম আসে না (R3.3)।
-- [ ] R3.3 Now playing, mini player, Back-এর নিয়ম, notification
+- [~] R3.3 Now playing, mini player, Back-এর নিয়ম, notification
+  - এমুলেটরে যাচাই: Now playing, shuffle, এক গান পুনরাবৃত্তি, Back, notification থেকে ফেরা, landscape, গানের পর ভিডিও, mini player থেকে বন্ধ। ফোনে (RMX3395) libmpv গানে play/pause, পরের/আগের, শেষে পরের গান, এক গান পুনরাবৃত্তি, shuffle, Back, media session কমান্ড, বন্ধ করা যাচাই হয়েছে; notification-এর বোতাম হাতে চাপা হয়নি।
+  - favourite, queue, lyrics, equaliser বোতাম নিজ নিজ ধাপে (R3.5, R3.7, R3.8) যোগ হবে।
 - [ ] R3.4 Albums, Artists, Folders, সার্চ ও সাজানো
 - [ ] R3.5 গানের favourites ও প্লেলিস্ট, queue পর্দা
 - [ ] R3.6 queue ফিরিয়ে আনা

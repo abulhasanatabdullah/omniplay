@@ -28,6 +28,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.abdullah.omniplay.MainActivity
 import com.abdullah.omniplay.data.History
 import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.ResumeStore
@@ -66,6 +67,9 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // The notification leads here; for a song the place to be is the library's own screen.
+        if (handOverSong(intent)) return
 
         // Start the session service before touching the player so the notification and the
         // foreground promotion are in place as soon as playback begins.
@@ -110,8 +114,20 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (handOverSong(intent)) return
         setIntent(intent)
         applyIntent(intent)
+    }
+
+    private fun handOverSong(intent: Intent): Boolean {
+        if (mediaUriOf(intent) != null || PlaybackController.currentSongId() == null) return false
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_NOW_PLAYING, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        finish()
+        return true
     }
 
     /**
@@ -331,6 +347,8 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun saveResume() {
+        // A screen that handed a song over never took the engine.
+        if (!this::engine.isInitialized) return
         val state = engine.state.value
         PlaybackController.saveResume(this, state.currentId, state.positionMs, state.durationMs)
     }

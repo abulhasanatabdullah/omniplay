@@ -40,6 +40,14 @@ object ThumbnailCache {
         return bmp
     }
 
+    /** The same cover at full-screen size. Not cached: one at a time is ever on screen. */
+    suspend fun loadLargeArt(context: Context, uri: Uri): Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return withContext(Dispatchers.IO) {
+            runCatching { context.contentResolver.loadThumbnail(uri, Size(1024, 1024), null) }.getOrNull()
+        }
+    }
+
     suspend fun load(context: Context, item: VideoItem): Bitmap? {
         cache.get(item.id)?.let { return it }
         val bmp = withContext(Dispatchers.IO) {
