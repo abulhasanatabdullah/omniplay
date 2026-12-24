@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
@@ -36,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,8 @@ internal fun Controls(
     onScrub: (Float) -> Unit,
     onScrubEnd: () -> Unit,
     onBack: () -> Unit,
+    showScreenshot: Boolean,
+    onScreenshot: () -> Unit,
     onLock: () -> Unit,
     onPip: () -> Unit,
     onRotate: () -> Unit,
@@ -62,6 +67,8 @@ internal fun Controls(
     onResize: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    /** How tall the time and the buttons under the seek bar are, which grows as they wrap. */
+    onButtonsHeight: (Int) -> Unit,
 ) {
     val duration = state.durationMs.coerceAtLeast(1L)
     val fraction = if (scrubFraction >= 0f) scrubFraction else state.positionMs.toFloat() / duration
@@ -104,6 +111,18 @@ internal fun Controls(
             if (showRotate) {
                 IconButton(onClick = onRotate) {
                     Icon(Icons.Rounded.ScreenRotation, contentDescription = stringResource(R.string.player_rotate), tint = Color.White)
+                }
+            }
+            // Up here because the row below is full on a phone held upright.
+            if (showScreenshot) {
+                // Nothing to save until there is a picture: a file still opening, or sound only.
+                val ready = state.videoWidth > 0
+                IconButton(onClick = onScreenshot, enabled = ready) {
+                    Icon(
+                        Icons.Rounded.PhotoCamera,
+                        contentDescription = stringResource(R.string.player_screenshot),
+                        tint = if (ready) Color.White else Color.White.copy(alpha = 0.35f),
+                    )
                 }
             }
             IconButton(onClick = onPip) {
@@ -164,63 +183,70 @@ internal fun Controls(
                 onScrub = onScrub,
                 onScrubEnd = onScrubEnd,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The time and the buttons share a line where they fit; on a narrow screen the buttons
+            // move under the time, and onto a second line of their own rather than being squeezed.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().onSizeChanged { onButtonsHeight(it.height) },
+            ) {
                 Text(
                     "${formatDuration(shownPosition)} / ${formatDuration(state.durationMs)}",
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.align(Alignment.CenterVertically),
                 )
-                Box(Modifier.weight(1f))
-                // Only worth a button when there is something to choose between.
-                if (state.audioTracks.size > 1) {
-                    IconButton(onClick = { onOpenPanel(Panel.AUDIO) }) {
-                        Icon(Icons.Rounded.Audiotrack, contentDescription = stringResource(R.string.player_audio_track), tint = Color.White)
+                FlowRow {
+                    // Only worth a button when there is something to choose between.
+                    if (state.audioTracks.size > 1) {
+                        IconButton(onClick = { onOpenPanel(Panel.AUDIO) }) {
+                            Icon(Icons.Rounded.Audiotrack, contentDescription = stringResource(R.string.player_audio_track), tint = Color.White)
+                        }
                     }
-                }
-                if (state.hasNext || state.hasPrevious) {
-                    IconButton(onClick = { onOpenPanel(Panel.QUEUE) }) {
+                    if (state.hasNext || state.hasPrevious) {
+                        IconButton(onClick = { onOpenPanel(Panel.QUEUE) }) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.PlaylistPlay,
+                                contentDescription = stringResource(R.string.player_up_next),
+                                tint = Color.White,
+                            )
+                        }
+                    }
+                    // Always there: it is also how a subtitle file gets added to a video that has none.
+                    IconButton(onClick = { onOpenPanel(Panel.SUBTITLES) }) {
+                        Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.player_subtitles), tint = Color.White)
+                    }
+                    // The A / A-B label sits on the icon rather than beside it, so the buttons to its
+                    // right do not shift when it appears (a second tap would miss).
+                    Box {
+                        IconButton(onClick = onCycleLoop) {
+                            Icon(
+                                Icons.Rounded.Repeat,
+                                contentDescription = stringResource(R.string.player_ab_repeat),
+                                tint = if (state.loopStartMs >= 0) Amber else Color.White,
+                            )
+                        }
+                        if (state.loopStartMs >= 0) {
+                            Text(
+                                if (state.loopEndMs >= 0) "A-B" else "A",
+                                color = Amber,
+                                fontSize = 10.sp,
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp),
+                            )
+                        }
+                    }
+                    IconButton(onClick = { onOpenPanel(Panel.SLEEP) }) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.PlaylistPlay,
-                            contentDescription = stringResource(R.string.player_up_next),
-                            tint = Color.White,
+                            Icons.Rounded.Bedtime,
+                            contentDescription = stringResource(R.string.player_sleep_timer),
+                            tint = if (state.sleepTimer.active) Amber else Color.White,
                         )
                     }
-                }
-                // Always there: it is also how a subtitle file gets added to a video that has none.
-                IconButton(onClick = { onOpenPanel(Panel.SUBTITLES) }) {
-                    Icon(Icons.Rounded.Subtitles, contentDescription = stringResource(R.string.player_subtitles), tint = Color.White)
-                }
-                // The A / A-B label sits on the icon rather than beside it, so the buttons to its
-                // right do not shift when it appears (a second tap would miss).
-                Box {
-                    IconButton(onClick = onCycleLoop) {
-                        Icon(
-                            Icons.Rounded.Repeat,
-                            contentDescription = stringResource(R.string.player_ab_repeat),
-                            tint = if (state.loopStartMs >= 0) Amber else Color.White,
-                        )
+                    IconButton(onClick = { onOpenPanel(Panel.SPEED) }) {
+                        Icon(Icons.Rounded.Speed, contentDescription = stringResource(R.string.player_speed), tint = Color.White)
                     }
-                    if (state.loopStartMs >= 0) {
-                        Text(
-                            if (state.loopEndMs >= 0) "A-B" else "A",
-                            color = Amber,
-                            fontSize = 10.sp,
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp),
-                        )
+                    IconButton(onClick = onResize) {
+                        Icon(Icons.Rounded.AspectRatio, contentDescription = stringResource(R.string.player_resize), tint = Color.White)
                     }
-                }
-                IconButton(onClick = { onOpenPanel(Panel.SLEEP) }) {
-                    Icon(
-                        Icons.Rounded.Bedtime,
-                        contentDescription = stringResource(R.string.player_sleep_timer),
-                        tint = if (state.sleepTimer.active) Amber else Color.White,
-                    )
-                }
-                IconButton(onClick = { onOpenPanel(Panel.SPEED) }) {
-                    Icon(Icons.Rounded.Speed, contentDescription = stringResource(R.string.player_speed), tint = Color.White)
-                }
-                IconButton(onClick = onResize) {
-                    Icon(Icons.Rounded.AspectRatio, contentDescription = stringResource(R.string.player_resize), tint = Color.White)
                 }
             }
         }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_screenshot">Save picture</string>
+    <string name="screenshot_saved">Saved to Pictures/OmniPlay</string>
+    <string name="screenshot_failed">Couldn\'t save the picture</string>
+    <string name="screenshot_no_space">Not enough space for the picture</string>
+    <string name="screenshot_protected">This video can\'t be captured</string>
+</resources>
