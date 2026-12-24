@@ -30,6 +30,7 @@ class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
     private var mpvBridge: MpvSessionPlayer? = null
+    private var equaliser: EqualiserSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
@@ -53,6 +54,7 @@ class PlaybackService : MediaSessionService() {
             // MediaController cannot render video, so the activity drives the player directly.
             // Without this the service never goes foreground and no notification is ever posted.
             .also { addSession(it) }
+        equaliser = EqualiserSession(this, PlayerHolder.get(this))
 
         scope.launch {
             MpvHolder.active.combine(MpvHolder.inUse) { mpv, inUse -> mpv.takeIf { inUse } }
@@ -96,6 +98,8 @@ class PlaybackService : MediaSessionService() {
         mpvBridge = null
         PlaybackController.release()
         MpvHolder.release()
+        equaliser?.release()
+        equaliser = null
         PlayerHolder.release()
         super.onDestroy()
     }

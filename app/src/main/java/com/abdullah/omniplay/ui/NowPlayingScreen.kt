@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -42,7 +43,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,37 +71,26 @@ import com.abdullah.omniplay.player.PlaybackState
 import com.abdullah.omniplay.player.RepeatMode
 import com.abdullah.omniplay.player.SeekBar
 import com.abdullah.omniplay.player.SleepChoices
-import kotlinx.coroutines.delay
-
-private const val POLL_MS = 500L
 
 /** The song playing, full screen. Closes itself once no song is loaded. */
 @Composable
 fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
-    // Playback can be stopped from the notification, which tells no screen.
-    val loaded by produceState(PlaybackController.currentSongId() != null) {
-        while (true) {
-            value = PlaybackController.currentSongId() != null
-            delay(POLL_MS)
-        }
-    }
-    LaunchedEffect(loaded) { if (!loaded) onClose() }
-    if (!loaded || PlaybackController.currentSongId() == null) return
+    val engine = rememberSongEngine(onClose) ?: return
 
     val context = LocalContext.current
-    val engine = remember { PlaybackController.engine(context) }
     val state by engine.state.collectAsState()
     val shuffled by PlaybackController.shuffled.collectAsState()
     val song = songs.find { it.id == state.currentId }
     var sleepSheet by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
     val favourites = remember { Favourites.get(context) }
     val favouriteIds by favourites.ids.collectAsState()
 
     Surface(
-        // Behind the queue this screen is out of sight, so out of a screen reader's way too.
-        Modifier.fillMaxSize().then(if (showQueue) Modifier.clearAndSetSemantics {} else Modifier),
+        // Behind the queue or the lyrics it is out of sight, so out of a screen reader's way too.
+        Modifier.fillMaxSize().then(if (showQueue || showLyrics) Modifier.clearAndSetSemantics {} else Modifier),
         color = MaterialTheme.colorScheme.background,
     ) {
         Column(Modifier.systemBarsPadding()) {
@@ -177,6 +166,14 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                            IconButton(onClick = { showLyrics = true }) {
+                                Icon(
+                                    Icons.Rounded.Lyrics,
+                                    contentDescription = stringResource(R.string.lyrics_title),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            EqualiserButton()
                             IconButton(onClick = { sleepSheet = true }) {
                                 Icon(
                                     Icons.Rounded.Bedtime,
@@ -207,6 +204,9 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
     }
 
     if (showQueue) QueueScreen(songs, onClose = { showQueue = false })
+    if (showLyrics) {
+        LyricsScreen(engine, titleOf = { id -> songs.find { it.id == id }?.title }, onClose = { showLyrics = false })
+    }
 
     if (sleepSheet) {
         @OptIn(ExperimentalMaterial3Api::class)

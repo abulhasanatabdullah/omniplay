@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.IntentSender
 import android.os.Build
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +60,7 @@ import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.media.VideoFileActions
 import com.abdullah.omniplay.player.MediaEntry
 import com.abdullah.omniplay.player.NowPlayingControl
+import com.abdullah.omniplay.player.PlaybackController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -268,14 +268,14 @@ fun LibraryScreen(
         }
     }
 
-    BackHandler(enabled = isSearchActive) { closeSearch() }
+    LibraryBackHandler(enabled = isSearchActive) { closeSearch() }
 
-    BackHandler(enabled = !isSearchActive && currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
+    LibraryBackHandler(enabled = !isSearchActive && currentTab == LibraryNavTab.FOLDERS && openFolder != null) {
         openFolderKey = null
     }
 
     val selected = remember(state.videos, selectedIds) { state.videos.filter { it.id in selectedIds } }
-    BackHandler(enabled = selected.isNotEmpty()) { clearSelection() }
+    LibraryBackHandler(enabled = selected.isNotEmpty()) { clearSelection() }
 
     Scaffold(
         topBar = {
@@ -529,8 +529,11 @@ fun LibraryScreen(
             selectedVideoForInfo = null
             onOpen(video, currentVideos)
         }
-        // Only offered while something else is loaded for it to follow.
-        val nowPlayingId = remember(video.id) { NowPlayingControl.read()?.id }
+        // Only offered while another video is loaded for it to follow: in a song queue it would
+        // play as sound alone, from the start, and lose its saved position.
+        val nowPlayingId = remember(video.id) {
+            NowPlayingControl.read()?.id?.takeUnless { PlaybackController.isSong(it) }
+        }
         VideoInfoSheet(
             item = video,
             onDismiss = { selectedVideoForInfo = null },

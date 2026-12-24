@@ -42,7 +42,7 @@ class MpvSessionPlayer(private val engine: MpvEngine) : SimpleBasePlayer(Looper.
             engine.state.collect { s ->
                 val key = listOf(
                     s.currentId, s.currentTitle, s.durationMs, s.playing, s.buffering, s.ready,
-                    s.error, s.hasNext, s.hasPrevious, s.speed,
+                    s.error, s.hasNext, s.hasPrevious, s.speed, engine.playWhenReady,
                 )
                 // The notification extrapolates the position while playing, so only tell
                 // Media3 about it again when it jumped (a seek), not on every tick.
@@ -83,7 +83,8 @@ class MpvSessionPlayer(private val engine: MpvEngine) : SimpleBasePlayer(Looper.
 
         val builder = State.Builder()
             .setAvailableCommands(commands.build())
-            .setPlayWhenReady(s.playing || s.buffering, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            // What is wanted, not what sounds: between two files the service must stay in the foreground.
+            .setPlayWhenReady(engine.playWhenReady, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
             .setPlaybackParameters(PlaybackParameters(s.speed))
             .setPlaybackState(
                 when {

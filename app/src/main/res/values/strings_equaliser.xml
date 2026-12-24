@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="equaliser_open">Equaliser</string>
+    <string name="equaliser_missing">This phone has no equaliser that OmniPlay can open</string>
+    <string name="equaliser_not_for_this_song">The phone\'s equaliser can\'t change this song right now</string>
+    <string name="equaliser_not_ready">The sound is not ready yet. Try again in a moment</string>
+</resources>

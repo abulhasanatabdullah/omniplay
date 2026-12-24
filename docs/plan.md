@@ -392,11 +392,21 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
 - [~] R3.3 Now playing, mini player, Back-এর নিয়ম, notification
   - এমুলেটরে যাচাই: Now playing, shuffle, এক গান পুনরাবৃত্তি, Back, notification থেকে ফেরা, landscape, গানের পর ভিডিও, mini player থেকে বন্ধ। ফোনে (RMX3395) libmpv গানে play/pause, পরের/আগের, শেষে পরের গান, এক গান পুনরাবৃত্তি, shuffle, Back, media session কমান্ড, বন্ধ করা যাচাই হয়েছে; notification-এর বোতাম হাতে চাপা হয়নি।
   - favourite, queue, lyrics, equaliser বোতাম নিজ নিজ ধাপে (R3.5, R3.7, R3.8) যোগ হবে।
+  - কোড হয়েছে, ডিভাইসে যাচাই বাকি: Now playing খোলা থাকলে পেছনের পর্দা Back ধরে না (ফোন ঘোরানোর পরও); গান লোড থাকলে ভিডিওতে "Play next" দেখায় না।
 - [~] R3.4 Albums, Artists, Folders, সার্চ ও সাজানো
 - [~] R3.5 গানের favourites ও প্লেলিস্ট, queue পর্দা
+  - queue-তে সারি টেনে কিনারায় ধরলে তালিকা scroll হয়; শেষ পর্যন্ত বেজে থেমে যাওয়া queue-তে "Play next" বা "Add to queue" দিলে গানটা বাজতে শুরু করে। এমুলেটরে দুটোই যাচাই হয়েছে। ফোনে (RMX3395, ২০২৬-১২-২৪): সারি টেনে সরানো, বাদ দেওয়া, চাপ দিয়ে চালানো, নতুন ক্রমে পরের গান, libmpv-তে শেষ হওয়ার পর "Play next"। ফোনে লম্বা queue-র কিনারায় scroll দেখা হয়নি।
 - [~] R3.6 queue ফিরিয়ে আনা
-- [ ] R3.7 lyrics
-- [ ] R3.8 equaliser
+- [~] R3 রিভিউয়ের প্লেব্যাক ঠিক করা (`fix/r3-engine-bugs`)
+  - না-চলা গান বাদ দিয়ে পরেরটায় যাওয়া, থামা বা error-এর পর play, libmpv-তে ফেরানো queue নিজে না বাজা, engine বদলে sleep timer ও ভিডিওর speed থাকা, audio focus, হারানো ফাইল, file descriptor। গান লোড থাকলে mini player থাকে, শেষ হয়ে গেলেও।
+  - ফোনে (RMX3395, Android 14, ২০২৬-১২-২৪) যাচাই: ফেরানো WMA queue নিঃশব্দে থামা থাকে ও audio focus নেয় না; WMA থেকে WMA-তে focus থাকে; হারানো WMA বাদ দিয়ে পরেরটা চলে; "ফাইলের শেষে" timer দুই দিকেই ও ১৫ মিনিটের timer Media3 থেকে libmpv-তে টেকে; ভিডিওর ১.৫× পরের ভিডিওতে থাকে, গানে ১×; ১২ বার গান বদলে file descriptor বাড়েনি; Home-এ থাকা অবস্থায় গান বদলালে service foreground থাকে।
+  - এমুলেটরে (Media3) যাচাই: stop-এর পর play, না-চলা গান বাদ দেওয়া, সব গান হারালে থেমে যাওয়া।
+  - বাকি: অন্য অ্যাপ বা কল audio focus নিলে থামা, পর্দা নেভানো অবস্থায় engine বদল।
+- [x] R3.7 lyrics
+  - ফোনে (RMX3395, ২০২৬-১২-২৪) যাচাই: m4a-র ভেতরের বাংলা lyrics সময় ধরে এগোয়, লাইনে চাপলে গান সেখানে যায়, WMA গানে `.lrc` বেছে নেওয়া ও সরানো। libmpv-র গানে পর্দা ফাঁকা থেকে যেত, সেটা এখানেই ধরা পড়ে ঠিক হয়েছে। mp3/flac-এর ভেতরের lyrics শুধু এমুলেটরে দেখা।
+  - সীমাবদ্ধতা: libmpv queue ধরলে পরের সব গানও libmpv-তেই চলে, তাই সেগুলোর ভেতরের lyrics ও ফোনের equaliser পাওয়া যায় না।
+- [~] R3.8 equaliser
+  - ফোনে (RMX3395, ২০২৬-১২-২৪) যাচাই: mp3-তে ফোনের Dolby Atmos পর্দা খোলে ও Back-এ ফেরা যায়; libmpv-র গানে বার্তা দেখায় (লম্বা বার্তা কেটে যেত, ছোট করা হয়েছে)। বাকি: শব্দ সত্যিই বদলায় কি না কানে শোনা।
 
 পরে: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
 

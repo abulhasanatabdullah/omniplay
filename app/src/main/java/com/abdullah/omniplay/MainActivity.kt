@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ import com.abdullah.omniplay.player.PlaybackController
 import com.abdullah.omniplay.player.PlayerActivity
 import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
+import com.abdullah.omniplay.ui.LocalLibraryCovered
 import com.abdullah.omniplay.ui.MiniPlayer
 import com.abdullah.omniplay.ui.MusicScreen
 import com.abdullah.omniplay.ui.NowPlayingScreen
@@ -210,6 +212,7 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
         onPauseOrDispose {}
     }
 
+    CompositionLocalProvider(LocalLibraryCovered provides showNowPlaying) {
     Scaffold(
         // A screen reader must not reach the library behind the Now playing screen.
         modifier = if (showNowPlaying) Modifier.clearAndSetSemantics {} else Modifier,
@@ -302,6 +305,7 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
             onOpen = { item, queue -> openPlayer(activity, item, queue) },
         )
         }
+    }
     }
     // Over the library, so that Back returns to it with the music still playing.
     if (showNowPlaying) NowPlayingScreen(songs, onClose = { showNowPlaying = false })

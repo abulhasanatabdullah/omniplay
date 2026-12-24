@@ -1,6 +1,5 @@
 package com.abdullah.omniplay.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -164,7 +163,7 @@ fun MusicScreen(library: SongLibrary, songs: List<Song>, modifier: Modifier = Mo
         searching = false
         query = ""
     }
-    BackHandler(enabled = searching, onBack = closeSearch)
+    LibraryBackHandler(enabled = searching, onBack = closeSearch)
 
     Scaffold(
         topBar = {

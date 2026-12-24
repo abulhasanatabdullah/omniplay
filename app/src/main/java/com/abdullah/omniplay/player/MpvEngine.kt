@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.SurfaceHolder
@@ -69,6 +70,8 @@ class MpvEngine(context: Context) : PlaybackEngine {
         // Stay on the last frame at the end instead of going idle; eof-reached tells us.
         it.setOptionString("keep-open", "yes")
         it.setOptionString("volume-max", "200")
+        // Nothing sounds until a load or play() asks for it.
+        it.setOptionString("pause", "yes")
         it.init()
     }
 
@@ -106,8 +109,30 @@ class MpvEngine(context: Context) : PlaybackEngine {
     /** Bumped on every load, so a slow source lookup for an old file cannot start over a newer one. */
     private var loadToken = 0
 
+    /**
+     * True from the moment a file is asked for until mpv starts opening it. What mpv still reports
+     * in that time (position, end of file, an error) is about the file before, not this one.
+     */
+    private var awaitingStart = false
+
+    /** Whether playback is wanted, even while a file is still being looked up or opened. */
+    var playWhenReady = false
+        private set
+
     private var pausedForCache = false
-    private var userPaused = false
+
+    /** mpv's own pause flag, as last reported. It also pauses itself at the end of a file. */
+    private var mpvPaused = true
+
+    /**
+     * Whether the queue has played to its end and stopped there. mpv pauses itself at the end
+     * (`keep-open`), so its pause flag cannot tell this from the user's pause.
+     */
+    var playedOut = false
+        private set
+
+    /** Whether the last seek was made while paused: reaching the end that way is not playing to it. */
+    private var soughtPaused = false
     private var released = false
     private var sleepTask: Runnable? = null
 
@@ -129,21 +154,22 @@ class MpvEngine(context: Context) : PlaybackEngine {
             main.post {
                 when (property) {
                     "pause" -> {
-                        userPaused = value
-                        if (!value) requestAudioFocus()
+                        mpvPaused = value
+                        if (!value) soughtPaused = false
                         publishPlaying()
                     }
                     "paused-for-cache" -> {
                         pausedForCache = value
                         publishPlaying()
                     }
-                    "eof-reached" -> if (value) onEndOfFile()
+                    "eof-reached" -> if (value && !awaitingStart) onEndOfFile()
                 }
             }
         }
 
         override fun eventProperty(property: String, value: Double) {
             main.post {
+                if (awaitingStart && property in FILE_PROPERTIES) return@post
                 when (property) {
                     "time-pos" -> onPosition((value * 1000).toLong())
                     "duration" -> _state.update { it.copy(durationMs = (value * 1000).toLong()) }
@@ -164,11 +190,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
         override fun eventEndFile(reason: Int, error: Int) {
             if (reason != MpvEndFileReason.MPV_END_FILE_REASON_ERROR) return
-            main.post {
-                _state.update {
-                    it.copy(error = error.toPlaybackError(), errorDetail = "libmpv error $error", playing = false)
-                }
-            }
+            main.post { if (!awaitingStart) onFailed(error.toPlaybackError(), "libmpv error $error") }
         }
     }
 
@@ -199,13 +221,13 @@ class MpvEngine(context: Context) : PlaybackEngine {
             if (released) return@post
             when (change) {
                 AudioManager.AUDIOFOCUS_LOSS -> {
-                    resumeOnFocusGain = false
-                    mpv.setPropertyBoolean("pause", true)
+                    pause()
                     abandonAudioFocus()
                 }
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                    resumeOnFocusGain = !userPaused
-                    mpv.setPropertyBoolean("pause", true)
+                    val wasPlaying = playWhenReady
+                    pause()
+                    resumeOnFocusGain = wasPlaying
                 }
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                     ducked = true
@@ -216,7 +238,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
                     applyVolume()
                     if (resumeOnFocusGain) {
                         resumeOnFocusGain = false
-                        mpv.setPropertyBoolean("pause", false)
+                        startSounding()
                     }
                 }
             }
@@ -242,11 +264,17 @@ class MpvEngine(context: Context) : PlaybackEngine {
     private fun abandonAudioFocus() {
         focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         focusRequest = null
+        resumeOnFocusGain = false
+        // Nobody will say that the ducking is over any more.
+        if (ducked) {
+            ducked = false
+            applyVolume()
+        }
     }
 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (!released) mpv.setPropertyBoolean("pause", true)
+            if (!released) pause()
         }
     }
 
@@ -316,16 +344,24 @@ class MpvEngine(context: Context) : PlaybackEngine {
      */
     val hasMedia: Boolean get() = queue.isNotEmpty()
 
-    override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
+    override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) =
+        load(items, startIndex, startPositionMs, play = true)
+
+    /** Replaces the queue. With [play] false the file opens paused and takes no audio focus. */
+    fun load(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long, play: Boolean) {
         if (items.isEmpty()) return
         queue = items
         index = startIndex.coerceIn(0, items.lastIndex)
-        load(startPositionMs)
+        load(startPositionMs, play)
     }
 
-    private fun load(startMs: Long) {
+    private fun load(startMs: Long, play: Boolean = true) {
         val entry = queue.getOrNull(index) ?: return
         val token = ++loadToken
+        awaitingStart = true
+        playWhenReady = play
+        playedOut = false
+        soughtPaused = false
         _state.update {
             it.copy(
                 currentId = entry.id,
@@ -344,27 +380,56 @@ class MpvEngine(context: Context) : PlaybackEngine {
         }
         scope.launch {
             val source = withContext(Dispatchers.IO) { sourceFor(entry.uri, entry.id) }
-            if (token != loadToken || released) return@launch
-            if (source == null) {
-                _state.update { it.copy(error = PlaybackError.SourceUnavailable) }
+            if (token != loadToken || released) {
+                source?.close()
                 return@launch
             }
-            mpv.setPropertyBoolean("pause", false)
-            if (startMs > 0) {
-                mpv.command(arrayOf("loadfile", source, "replace", "-1", "start=${startMs / 1000.0}"))
-            } else {
-                mpv.command(arrayOf("loadfile", source, "replace"))
+            if (source == null) {
+                // The file before this one may still be sounding.
+                mpv.command(arrayOf("stop"))
+                onFailed(PlaybackError.SourceUnavailable, null)
+                return@launch
             }
+            // Asked now, not when the load began: the user may have paused in the meantime.
+            if (!playWhenReady) mpv.setPropertyBoolean("pause", true)
+            val url = source.url()
+            if (startMs > 0) {
+                mpv.command(arrayOf("loadfile", url, "replace", "-1", "start=${startMs / 1000.0}"))
+            } else {
+                mpv.command(arrayOf("loadfile", url, "replace"))
+            }
+            // After the load: at the end of a file mpv would put its own pause straight back.
+            if (playWhenReady) startSounding()
+        }
+    }
+
+    private fun onFailed(error: PlaybackError, detail: String?) {
+        abandonAudioFocus()
+        _state.update { it.copy(error = error, errorDetail = detail, playing = false) }
+    }
+
+    /** A file as mpv can open it: a path, or a descriptor that is ours until [url] is called. */
+    private class Source(private val path: String?, private val descriptor: ParcelFileDescriptor? = null) {
+
+        /**
+         * What to hand mpv, once only. With `fdclose://` mpv owns the descriptor and closes it with
+         * the file; detaching it here means that nothing on this side ever does.
+         */
+        fun url(): String = path ?: "fdclose://${descriptor!!.detachFd()}"
+
+        /** For a load that was overtaken before mpv got the file. */
+        fun close() {
+            runCatching { descriptor?.close() }
         }
     }
 
     /**
      * What to hand mpv for a file. A library video is opened by its path (the app may read media
      * files by path with the media permission, and mpv wants a path). Anything else gets a file
-     * descriptor, which mpv closes itself. Blocking: call off the main thread.
+     * descriptor. Blocking: call off the main thread.
      */
-    private fun sourceFor(uri: Uri, id: Long): String? {
-        if (uri.scheme == "file") return uri.path
+    private fun sourceFor(uri: Uri, id: Long): Source? {
+        if (uri.scheme == "file") return uri.path?.let { Source(it) }
         if (uri.scheme == "content" && uri.authority == MediaStore.AUTHORITY) {
             val rowId = if (id >= 0) id else runCatching { ContentUris.parseId(uri) }.getOrNull()
             if (rowId != null) {
@@ -374,12 +439,11 @@ class MpvEngine(context: Context) : PlaybackEngine {
                         arrayOf(MediaStore.Video.Media.DATA), null, null, null,
                     )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
                 }.getOrNull()
-                if (!path.isNullOrEmpty() && File(path).canRead()) return path
+                if (!path.isNullOrEmpty() && File(path).canRead()) return Source(path)
             }
         }
-        val pfd = runCatching { appContext.contentResolver.openFileDescriptor(uri, "r") }.getOrNull()
-            ?: return null
-        return "fd://${pfd.detachFd()}"
+        return runCatching { appContext.contentResolver.openFileDescriptor(uri, "r") }.getOrNull()
+            ?.let { Source(path = null, descriptor = it) }
     }
 
     override fun next() {
@@ -400,11 +464,14 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     override fun previous() {
         // Match every other player: restart the current file unless already near its start.
-        if (_state.value.positionMs > 3_000L || index == 0) seekTo(0L)
-        else {
-            index--
-            load(0L)
+        val restart = _state.value.positionMs > 3_000L || index == 0
+        // A file that failed is not open, so there is nothing to seek in.
+        if (restart && _state.value.error == null) {
+            seekTo(0L)
+            return
         }
+        if (!restart) index--
+        load(0L)
     }
 
     override fun queue(): List<MediaEntry> = queue
@@ -415,6 +482,13 @@ class MpvEngine(context: Context) : PlaybackEngine {
         if (index !in queue.indices) return
         this.index = index
         load(0L)
+    }
+
+    /** Moves on from a file that failed. A queue waiting paused keeps waiting. */
+    fun skipTo(index: Int) {
+        if (index !in queue.indices) return
+        this.index = index
+        load(0L, playWhenReady)
     }
 
     override fun insertInQueue(index: Int, entry: MediaEntry) {
@@ -450,11 +524,16 @@ class MpvEngine(context: Context) : PlaybackEngine {
     }
 
     private fun onStartFile() {
+        awaitingStart = false
+        // Play may have been pressed after mpv got the file and before it said so.
+        if (playWhenReady) startSounding()
         _state.update { it.copy(ready = false) }
     }
 
     private fun onFileLoaded() {
         _state.update { it.copy(ready = true, error = null) }
+        // mpv reports its pause flag only when it changes, which it may not have done.
+        publishPlaying()
         queue.getOrNull(index)?.subtitle?.let { addSubtitle(it) }
         refreshTracks()
         applySubtitleStyle()
@@ -464,36 +543,60 @@ class MpvEngine(context: Context) : PlaybackEngine {
         val s = _state.value
         if (s.sleepTimer.atEndOfFile) {
             clearSleep()
-            mpv.setPropertyBoolean("pause", true)
+            pause()
             return
         }
-        if (s.repeat == RepeatMode.ONE) load(0L)
+        // Brought to its end while paused, a file does not set the next one off.
+        if (s.repeat == RepeatMode.ONE) load(0L, playWhenReady)
         else if (index < queue.lastIndex || s.repeat == RepeatMode.ALL) {
             index = (index + 1) % queue.size
-            load(0L)
-        } else _state.update { it.copy(playing = false) }
+            load(0L, playWhenReady)
+        } else {
+            playedOut = !soughtPaused
+            playWhenReady = false
+            _state.update { it.copy(playing = false) }
+        }
     }
 
     // ---- transport --------------------------------------------------------------------------
 
     override fun play() {
-        if (_state.value.error != null) return
+        if (queue.isEmpty()) return
+        if (_state.value.error != null) {
+            retry()
+            return
+        }
+        playWhenReady = true
+        // Not open yet: it starts when it is.
+        if (awaitingStart) return
         // At the end of the last file, play means start over.
         if (mpv.getPropertyBoolean("eof-reached") == true) seekTo(0L)
+        startSounding()
+    }
+
+    /** The one place that unpauses mpv, so that nothing sounds without asking for audio focus. */
+    private fun startSounding() {
+        playWhenReady = true
+        requestAudioFocus()
         mpv.setPropertyBoolean("pause", false)
     }
 
     override fun pause() {
+        playWhenReady = false
+        // A pause during a call, say, is not undone when the call ends.
+        resumeOnFocusGain = false
         mpv.setPropertyBoolean("pause", true)
     }
 
     override fun togglePlay() {
-        if (userPaused) play() else pause()
+        if (playWhenReady && _state.value.error == null) pause() else play()
     }
 
     override fun seekTo(positionMs: Long) {
         val duration = _state.value.durationMs
         val target = if (duration > 0) positionMs.coerceIn(0L, duration) else positionMs.coerceAtLeast(0L)
+        playedOut = false
+        soughtPaused = mpvPaused
         mpv.command(arrayOf("seek", (target / 1000.0).toString(), "absolute"))
         _state.update { it.copy(positionMs = target) }
     }
@@ -507,7 +610,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     private fun publishPlaying() {
         _state.update {
-            it.copy(playing = !userPaused && !pausedForCache && it.error == null, buffering = pausedForCache)
+            it.copy(playing = !mpvPaused && !pausedForCache && it.error == null, buffering = pausedForCache)
         }
     }
 
@@ -545,10 +648,22 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     override fun setSleepTimer(minutes: Int?) {
         clearSleep()
-        if (minutes == null) return
-        val delayMs = minutes * 60_000L
+        if (minutes != null) startSleep(minutes * 60_000L)
+    }
+
+    /** Takes over a timer set while the other engine was playing. */
+    fun carrySleepTimer(timer: SleepTimerState) = when {
+        timer.atEndOfFile -> setSleepAtEndOfFile()
+        timer.endsAtMs >= 0 -> {
+            clearSleep()
+            startSleep(timer.remainingMs(SystemClock.elapsedRealtime()))
+        }
+        else -> clearSleep()
+    }
+
+    private fun startSleep(delayMs: Long) {
         val task = Runnable {
-            mpv.setPropertyBoolean("pause", true)
+            pause()
             clearSleep()
         }
         sleepTask = task
@@ -663,8 +778,14 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     override fun stop() {
         loadToken++
+        awaitingStart = false
+        playedOut = false
         queue = emptyList()
+        clearSleep()
+        pause()
         mpv.command(arrayOf("stop"))
+        // mpv keeps its speed from file to file; the next one must not inherit it.
+        mpv.setPropertyDouble("speed", 1.0)
         abandonAudioFocus()
         _state.update { PlaybackState() }
     }
@@ -700,5 +821,8 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     private companion object {
         const val POSITION_STEP_MS = 150L
+
+        /** What mpv reports about the file that is open. */
+        val FILE_PROPERTIES = setOf("time-pos", "duration", "demuxer-cache-time")
     }
 }
