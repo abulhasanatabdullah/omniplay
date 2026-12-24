@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,6 +54,12 @@ import com.abdullah.omniplay.data.moved
 import com.abdullah.omniplay.player.MediaEntry
 
 private val QUEUE_ROW_HEIGHT = 64.dp
+
+/** Rows scrolled in a second while a dragged row is held right at an edge. */
+private const val EDGE_ROWS_PER_SECOND = 10f
+
+/** A frame later than this scrolls no further, so that a stutter does not make the list jump. */
+private const val MAX_FRAME_NANOS = 50_000_000L
 
 /** A queued song with a key that stays unique when the same song is queued twice. */
 private data class Queued(val key: String, val entry: MediaEntry)
@@ -113,23 +121,59 @@ private fun QueueRows(
     // The order on screen while a drag is going on; given to the player when the finger lifts.
     val order = remember(queue) { queue.toMutableStateList() }
     var dragged by remember(queue) { mutableStateOf<String?>(null) }
-    var offset by remember(queue) { mutableFloatStateOf(0f) }
+    // Where the finger wants the top of the dragged row, from the top of the list on screen, and
+    // where that was when it took the row. Scrolling the list changes neither.
+    var held by remember(queue) { mutableFloatStateOf(0f) }
+    var heldFrom by remember(queue) { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     // Grows with large text. All rows stay equally tall, which the drag relies on.
     val rowHeight = QUEUE_ROW_HEIGHT * density.fontScale.coerceAtLeast(1f)
-    val rowPx = with(density) { rowHeight.toPx() }
+    val rowPx = with(density) { rowHeight.roundToPx() }.toFloat()
     val list = rememberLazyListState(
         initialFirstVisibleItemIndex = queue.indexOfFirst { it.key == playingKey }.coerceAtLeast(0),
     )
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
 
+    fun scrolled() = list.firstVisibleItemIndex * rowPx + list.firstVisibleItemScrollOffset
+    fun shown() = shownTop(held, rowPx, list.layoutInfo.viewportSize.height.toFloat())
+
+    /** Moves the dragged row to the place it is held over. */
+    fun settle() {
+        val at = order.indexOfFirst { it.key == dragged }
+        if (at < 0) return
+        val to = dropIndex(shown(), scrolled(), rowPx, order.lastIndex)
+        if (to == at) return
+        val next = order.toList().moved(at, to)
+        order.clear()
+        order.addAll(next)
+        // The list would otherwise follow its first visible row to that row's new place.
+        list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+    }
+
     fun finish() {
+        settle()
         val from = queue.indexOfFirst { it.key == dragged }
         val to = order.indexOfFirst { it.key == dragged }
         dragged = null
-        offset = 0f
         if (from >= 0 && to >= 0 && from != to) onMove(from, to)
+    }
+
+    LaunchedEffect(order, dragged) {
+        if (dragged == null) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            // Inside the frame, and the scroll before the move: both then show in this same frame,
+            // and the scroll always works on rows that have been laid out in their present order.
+            withFrameNanos { now ->
+                val seconds = (now - last).coerceAtMost(MAX_FRAME_NANOS) / 1e9f
+                last = now
+                val viewport = list.layoutInfo.viewportSize.height.toFloat()
+                val speed = edgeScroll(held, held - heldFrom, rowPx, viewport)
+                if (speed != 0f) list.dispatchRawDelta(speed * EDGE_ROWS_PER_SECOND * rowPx * seconds)
+                settle()
+            }
+        }
     }
 
     LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
@@ -147,7 +191,7 @@ private fun QueueRows(
                 color = MaterialTheme.colorScheme.background,
                 modifier = Modifier
                     .zIndex(if (moving) 1f else 0f)
-                    .graphicsLayer { translationY = if (moving) offset else 0f },
+                    .graphicsLayer { translationY = if (moving) shown() + scrolled() - index * rowPx else 0f },
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -166,20 +210,16 @@ private fun QueueRows(
                             .size(48.dp)
                             .pointerInput(item.key, order) {
                                 detectVerticalDragGestures(
-                                    onDragStart = { dragged = item.key; offset = 0f },
+                                    onDragStart = {
+                                        held = order.indexOfFirst { it.key == item.key } * rowPx - scrolled()
+                                        heldFrom = held
+                                        dragged = item.key
+                                    },
                                     onDragEnd = ::finish,
                                     onDragCancel = ::finish,
                                 ) { change, amount ->
                                     change.consume()
-                                    offset += amount
-                                    val at = order.indexOfFirst { it.key == item.key }
-                                    val step = if (offset > rowPx / 2) 1 else if (offset < -rowPx / 2) -1 else 0
-                                    if (step != 0 && at + step in order.indices) {
-                                        val next = order.toList().moved(at, at + step)
-                                        order.clear()
-                                        order.addAll(next)
-                                        offset -= step * rowPx
-                                    }
+                                    held += amount
                                 }
                             }
                             .padding(12.dp),

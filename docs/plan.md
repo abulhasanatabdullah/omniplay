@@ -394,6 +394,7 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
   - favourite, queue, lyrics, equaliser বোতাম নিজ নিজ ধাপে (R3.5, R3.7, R3.8) যোগ হবে।
 - [~] R3.4 Albums, Artists, Folders, সার্চ ও সাজানো
 - [~] R3.5 গানের favourites ও প্লেলিস্ট, queue পর্দা
+  - queue-তে সারি টেনে কিনারায় ধরলে তালিকা scroll হয়; শেষ পর্যন্ত বেজে থেমে যাওয়া queue-তে "Play next" বা "Add to queue" দিলে গানটা বাজতে শুরু করে। কোনো ডিভাইসে চালানো হয়নি।
 - [~] R3.6 queue ফিরিয়ে আনা
 - [~] R3.7 lyrics
 - [~] R3.8 equaliser

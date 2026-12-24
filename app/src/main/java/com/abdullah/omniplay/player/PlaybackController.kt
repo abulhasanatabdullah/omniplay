@@ -2,6 +2,7 @@ package com.abdullah.omniplay.player
 
 import android.content.Context
 import android.content.Intent
+import androidx.media3.common.Player
 import com.abdullah.omniplay.data.History
 import com.abdullah.omniplay.data.QueueStore
 import com.abdullah.omniplay.data.ResumeStore
@@ -139,8 +140,8 @@ object PlaybackController {
     }
 
     /**
-     * Puts [song] right after the one playing. False when no song was loaded, so it was played
-     * straight away instead.
+     * Puts [song] right after the one playing. False when it was played straight away instead:
+     * no song was loaded, or the queue had played to its end.
      */
     fun playNext(context: Context, song: Song): Boolean = enqueue(context, song, next = true)
 
@@ -157,23 +158,31 @@ object PlaybackController {
         }
         if (currentId == song.id) return true
 
+        // Asked before the queue changes.
+        val playedOut = hasPlayedOut(playing)
         val queue = playing.queue()
         val current = playing.queueIndex()
         val existing = queue.indexOfFirst { it.id == song.id }
         // Before the queue changes, as in playSongs.
         songIds += song.id
         val entry = entryOf(song)
-        if (existing >= 0) {
-            playing.moveInQueue(existing, if (next) nextSlot(existing, current) else queue.lastIndex)
-        } else {
-            playing.insertInQueue(if (next) current + 1 else queue.size, entry)
-        }
+        val slot = queueSlot(existing, current, queue.size, next)
+        if (existing >= 0) playing.moveInQueue(existing, slot) else playing.insertInQueue(slot, entry)
         // The same change in the order that turning shuffle off goes back to.
         val rest = unshuffled.filter { it.id != song.id }
         val at = if (next) rest.indexOfFirst { it.id == currentId } + 1 else rest.size
         unshuffled = rest.toMutableList().apply { add(at, entry) }
-        return true
+        if (playedOut) playing.playAt(slot)
+        return !playedOut
     }
+
+    /**
+     * Whether playback stopped only because the queue ran out. A pause does not count, wherever it
+     * came from: the user, the sleep timer, another app's sound or a queue brought back paused.
+     */
+    private fun hasPlayedOut(playing: FailoverEngine): Boolean =
+        if (playing.usingMpv) MpvHolder.peek()?.playedOut == true
+        else PlayerHolder.peek()?.run { playbackState == Player.STATE_ENDED && playWhenReady } == true
 
     private fun entryOf(song: Song) = MediaEntry(song.id, song.uri, song.title, artist = song.artist)
 
