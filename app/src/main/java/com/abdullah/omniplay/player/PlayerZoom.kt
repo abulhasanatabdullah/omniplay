@@ -82,8 +82,15 @@ class ZoomState {
  *
  * One finger only moves the picture once it is zoomed in; at 1x a single finger keeps its usual
  * jobs (seek, brightness, volume).
+ *
+ * [canZoom] is asked on every move. When it says no, two fingers still make the others stand down,
+ * and a picture that is already zoomed can still be moved and brought back to 1x.
  */
-fun Modifier.zoomGestures(state: ZoomState, enabled: Boolean): Modifier = pointerInput(enabled) {
+internal fun Modifier.zoomGestures(
+    state: ZoomState,
+    enabled: Boolean,
+    canZoom: () -> Boolean,
+): Modifier = pointerInput(enabled) {
     if (!enabled) return@pointerInput
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -95,7 +102,9 @@ fun Modifier.zoomGestures(state: ZoomState, enabled: Boolean): Modifier = pointe
             val down = event.changes.count { it.pressed }
             if (down >= 2) {
                 state.gestureActive = true
-                state.transform(event.calculateCentroid(useCurrent = false), event.calculatePan(), event.calculateZoom(), size)
+                if (canZoom() || state.isZoomed) {
+                    state.transform(event.calculateCentroid(useCurrent = false), event.calculatePan(), event.calculateZoom(), size)
+                }
             } else if (down == 1 && state.isZoomed) {
                 val pan = event.calculatePan()
                 if (!state.gestureActive) {

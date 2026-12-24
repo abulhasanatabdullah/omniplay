@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,18 +85,20 @@ import com.abdullah.omniplay.data.ThemeMode
 import com.abdullah.omniplay.data.ThemeStore
 import com.abdullah.omniplay.player.applyStyle
 import com.abdullah.omniplay.ui.ChoiceChips
+import com.abdullah.omniplay.ui.centredListSpace
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 
 /** The pages of the settings; [ROOT] is the list of the others. */
 enum class SettingsPage(@StringRes val title: Int) {
     ROOT(R.string.settings_title),
+    GESTURES(R.string.settings_gestures),
     SUBTITLES(R.string.settings_subtitles),
     LIBRARY(R.string.settings_library),
     APPEARANCE(R.string.settings_appearance),
     PRIVACY(R.string.settings_privacy),
 }
 
-/** App settings: how subtitles look, which folders are hidden, the theme and what is stored. */
+/** App settings: what the gestures do, how subtitles look, which folders are hidden, the theme and what is stored. */
 class SettingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,10 +162,12 @@ private fun SettingsScreen(start: SettingsPage, onExit: () -> Unit) {
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
+                    // Inside the scrolling part, so a thumb at the edge of a tablet still scrolls it.
+                    .padding(horizontal = centredListSpace(), vertical = 8.dp),
             ) {
                 when (page) {
                     SettingsPage.ROOT -> RootPage { page = it }
+                    SettingsPage.GESTURES -> GestureSettingsPage()
                     SettingsPage.SUBTITLES -> SubtitlePage()
                     SettingsPage.LIBRARY -> HiddenFoldersSection()
                     SettingsPage.APPEARANCE -> AppearanceSection()
@@ -176,6 +181,9 @@ private fun SettingsScreen(start: SettingsPage, onExit: () -> Unit) {
 @Composable
 private fun RootPage(onOpen: (SettingsPage) -> Unit) {
     val context = LocalContext.current
+    CategoryRow(Icons.Rounded.TouchApp, R.string.settings_gestures, stringResource(R.string.settings_gestures_summary)) {
+        onOpen(SettingsPage.GESTURES)
+    }
     CategoryRow(Icons.Rounded.Subtitles, R.string.settings_subtitles, stringResource(R.string.settings_subtitles_summary)) {
         onOpen(SettingsPage.SUBTITLES)
     }
@@ -220,7 +228,7 @@ private fun CategoryRow(icon: ImageVector, @StringRes title: Int, summary: Strin
 }
 
 @Composable
-private fun IconTile(icon: ImageVector) {
+internal fun IconTile(icon: ImageVector) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

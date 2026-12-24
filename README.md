@@ -27,6 +27,8 @@ Working today:
   picture-in-picture, immersive system bars, keep-screen-on.
 - Gestures: tap to toggle chrome, double-tap left/right to seek ±10 s, vertical drag for
   brightness (left half) and volume (right half), horizontal drag to scrub, long-press for 2×.
+  Settings can switch each one off, swap the halves, and change the double-tap step and the
+  sensitivity of the drags (seen on an emulator only).
 - Resume: reopening a file returns to where it was left, including across queue transitions.
 - A real playback queue in the player, so next/previous and auto-advance are ExoPlayer's job.
 - Background playback: audio continues with the screen off, under a media notification with
