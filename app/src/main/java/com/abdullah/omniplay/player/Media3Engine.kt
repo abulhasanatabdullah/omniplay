@@ -256,6 +256,11 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
             subtitle,
             current.mediaMetadata.artist,
         )
+        // Picked to be seen, even if subtitles were turned off or another track was chosen before.
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .build()
         player.replaceMediaItem(index, replacement)
         player.seekTo(index, position)
     }
