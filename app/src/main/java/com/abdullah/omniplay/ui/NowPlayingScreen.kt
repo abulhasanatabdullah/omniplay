@@ -177,6 +177,7 @@ fun NowPlayingScreen(songs: List<Song>, onClose: () -> Unit) {
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                            EqualiserButton()
                             IconButton(onClick = { sleepSheet = true }) {
                                 Icon(
                                     Icons.Rounded.Bedtime,
