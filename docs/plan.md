@@ -408,7 +408,29 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
 - [~] R3.8 equaliser
   - ফোনে (RMX3395, ২০২৬-১২-২৪) যাচাই: mp3-তে ফোনের Dolby Atmos পর্দা খোলে ও Back-এ ফেরা যায়; libmpv-র গানে বার্তা দেখায় (লম্বা বার্তা কেটে যেত, ছোট করা হয়েছে)। বাকি: শব্দ সত্যিই বদলায় কি না কানে শোনা।
 
-পরে: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
+**R4: গভীর প্লেব্যাক** ([design/playback-r4.md](design/playback-r4.md))। প্রতিটা PR শুধু নিজের লাইন বদলাবে।
+
+- [ ] R4.1 প্রস্তুতি: `PlayerScreen` ভাগ করা (দেখতে কোনো বদল নেই)
+
+- [ ] R4.2 অডিও delay
+
+- [ ] R4.3 একই নামের সাবটাইটেল নিজে লোড
+
+- [ ] R4.4 Gesture সেটিংস
+
+- [ ] R4.5 Tablet ও foldable
+
+- [ ] R4.6 Screenshot
+
+- [ ] R4.7 Skip silence
+
+- [ ] R4.8 পছন্দের ভাষা, speed মনে রাখা
+
+- [ ] R4.10 নিজস্ব equaliser
+
+- [ ] R4.9 Baseline Profile (সবার শেষে)
+
+আগের তালিকা: R2 (favourites, প্লেলিস্ট, history, queue), R3 (Music), R4 (tablet, গভীর প্লেব্যাক)। বিবরণ [design/blueprint.md](design/blueprint.md)।
 
 ---
 
