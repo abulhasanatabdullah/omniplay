@@ -419,7 +419,7 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
   - সীমাবদ্ধতা: এমুলেটরের Android 11 MediaStore তালিকায় `.srt` দেয় না, তাই সেখানে কিছু ধরা পড়ে না; `.vtt`/`.ass` কোনোটাতেই তালিকায় নেই। Off পরের বার খুললে মনে থাকে না।
   - বাকি: ফোনে (Android 14) দেখা, libmpv-র ফাইলে দেখা।
 
-- [ ] R4.4 Gesture সেটিংস
+- [~] R4.4 Gesture সেটিংস — [PR #99](https://github.com/abulhasanatabdullah/omniplay/pull/99)
 
 - [~] R4.5 Tablet ও foldable
   - কোড হয়েছে; শুধু এমুলেটরে (API 30) tablet ও foldable-এর মাপে দেখা, আসল যন্ত্রে নয়। Android 16+ বড় পর্দায় (sw600dp) ঘোরানোর বোতাম লুকানো, Android 17 এমুলেটরে যাচাই।

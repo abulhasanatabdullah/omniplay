@@ -25,10 +25,10 @@ import kotlin.math.abs
 internal fun GestureLayer(
     locked: Boolean,
     zoom: ZoomState,
+    canZoom: () -> Boolean,
     onToggleControls: () -> Unit,
     onDoubleTapSeek: (forward: Boolean) -> Unit,
-    onBrightness: (delta: Float) -> Unit,
-    onVolume: (delta: Float) -> Unit,
+    onLevelDrag: (leftHalf: Boolean, delta: Float) -> Unit,
     onSeekDrag: (fractionDelta: Float) -> Unit,
     onSeekDragEnd: () -> Unit,
     onBoostStart: () -> Unit,
@@ -38,7 +38,7 @@ internal fun GestureLayer(
         Modifier
             .fillMaxSize()
             // First, so it sees every touch before the handlers below; see zoomGestures.
-            .zoomGestures(zoom, enabled = !locked)
+            .zoomGestures(zoom, enabled = !locked, canZoom = canZoom)
             .pointerInput(locked) {
                 if (locked) return@pointerInput
                 detectTapGestures(
@@ -76,7 +76,7 @@ internal fun GestureLayer(
                         2 -> {
                             // A full screen height is one whole unit of brightness or volume.
                             val delta = -drag.y / size.height
-                            if (startX < size.width / 2f) onBrightness(delta) else onVolume(delta)
+                            onLevelDrag(startX < size.width / 2f, delta)
                         }
                     }
                     change.consume()

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_gestures">Gestures</string>
+    <string name="settings_gestures_summary">Swipes, double tap, long press</string>
+    <string name="gesture_brightness">Swipe for brightness</string>
+    <string name="gesture_volume">Swipe for volume</string>
+    <string name="gesture_side_left">Up or down on the left half</string>
+    <string name="gesture_side_right">Up or down on the right half</string>
+    <string name="gesture_swap">Swap left and right</string>
+    <string name="gesture_swap_summary">Volume on the left, brightness on the right</string>
+    <string name="gesture_drag_seek">Swipe to seek</string>
+    <string name="gesture_drag_seek_summary">Left or right</string>
+    <string name="gesture_sensitivity">Swipe sensitivity</string>
+    <string name="gesture_sensitivity_low">Low</string>
+    <string name="gesture_sensitivity_normal">Normal</string>
+    <string name="gesture_sensitivity_high">High</string>
+    <string name="gesture_double_tap">Double tap to seek</string>
+    <string name="gesture_double_tap_summary">Back on the left half, forward on the right</string>
+    <string name="gesture_step">Double tap step</string>
+    <string name="gesture_step_seconds">%1$d s</string>
+    <string name="gesture_long_press">Long press for 2× speed</string>
+    <string name="gesture_long_press_summary">For as long as you hold</string>
+    <string name="gesture_pinch_zoom">Pinch to zoom</string>
+    <string name="gesture_pinch_zoom_summary">Two fingers, up to 5×</string>
+</resources>

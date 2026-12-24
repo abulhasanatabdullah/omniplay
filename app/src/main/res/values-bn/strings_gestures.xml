@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_gestures">আঙুলের ইশারা</string>
+    <string name="settings_gestures_summary">টানা, দুবার ট্যাপ, চেপে ধরা</string>
+    <string name="gesture_brightness">টেনে উজ্জ্বলতা বদল</string>
+    <string name="gesture_volume">টেনে ভলিউম বদল</string>
+    <string name="gesture_side_left">পর্দার বাম অর্ধেকে উপরে-নিচে</string>
+    <string name="gesture_side_right">পর্দার ডান অর্ধেকে উপরে-নিচে</string>
+    <string name="gesture_swap">বাম-ডান অদলবদল</string>
+    <string name="gesture_swap_summary">বামে ভলিউম, ডানে উজ্জ্বলতা</string>
+    <string name="gesture_drag_seek">টেনে সামনে-পেছনে যাওয়া</string>
+    <string name="gesture_drag_seek_summary">বামে বা ডানে টানলে</string>
+    <string name="gesture_sensitivity">টানার সংবেদনশীলতা</string>
+    <string name="gesture_sensitivity_low">কম</string>
+    <string name="gesture_sensitivity_normal">স্বাভাবিক</string>
+    <string name="gesture_sensitivity_high">বেশি</string>
+    <string name="gesture_double_tap">দুবার ট্যাপে সামনে-পেছনে যাওয়া</string>
+    <string name="gesture_double_tap_summary">বাম অর্ধেকে পেছনে, ডান অর্ধেকে সামনে</string>
+    <string name="gesture_step">দুবার ট্যাপের ধাপ</string>
+    <string name="gesture_step_seconds">%1$d সে.</string>
+    <string name="gesture_long_press">চেপে ধরলে ২× গতি</string>
+    <string name="gesture_long_press_summary">যতক্ষণ ধরে রাখবেন</string>
+    <string name="gesture_pinch_zoom">দুই আঙুলে জুম</string>
+    <string name="gesture_pinch_zoom_summary">সর্বোচ্চ ৫ গুণ</string>
+</resources>
