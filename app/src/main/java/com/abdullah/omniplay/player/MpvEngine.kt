@@ -350,9 +350,33 @@ class MpvEngine(context: Context) : PlaybackEngine {
     /** Replaces the queue. With [play] false the file opens paused and takes no audio focus. */
     fun load(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long, play: Boolean) {
         if (items.isEmpty()) return
+        pickedFor = null
         queue = items
         index = startIndex.coerceIn(0, items.lastIndex)
         load(startPositionMs, play)
+    }
+
+    /** The file the picks below belong to; a file loaded again (retry, repeat) keeps them. */
+    private var pickedFor: MediaEntry? = null
+    private var pickedAudio: String? = null
+    private var pickedText: String? = null
+    private var languageListsSet = false
+
+    /** Tells mpv the preferred languages for [entry], and returns its options for `loadfile`. */
+    private fun trackOptionsFor(entry: MediaEntry): String? {
+        if (pickedFor?.uri != entry.uri) {
+            pickedAudio = null
+            pickedText = null
+        }
+        pickedFor = entry
+        val wanted = preferredLanguages(appContext, entry.id)
+        if (languageListsSet || wanted != PreferredLanguages()) {
+            val here = wanted.forFile(hasSubtitleFile = entry.subtitle != null)
+            mpv.setPropertyString("alang", mpvLanguageList(here.audio))
+            mpv.setPropertyString("slang", mpvLanguageList(here.text))
+            languageListsSet = true
+        }
+        return mpvTrackOptions(wanted, pickedAudio, pickedText)
     }
 
     private fun load(startMs: Long, play: Boolean = true) {
@@ -382,6 +406,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
         // mpv keeps both from file to file.
         mpv.setPropertyDouble("sub-delay", 0.0)
         mpv.setPropertyDouble("audio-delay", 0.0)
+        val trackOptions = trackOptionsFor(entry)
         scope.launch {
             val source = withContext(Dispatchers.IO) { sourceFor(entry.uri, entry.id) }
             if (token != loadToken || released) {
@@ -397,8 +422,9 @@ class MpvEngine(context: Context) : PlaybackEngine {
             // Asked now, not when the load began: the user may have paused in the meantime.
             if (!playWhenReady) mpv.setPropertyBoolean("pause", true)
             val url = source.url()
-            if (startMs > 0) {
-                mpv.command(arrayOf("loadfile", url, "replace", "-1", "start=${startMs / 1000.0}"))
+            val options = listOfNotNull("start=${startMs / 1000.0}".takeIf { startMs > 0 }, trackOptions)
+            if (options.isNotEmpty()) {
+                mpv.command(arrayOf("loadfile", url, "replace", "-1", options.joinToString(",")))
             } else {
                 mpv.command(arrayOf("loadfile", url, "replace"))
             }
@@ -732,11 +758,13 @@ class MpvEngine(context: Context) : PlaybackEngine {
     }
 
     override fun selectAudioTrack(id: String) {
+        pickedAudio = id
         mpv.setPropertyString("aid", id)
         refreshTracks()
     }
 
     override fun selectTextTrack(id: String?) {
+        pickedText = id ?: "no"
         mpv.setPropertyString("sid", id ?: "no")
         refreshTracks()
     }

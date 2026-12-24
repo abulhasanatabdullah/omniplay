@@ -9,8 +9,13 @@ class SidecarSubtitlesTest {
     private val folder = "/storage/emulated/0/Movies"
 
     /** The file name chosen for [video], both given relative to the folder. */
-    private fun match(video: String, vararg subtitles: String, languages: List<String> = listOf("bn", "en")) =
-        matchSidecars(mapOf(1L to "$folder/$video"), subtitles.map { "$folder/$it" }, languages)[1L]
+    private fun match(
+        video: String,
+        vararg subtitles: String,
+        languages: List<String> = listOf("bn", "en"),
+        preferred: String? = null,
+    ) =
+        matchSidecars(mapOf(1L to "$folder/$video"), subtitles.map { "$folder/$it" }, languages, preferred)[1L]
             ?.removePrefix("$folder/")
 
     @Test
@@ -29,6 +34,14 @@ class SidecarSubtitlesTest {
         assertEquals("film.bn.srt", match("film.mp4", "film.ar.srt", "film.en.srt", "film.bn.srt"))
         assertEquals("film.en.srt", match("film.mp4", "film.ar.srt", "film.en.srt"))
         assertEquals("film.en.srt", match("film.mp4", "film.en.srt", "film.bn.srt", languages = listOf("en", "bn")))
+    }
+
+    @Test
+    fun `the preferred language beats the phone's and the plain name`() {
+        val files = arrayOf("film.srt", "film.bn.srt", "film.ara.srt")
+        assertEquals("film.ara.srt", match("film.mp4", *files, preferred = "ar"))
+        assertEquals("film.srt", match("film.mp4", *files, preferred = "hi"))
+        assertEquals("film.bn.srt", match("film.mp4", "film.bn.srt", "film.en.srt", preferred = "hi"))
     }
 
     @Test

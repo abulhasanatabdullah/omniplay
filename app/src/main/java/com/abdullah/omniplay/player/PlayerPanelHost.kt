@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.abdullah.omniplay.R
+import com.abdullah.omniplay.data.PlaybackPrefsStore
 import com.abdullah.omniplay.data.SubtitleStore
 
 /**
@@ -46,13 +47,14 @@ internal fun PlayerPanelHost(
     onClose: () -> Unit,
     onPickSubtitle: () -> Unit,
 ) {
+    val context = LocalContext.current
     // Counts queue edits made here, so the list is read again.
     var queueEdits by remember { mutableIntStateOf(0) }
     PlayerPanel(
         panel = panel,
         state = state,
         onDismiss = onClose,
-        onSpeed = { engine.setSpeed(it); onClose() },
+        onSpeed = { engine.setSpeed(it); PlaybackPrefsStore.speedPicked(context, it); onClose() },
         onAudioTrack = { engine.selectAudioTrack(it); onClose() },
         onAudioDelay = { engine.setAudioDelay(it) },
         onTextTrack = { engine.selectTextTrack(it); onClose() },

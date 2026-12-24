@@ -433,7 +433,7 @@ R3-র নকশা-নোট: [design/music-r3.md](design/music-r3.md)।
 
 - [ ] R4.7 Skip silence
 
-- [ ] R4.8 পছন্দের ভাষা, speed মনে রাখা
+- [~] R4.8 পছন্দের ভাষা, speed মনে রাখা
 
 - [ ] R4.10 নিজস্ব equaliser
 
