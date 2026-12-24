@@ -1,6 +1,8 @@
 package com.abdullah.omniplay.player
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +24,8 @@ import kotlinx.coroutines.withContext
  * moves the same queue, at the same position, to a [MpvEngine]. The screen never learns.
  *
  * Once on libmpv it stays there until a screen is opened with nothing loaded in it; a switch back
- * per file would mean tearing down mpv between files. A file that libmpv cannot play either shows libmpv's error.
+ * per file would mean tearing down mpv between files. A video that libmpv cannot play either shows
+ * libmpv's error. A song that nothing can play is skipped ([SongFailures]).
  */
 class FailoverEngine(
     private val context: Context,
@@ -44,6 +47,10 @@ class FailoverEngine(
     override val state: StateFlow<PlaybackState> = _state.asStateFlow()
     private var relay: Job? = null
     private var probedId = -2L
+
+    private val main = Handler(Looper.getMainLooper())
+    private val failures = SongFailures()
+    private val skipFailedSong = Runnable { skipFailedSong() }
 
     private var container: FrameLayout? = null
     private var resize = ResizeMode.FIT
@@ -74,12 +81,32 @@ class FailoverEngine(
         relay = scope.launch {
             engine.state.collect { s ->
                 _state.value = s
+                failures.seen(s.currentId, s.positionMs, s.playing, failed = s.error != null)
                 if (engine === media3 && (s.error.isFailoverWorthy() || s.videoUnsupported) && MpvHolder.isAvailable()) switchToMpv(s)
                 if (engine === media3 && MpvHolder.isAvailable() &&
                     shouldProbeForDroppedVideo(s.tracksFinal, s.videoTrackCount, probedId == s.currentId)
                 ) probeDroppedVideo(s)
+                // Once the engine is done reporting the error, which can come many times over. At the
+                // front of the queue, before the media session hears that playback is idle: the
+                // service would leave the foreground, and may not get back there from the background.
+                if (s.error != null && engine === active && PlaybackController.isSong(s.currentId)) {
+                    main.removeCallbacks(skipFailedSong)
+                    main.postAtFrontOfQueue(skipFailedSong)
+                }
             }
         }
+    }
+
+    /** A video keeps its error screen; a song has none, and its queue should not end over one file. */
+    private fun skipFailedSong() {
+        val s = active.state.value
+        if (s.error == null || !PlaybackController.isSong(s.currentId)) return
+        val next = failures.next(
+            ids = active.queue().map { it.id },
+            index = active.queueIndex(),
+            wrap = s.repeat == RepeatMode.ALL,
+        ) ?: return
+        if (usingMpv) mpv?.skipTo(next) else media3.skipTo(next)
     }
 
     private fun PlaybackError?.isFailoverWorthy() =
@@ -104,16 +131,16 @@ class FailoverEngine(
         val index = queue.indexOfFirst { it.id == from.currentId }.coerceAtLeast(0)
         val position = from.positionMs
         // A restored queue waits for the user, whichever engine ends up with it.
-        val paused = !media3.playWhenReady
+        val play = media3.playWhenReady
         val engine = activateMpv() ?: return
         media3.stop()
-        engine.setQueue(queue, index, position)
-        if (paused) engine.pause()
+        engine.load(queue, index, position, play)
     }
 
     /** Creates libmpv and makes it the active engine, moving the render view over. */
     private fun activateMpv(): MpvEngine? {
         val engine = MpvHolder.get(context) ?: return null
+        val before = media3.state.value
         mpv = engine
         active = engine
         MpvHolder.setInUse(true)
@@ -121,6 +148,10 @@ class FailoverEngine(
         engine.setResizeMode(resize)
         engine.setLoudnessBoost(boost)
         engine.setRepeat(repeat)
+        engine.setSpeed(before.speed)
+        engine.carrySleepTimer(before.sleepTimer)
+        // Handed over; left running it would only pause a player that is not playing.
+        media3.setSleepTimer(null)
         container?.let { host ->
             host.removeAllViews()
             host.addView(engine.createView(host.context))
@@ -144,9 +175,12 @@ class FailoverEngine(
     fun embeddedLyrics(): String? = if (usingMpv) null else media3.embeddedLyrics()
 
     private fun backToMedia3() {
+        val before = active.state.value
         mpv?.stop()
         mpv?.detachView()
         active = media3
+        media3.setSpeed(before.speed)
+        media3.carrySleepTimer(before.sleepTimer)
         MpvHolder.setInUse(false)
         follow(media3)
         container?.let { host ->
@@ -250,6 +284,7 @@ class FailoverEngine(
     /** Detaches from the shared players, which [PlaybackService] releases, libmpv's included. */
     fun dispose() {
         scope.cancel()
+        main.removeCallbacks(skipFailedSong)
         detachView()
         mpv = null
         media3.dispose()

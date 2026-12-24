@@ -19,6 +19,9 @@ data class SleepTimerState(
     val atEndOfFile: Boolean = false,
 ) {
     val active: Boolean get() = endsAtMs >= 0 || atEndOfFile
+
+    /** What is left of a countdown at [nowMs], on the same clock as [endsAtMs]. */
+    fun remainingMs(nowMs: Long): Long = (endsAtMs - nowMs).coerceAtLeast(0L)
 }
 
 /**
@@ -54,9 +57,17 @@ class SleepTimer(private val player: ExoPlayer) {
     }
 
     /** Pause [minutes] from now. Replaces any timer already set. */
-    fun startIn(minutes: Int) {
+    fun startIn(minutes: Int) = startInMs(minutes * 60_000L)
+
+    /** Takes over a timer set while the other engine was playing. */
+    fun carry(timer: SleepTimerState) = when {
+        timer.atEndOfFile -> startAtEndOfFile()
+        timer.endsAtMs >= 0 -> startInMs(timer.remainingMs(SystemClock.elapsedRealtime()))
+        else -> clear()
+    }
+
+    private fun startInMs(delayMs: Long) {
         clear()
-        val delayMs = minutes * 60_000L
         handler.postDelayed(fire, delayMs)
         _state.value = SleepTimerState(endsAtMs = SystemClock.elapsedRealtime() + delayMs)
     }
