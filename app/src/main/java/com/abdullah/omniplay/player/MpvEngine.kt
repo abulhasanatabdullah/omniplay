@@ -330,7 +330,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
             it.copy(
                 currentId = entry.id,
                 currentTitle = entry.title,
-                hasNext = index < queue.lastIndex,
+                hasNext = hasNextAt(it.repeat),
                 hasPrevious = index > 0,
                 error = null,
                 positionMs = startMs,
@@ -383,10 +383,20 @@ class MpvEngine(context: Context) : PlaybackEngine {
     }
 
     override fun next() {
-        if (index >= queue.lastIndex) return
-        index++
+        if (index < queue.lastIndex) index++
+        else if (_state.value.repeat == RepeatMode.ALL && queue.isNotEmpty()) index = 0
+        else return
         load(0L)
     }
+
+    override fun reorderQueue(order: List<MediaEntry>) = reorder(order)
+
+    override fun setRepeat(mode: RepeatMode) {
+        _state.update { it.copy(repeat = mode, hasNext = hasNextAt(mode)) }
+    }
+
+    private fun hasNextAt(mode: RepeatMode) =
+        index < queue.lastIndex || (mode == RepeatMode.ALL && queue.size > 1)
 
     override fun previous() {
         // Match every other player: restart the current file unless already near its start.
@@ -428,7 +438,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
         val current = queue.getOrNull(index) ?: return
         queue = changed
         index = changed.indexOfFirst { it === current }.coerceAtLeast(0)
-        _state.update { it.copy(hasNext = index < queue.lastIndex, hasPrevious = index > 0) }
+        _state.update { it.copy(hasNext = hasNextAt(it.repeat), hasPrevious = index > 0) }
     }
 
     override fun retry() {
@@ -453,8 +463,11 @@ class MpvEngine(context: Context) : PlaybackEngine {
             mpv.setPropertyBoolean("pause", true)
             return
         }
-        if (index < queue.lastIndex) next()
-        else _state.update { it.copy(playing = false) }
+        if (s.repeat == RepeatMode.ONE) load(0L)
+        else if (index < queue.lastIndex || s.repeat == RepeatMode.ALL) {
+            index = (index + 1) % queue.size
+            load(0L)
+        } else _state.update { it.copy(playing = false) }
     }
 
     // ---- transport --------------------------------------------------------------------------

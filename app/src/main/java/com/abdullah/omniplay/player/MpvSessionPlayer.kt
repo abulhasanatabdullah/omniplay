@@ -96,7 +96,12 @@ class MpvSessionPlayer(private val engine: MpvEngine) : SimpleBasePlayer(Looper.
         if (hasMedia) {
             val item = MediaItem.Builder()
                 .setMediaId(s.currentId.toString())
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(s.currentTitle).build())
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(s.currentTitle)
+                        .setArtist(engine.queue().getOrNull(engine.queueIndex())?.artist)
+                        .build(),
+                )
                 .build()
             builder
                 .setPlaylist(

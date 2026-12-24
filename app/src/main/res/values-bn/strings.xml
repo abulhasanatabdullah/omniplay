@@ -246,4 +246,10 @@
         <item quantity="one">%dটি গান</item>
         <item quantity="other">%dটি গান</item>
     </plurals>
+    <string name="now_playing">এখন বাজছে</string>
+    <string name="action_back">ফিরে যান</string>
+    <string name="player_shuffle">এলোমেলো</string>
+    <string name="repeat_off">পুনরাবৃত্তি বন্ধ</string>
+    <string name="repeat_all">সব পুনরাবৃত্তি</string>
+    <string name="repeat_one">এই গানটি পুনরাবৃত্তি</string>
 </resources>

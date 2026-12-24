@@ -246,4 +246,10 @@
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
     </plurals>
+    <string name="now_playing">Now playing</string>
+    <string name="action_back">Back</string>
+    <string name="player_shuffle">Shuffle</string>
+    <string name="repeat_off">Repeat off</string>
+    <string name="repeat_all">Repeat all</string>
+    <string name="repeat_one">Repeat this song</string>
 </resources>

@@ -174,7 +174,7 @@ private fun SongList(songs: List<Song>) {
                 headlineContent = { Text(stringResource(R.string.music_shuffle_all)) },
                 supportingContent = { Text(pluralStringResource(R.plurals.song_count, songs.size, songs.size)) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                modifier = Modifier.clickable { PlaybackController.playSongs(context, songs.shuffled(), 0) },
+                modifier = Modifier.clickable { PlaybackController.playSongs(context, songs, songs.indices.random(), shuffle = true) },
             )
         }
         items(songs, key = { it.id }) { song ->
