@@ -14,6 +14,9 @@ data class NowPlaying(
     val hasNext: Boolean,
 )
 
+/** Whether the mini player has something to show for a loaded file; [alive] is neither ended nor failed. */
+internal fun showsNowPlaying(isSong: Boolean, alive: Boolean): Boolean = isSong || alive
+
 /**
  * Lets the library see and control playback that carries on without the player screen.
  *
@@ -31,23 +34,27 @@ object NowPlayingControl {
     /** Closes a player screen that still exists, leaving playback alone. */
     var dismissScreen: (() -> Unit)? = null
 
-    /** Null when there is nothing to show: nothing loaded, finished, failed, or on screen already. */
+    /**
+     * Null when there is nothing to show: nothing loaded, on screen already, or a video that has
+     * finished, failed or been stopped. A song stays, whatever became of it: the mini player is the
+     * way back to its queue.
+     */
     fun read(): NowPlaying? {
         if (screenVisible) return null
         val mpv = runningMpv()
         if (mpv != null) {
             val s = mpv.state.value
-            if (s.error != null) return null
+            if (!showsNowPlaying(PlaybackController.isSong(s.currentId), alive = s.error == null)) return null
             return NowPlaying(s.currentId, s.currentTitle, s.playing, s.positionMs, s.durationMs, s.hasNext)
         }
         val player = PlayerHolder.peek() ?: return null
         val item = player.currentMediaItem ?: return null
-        // Idle is stopped or failed.
-        if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) return null
+        val id = item.mediaId.toLongOrNull() ?: -1L
+        if (!showsNowPlaying(PlaybackController.isSong(id), player.isAlive())) return null
         return NowPlaying(
-            id = item.mediaId.toLongOrNull() ?: -1L,
+            id = id,
             title = item.mediaMetadata.title?.toString().orEmpty(),
-            playing = player.playWhenReady,
+            playing = player.playWhenReady && player.isAlive(),
             positionMs = player.currentPosition.coerceAtLeast(0L),
             durationMs = player.duration.coerceAtLeast(0L),
             hasNext = player.hasNextMediaItem(),
@@ -60,7 +67,7 @@ object NowPlayingControl {
         if (mpv != null) {
             mpv.togglePlay()
         } else {
-            PlayerHolder.peek()?.run { if (playWhenReady) pause() else play() }
+            PlayerHolder.peek()?.run { if (playWhenReady && isAlive()) pause() else playFromAnyState() }
         }
     }
 
@@ -68,7 +75,14 @@ object NowPlayingControl {
         // With no player screen there is nobody else to bank the file being left.
         saveResume(context)
         val mpv = runningMpv()
-        if (mpv != null) mpv.next() else PlayerHolder.peek()?.seekToNextMediaItem()
+        if (mpv != null) {
+            mpv.next()
+        } else {
+            PlayerHolder.peek()?.run {
+                seekToNextMediaItem()
+                prepareIfIdle()
+            }
+        }
     }
 
     /** Queues [entry] to play after the current file, on whichever engine is playing. */
@@ -106,6 +120,9 @@ object NowPlayingControl {
         if (songs) PlaybackController.forgetQueue(context)
         context.stopService(Intent(context, PlaybackService::class.java))
     }
+
+    /** Idle is stopped or failed. */
+    private fun Player.isAlive() = playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
 
     private fun runningMpv() = MpvHolder.peek()?.takeIf { it.hasMedia }
 

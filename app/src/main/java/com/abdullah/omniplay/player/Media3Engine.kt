@@ -46,6 +46,21 @@ internal fun isVideoTrackUnplayable(videoTrackSupported: List<Boolean>, ready: B
 internal fun areTracksFinal(playbackState: Int): Boolean =
     playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED
 
+/**
+ * Plays from whatever state the player is in. One that failed, or that a swiped-away notification
+ * stopped, is idle and ignores a bare `play()`; at the end of the last file, play means start over.
+ */
+internal fun Player.playFromAnyState() {
+    if (playbackState == Player.STATE_ENDED) seekTo(0L)
+    prepareIfIdle()
+    play()
+}
+
+/** Keeps a paused player paused. */
+internal fun Player.prepareIfIdle() {
+    if (playbackState == Player.STATE_IDLE) prepare()
+}
+
 /** A queue entry as the shared player holds it. */
 @OptIn(UnstableApi::class)
 internal fun buildMediaItem(
@@ -111,6 +126,11 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
                 error = error.toPlaybackError(),
                 errorDetail = listOfNotNull(error.errorCodeName, error.cause?.message).joinToString("\n"),
             )
+        }
+
+        override fun onPlayerErrorChanged(error: PlaybackException?) {
+            // Prepared again, perhaps by the mini player or the notification rather than from here.
+            if (error == null) _state.value = _state.value.copy(error = null)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -248,18 +268,12 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
     }
 
-    override fun play() { player.play() }
+    override fun play() { player.playFromAnyState() }
 
     override fun pause() { player.pause() }
 
     override fun togglePlay() {
-        if (player.isPlaying) {
-            player.pause()
-            return
-        }
-        // At the end of the last file, play means start over.
-        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
-        player.play()
+        if (player.isPlaying) player.pause() else player.playFromAnyState()
     }
 
     override fun reorderQueue(order: List<MediaEntry>) {
@@ -299,7 +313,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         if (!player.hasNextMediaItem()) return
         player.seekToNextMediaItem()
         // After an error the player sits idle and would not start the next item on its own.
-        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.prepareIfIdle()
         player.play()
     }
 
@@ -321,8 +335,15 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
     override fun playAt(index: Int) {
         if (index !in 0 until player.mediaItemCount) return
         player.seekTo(index, 0L)
-        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.prepareIfIdle()
         player.play()
+    }
+
+    /** Moves on from a file that failed. A queue waiting paused keeps waiting. */
+    fun skipTo(index: Int) {
+        if (index !in 0 until player.mediaItemCount) return
+        player.seekTo(index, 0L)
+        player.prepareIfIdle()
     }
 
     override fun insertInQueue(index: Int, entry: MediaEntry) {
@@ -350,6 +371,7 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         // Match every other player: restart the current file unless already near its start.
         if (player.currentPosition > 3_000L || !player.hasPreviousMediaItem()) player.seekTo(0L)
         else player.seekToPreviousMediaItem()
+        player.prepareIfIdle()
     }
 
     override fun cycleLoop() {
@@ -379,6 +401,11 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
 
     override fun setSleepAtEndOfFile() {
         PlayerHolder.sleepTimer()?.startAtEndOfFile()
+    }
+
+    /** Takes over a timer set while libmpv was playing. */
+    fun carrySleepTimer(timer: SleepTimerState) {
+        PlayerHolder.sleepTimer()?.carry(timer)
     }
 
     override fun setLoudnessBoost(level: Float) {
