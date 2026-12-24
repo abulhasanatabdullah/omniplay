@@ -59,6 +59,14 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   languages first) is shown by itself; a file picked by hand wins. MediaStore lists these files to a
   holder of the video permission, so no other permission is asked for. That was seen on
   Android 11 and 17 (emulators).
+- Settings, Playback: a preferred audio and subtitle language for every new video, and starting new
+  videos at the last speed picked. All off by default, and never used for songs. Which subtitle is
+  shown, first match wins: the track (or "off") picked in the player for this video; a subtitle file
+  picked by hand; one found next to the video; a track inside it in the preferred language; whatever
+  the file marks as default. Between several files next to one video, the one in the preferred
+  language comes first, before even the plain `film.srt`. With a language set, picks no longer carry
+  over to the next file; with none set they still do. The 2x of a long press is never remembered.
+  Checked on an emulator (Media3) only; the libmpv side has not been run.
 - Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
   timer, A-B repeat.
 - OmniPlay's own equaliser, opened from Now playing: an on/off switch, a slider for each band the

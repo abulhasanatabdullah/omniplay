@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
+import com.abdullah.omniplay.data.PlaybackPrefsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -242,6 +243,7 @@ class FailoverEngine(
         // A screen still open gets its next video this way too.
         media3.setSkipSilence(false)
         if (startOnMpv && !usingMpv) activateMpv()
+        PlaybackPrefsStore.get(context).startSpeed?.let { active.setSpeed(it) }
         active.setQueue(items, startIndex, startPositionMs)
     }
 

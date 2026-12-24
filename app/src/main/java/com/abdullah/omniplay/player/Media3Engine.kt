@@ -107,7 +107,12 @@ internal fun buildMediaItem(
  * here releases the player; see [PlaybackService].
  */
 @OptIn(UnstableApi::class)
-class Media3Engine(private val player: ExoPlayer) : PlaybackEngine {
+class Media3Engine(
+    private val player: ExoPlayer,
+    languagesFor: (Long) -> PreferredLanguages,
+) : PlaybackEngine {
+
+    private val preferredTracks = PreferredTracks(player, languagesFor)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -147,10 +152,12 @@ class Media3Engine(private val player: ExoPlayer) : PlaybackEngine {
             AudioDelay.ms = 0L
             // Sound that ran ahead is already some way into this file; its picture starts now.
             if (soundWasAhead && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) player.seekTo(0L)
+            preferredTracks.movedTo(mediaItem)
             _state.value = _state.value.copy(error = null, subtitleDelayMs = 0L, audioDelayMs = 0L, videoUnsupported = false, videoTrackCount = 0, tracksFinal = false)
         }
 
         override fun onTracksChanged(tracks: Tracks) {
+            preferredTracks.tracksChanged(tracks)
             _state.value = _state.value.copy(
                 audioTracks = tracks.toTrackInfos(C.TRACK_TYPE_AUDIO),
                 textTracks = tracks.toTrackInfos(C.TRACK_TYPE_TEXT),
@@ -247,7 +254,9 @@ class Media3Engine(private val player: ExoPlayer) : PlaybackEngine {
     fun load(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long, play: Boolean) {
         if (items.isEmpty()) return
         val mediaItems = items.map { entry -> buildMediaItem(entry.id, entry.uri, entry.title, entry.subtitle, entry.artist) }
-        player.setMediaItems(mediaItems, startIndex.coerceIn(0, items.lastIndex), startPositionMs)
+        val start = startIndex.coerceIn(0, items.lastIndex)
+        preferredTracks.opened(mediaItems[start])
+        player.setMediaItems(mediaItems, start, startPositionMs)
         player.prepare()
         player.playWhenReady = play
         pushState()
@@ -464,6 +473,7 @@ class Media3Engine(private val player: ExoPlayer) : PlaybackEngine {
 
     override fun selectAudioTrack(id: String) {
         val (group, index) = findTrack(C.TRACK_TYPE_AUDIO, id) ?: return
+        preferredTracks.audioPicked(group, index)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
             .build()

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_playback">প্লেব্যাক</string>
+    <string name="settings_playback_summary">ভাষা, গতি</string>
+    <string name="playback_audio_language">পছন্দের অডিও ভাষা</string>
+    <string name="playback_subtitle_language">পছন্দের সাবটাইটেল ভাষা</string>
+    <string name="playback_language_not_set">ঠিক করা নেই</string>
+    <string name="playback_languages_note">যে নতুন ভিডিওতে ভাষাটি আছে, সেখানে ব্যবহার হয়। প্লেয়ারে নিজে যা বাছবেন, ওই ভিডিওতে সেটাই চলবে; সাবটাইটেল ফাইল থাকলে সেটাও আগে।</string>
+    <string name="playback_remember_speed">গতি মনে রাখা</string>
+    <string name="playback_remember_speed_summary">নতুন ভিডিও আপনার শেষ বাছা গতিতে শুরু হবে</string>
+</resources>

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.ui.Component
 import com.abdullah.omniplay.ui.LicenceList
+import com.abdullah.omniplay.ui.centredListSpace
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 
 /** App version, the open-source components it ships and the LGPL notice. No network code. */
@@ -69,7 +70,7 @@ private fun AboutScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = centredListSpace() + 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column {

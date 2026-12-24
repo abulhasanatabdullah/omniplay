@@ -192,7 +192,7 @@ object PlaybackController {
     }
 
     private fun create(app: Context): FailoverEngine {
-        val created = FailoverEngine(app, Media3Engine(PlayerHolder.get(app)))
+        val created = FailoverEngine(app, Media3Engine(PlayerHolder.get(app)) { preferredLanguages(app, it) })
         engine = created
         appContext = app
         val ledger = PlaybackLedger()
