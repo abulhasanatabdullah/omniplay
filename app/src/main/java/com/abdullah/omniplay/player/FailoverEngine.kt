@@ -103,9 +103,12 @@ class FailoverEngine(
         if (usingMpv || queue.isEmpty()) return
         val index = queue.indexOfFirst { it.id == from.currentId }.coerceAtLeast(0)
         val position = from.positionMs
+        // A restored queue waits for the user, whichever engine ends up with it.
+        val paused = !media3.playWhenReady
         val engine = activateMpv() ?: return
         media3.stop()
         engine.setQueue(queue, index, position)
+        if (paused) engine.pause()
     }
 
     /** Creates libmpv and makes it the active engine, moving the render view over. */
@@ -128,13 +131,13 @@ class FailoverEngine(
     // ---- music ------------------------------------------------------------------------------
 
     /** Songs start on Media3, and take none of the last video's speed, repeat or boost with them. */
-    fun playSongs(items: List<MediaEntry>, startIndex: Int) {
+    fun playSongs(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long = 0L, play: Boolean = true) {
         if (usingMpv) backToMedia3()
         boost = 0f
         media3.setLoudnessBoost(0f)
         media3.setSpeed(1f)
         media3.setRepeat(repeat)
-        media3.setQueue(items, startIndex, 0L)
+        media3.load(items, startIndex, startPositionMs, play)
     }
 
     private fun backToMedia3() {

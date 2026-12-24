@@ -204,12 +204,18 @@ class Media3Engine(private val player: Player) : PlaybackEngine {
         view = null
     }
 
-    override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) {
+    /** Whether playback is wanted, even while it cannot run yet. */
+    val playWhenReady: Boolean get() = player.playWhenReady
+
+    override fun setQueue(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long) =
+        load(items, startIndex, startPositionMs, play = true)
+
+    fun load(items: List<MediaEntry>, startIndex: Int, startPositionMs: Long, play: Boolean) {
         if (items.isEmpty()) return
         val mediaItems = items.map { entry -> buildMediaItem(entry.id, entry.uri, entry.title, entry.subtitle, entry.artist) }
         player.setMediaItems(mediaItems, startIndex.coerceIn(0, items.lastIndex), startPositionMs)
         player.prepare()
-        player.playWhenReady = true
+        player.playWhenReady = play
         pushState()
     }
 

@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ import com.abdullah.omniplay.data.MediaRepository
 import com.abdullah.omniplay.data.SongRepository
 import com.abdullah.omniplay.data.VideoItem
 import com.abdullah.omniplay.data.visibleWith
+import com.abdullah.omniplay.player.PlaybackController
 import com.abdullah.omniplay.player.PlayerActivity
 import com.abdullah.omniplay.ui.LibraryNavTab
 import com.abdullah.omniplay.ui.LibraryScreen
@@ -198,6 +200,14 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
     val songLibrary by SongRepository.get(context).state.collectAsStateWithLifecycle()
     val songs = remember(songLibrary, hiddenFolders) {
         songLibrary.songs.filter { it.folderKey !in hiddenFolders.keys }
+    }
+
+    // The last song queue comes back paused. Looked at on every visit: the system may have
+    // stopped the idle service while the app was away.
+    val latestSongs by rememberUpdatedState(songs)
+    LifecycleResumeEffect(songLibrary.loading) {
+        if (!songLibrary.loading) PlaybackController.restoreQueue(context, latestSongs)
+        onPauseOrDispose {}
     }
 
     Scaffold(
