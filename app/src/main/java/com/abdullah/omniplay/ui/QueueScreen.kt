@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -176,7 +177,11 @@ private fun QueueRows(
         }
     }
 
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        state = list,
+        contentPadding = PaddingValues(horizontal = centredListSpace()),
+        modifier = Modifier.fillMaxSize(),
+    ) {
         itemsIndexed(order, key = { _, it -> it.key }) { index, item ->
             val moving = dragged == item.key
             val playing = item.key == playingKey

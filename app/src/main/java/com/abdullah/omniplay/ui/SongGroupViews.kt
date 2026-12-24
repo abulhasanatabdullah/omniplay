@@ -63,7 +63,7 @@ internal fun GroupList(
     onOpen: (SongGroup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(modifier.fillMaxSize()) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = listPadding()) {
         items(groups, key = { it.key }) { group ->
             ListItem(
                 leadingContent = {
@@ -146,6 +146,7 @@ internal fun GroupDetail(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .fillMaxSize(),
+            contentPadding = listPadding(),
         ) {
             item {
                 Column(

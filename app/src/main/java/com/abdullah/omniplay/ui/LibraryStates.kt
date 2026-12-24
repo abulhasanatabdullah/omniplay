@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,6 +126,7 @@ internal fun PartialAccessBanner(videoCount: Int, onChooseMore: () -> Unit, onAl
 internal fun LoadingLibrary() {
     val block = MaterialTheme.colorScheme.surfaceVariant
     val label = stringResource(R.string.library_loading)
+    val large = isLargeScreen()
     Column(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier
@@ -132,10 +134,16 @@ internal fun LoadingLibrary() {
             .padding(horizontal = 16.dp),
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(block, RoundedCornerShape(22.dp)))
+        Box(
+            Modifier
+                .then(if (large) Modifier.widthIn(max = 480.dp) else Modifier)
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(block, RoundedCornerShape(22.dp)),
+        )
         repeat(3) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(2) {
+                repeat(if (large) 4 else 2) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(block, RoundedCornerShape(14.dp)))
                         Box(Modifier.fillMaxWidth().height(12.dp).background(block, RoundedCornerShape(6.dp)))

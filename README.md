@@ -57,6 +57,10 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   timer, A-B repeat.
 - Library: skipping redundant scans, Continue watching, progress bars on thumbnails,
   share / rename / delete, hiding folders. English and Bangla strings.
+- Large screens: when both sides of the window are at least 600dp, a navigation rail replaces the
+  bottom bar, the grids get more columns and lists stop growing at 720dp. A phone on its side does
+  not count. **Seen only on an emulator set to tablet and foldable sizes, never on a real tablet or
+  foldable.**
 
 Phase 1 items, implemented and builds; checked on an emulator and in part on the phone, but
 cold-start timing and a full phone pass are still open (task V1 in the plan):

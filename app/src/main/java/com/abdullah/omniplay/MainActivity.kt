@@ -14,7 +14,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
@@ -28,7 +32,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -45,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
@@ -67,6 +75,7 @@ import com.abdullah.omniplay.ui.NowPlayingScreen
 import com.abdullah.omniplay.ui.PartialAccessBanner
 import com.abdullah.omniplay.ui.PlaylistsScreen
 import com.abdullah.omniplay.ui.StateScreen
+import com.abdullah.omniplay.ui.isLargeScreen
 import com.abdullah.omniplay.ui.theme.OmniPlayTheme
 
 /**
@@ -213,46 +222,40 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
     }
 
     CompositionLocalProvider(LocalLibraryCovered provides showNowPlaying) {
+    val rail = isLargeScreen()
+    // A screen reader must not reach the library behind the Now playing screen.
+    Row(if (showNowPlaying) Modifier.clearAndSetSemantics {} else Modifier) {
+    if (rail) LibraryRail(currentTab, onSelect = { currentTab = it })
     Scaffold(
-        // A screen reader must not reach the library behind the Now playing screen.
-        modifier = if (showNowPlaying) Modifier.clearAndSetSemantics {} else Modifier,
+        modifier = Modifier.weight(1f),
         bottomBar = {
             Column {
                 MiniPlayer(state.videos, songs, onOpenSong = { showNowPlaying = true })
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = currentTab == LibraryNavTab.VIDEOS,
-                        onClick = { currentTab = LibraryNavTab.VIDEOS },
-                        icon = { Icon(Icons.Rounded.Movie, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_videos)) },
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == LibraryNavTab.MUSIC,
-                        onClick = { currentTab = LibraryNavTab.MUSIC },
-                        icon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_music)) },
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == LibraryNavTab.PLAYLISTS,
-                        onClick = { currentTab = LibraryNavTab.PLAYLISTS },
-                        icon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_playlists)) },
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == LibraryNavTab.FOLDERS,
-                        onClick = { currentTab = LibraryNavTab.FOLDERS },
-                        icon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_folders)) },
-                    )
+                if (rail) {
+                    // The bar keeps clear of the system's own; without it that is left to do here.
+                    Spacer(Modifier.navigationBarsPadding())
+                } else {
+                    NavigationBar {
+                        LibraryNavTab.entries.forEach { tab ->
+                            NavigationBarItem(
+                                selected = currentTab == tab,
+                                onClick = { currentTab = tab },
+                                icon = { Icon(tab.icon, contentDescription = null) },
+                                label = { Text(stringResource(tab.label)) },
+                            )
+                        }
+                    }
                 }
             }
         }
     ) { padding ->
         // Keeps each side's place (open folder, filter, open playlist) while the other shows.
         val tabs = rememberSaveableStateHolder()
+        // Beside the rail the tabs must not leave room for the system bars a second time.
+        val page = Modifier.padding(padding).then(if (rail) Modifier.consumeWindowInsets(padding) else Modifier)
         if (currentTab == LibraryNavTab.MUSIC) {
             tabs.SaveableStateProvider("music") {
-                MusicScreen(songLibrary, songs, Modifier.padding(padding))
+                MusicScreen(songLibrary, songs, page)
             }
         } else if (currentTab == LibraryNavTab.PLAYLISTS) {
             tabs.SaveableStateProvider("playlists") {
@@ -260,7 +263,7 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
                     videos = state.videos,
                     songs = songs,
                     hiddenKeys = hiddenFolders.keys,
-                    modifier = Modifier.padding(padding),
+                    modifier = page,
                     onPlay = { item, queue -> openPlayer(activity, item, queue, replaceQueue = true) },
                 )
             }
@@ -301,14 +304,46 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
             } else {
                 null
             },
-            modifier = Modifier.padding(padding),
+            modifier = page,
             onOpen = { item, queue -> openPlayer(activity, item, queue) },
         )
         }
     }
     }
+    }
     // Over the library, so that Back returns to it with the music still playing.
     if (showNowPlaying) NowPlayingScreen(songs, onClose = { showNowPlaying = false })
+}
+
+private val LibraryNavTab.icon: ImageVector
+    get() = when (this) {
+        LibraryNavTab.VIDEOS -> Icons.Rounded.Movie
+        LibraryNavTab.MUSIC -> Icons.Rounded.MusicNote
+        LibraryNavTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.PlaylistPlay
+        LibraryNavTab.FOLDERS -> Icons.Rounded.Folder
+    }
+
+private val LibraryNavTab.label: Int
+    get() = when (this) {
+        LibraryNavTab.VIDEOS -> R.string.tab_videos
+        LibraryNavTab.MUSIC -> R.string.tab_music
+        LibraryNavTab.PLAYLISTS -> R.string.tab_playlists
+        LibraryNavTab.FOLDERS -> R.string.tab_folders
+    }
+
+/** Takes the place of the bottom bar on a large screen. */
+@Composable
+private fun LibraryRail(currentTab: LibraryNavTab, onSelect: (LibraryNavTab) -> Unit) {
+    NavigationRail(containerColor = NavigationBarDefaults.containerColor) {
+        LibraryNavTab.entries.forEach { tab ->
+            NavigationRailItem(
+                selected = currentTab == tab,
+                onClick = { onSelect(tab) },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.label)) },
+            )
+        }
+    }
 }
 
 @Composable

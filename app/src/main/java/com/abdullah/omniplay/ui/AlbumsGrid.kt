@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.data.SongGroup
 
-/** The albums as two columns of covers. */
+/** The albums as covers: two columns on a phone, as many as fit on a large screen. */
 @Composable
 internal fun AlbumsGrid(albums: List<SongGroup>, onOpen: (SongGroup) -> Unit, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = if (isLargeScreen()) GridCells.Adaptive(minSize = 160.dp) else GridCells.Fixed(2),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
