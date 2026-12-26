@@ -75,13 +75,13 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   timer, A-B repeat.
 - OmniPlay's own equaliser, opened from Now playing: an on/off switch, ready-made sounds, saved
   sounds (the ten-band curve only), bass, punch and treble, sound space (echo, stereo width, balance), a
-  slider for each of the engine's ten bands (with libmpv, each band the phone offers), "Reset all",
+  slider for each of the engine's ten bands, "Reset all",
   hold-to-hear-the-original, and a button for the phone's own equaliser. It is off until switched
   on, the choice is remembered, and it applies to videos too. Media3 runs it through the app's own
-  sound engine; libmpv uses the phone's effect, which takes the bands alone. The screen was checked
+  sound engine; libmpv runs the same engine written as FFmpeg audio filters. The screen was checked
   on an emulator (Android 11; large font at 320dp, a tablet and a landscape window size, Bangla).
-  **The engine has not been heard by ear or run on a phone, the screen has not been tried with
-  TalkBack, and libmpv's equaliser has never been run.** See "One equaliser at a time".
+  **Neither has been heard by ear or run on a phone, and the screen has not been tried with
+  TalkBack.** The libmpv filters were measured on desktop FFmpeg only. See "One equaliser at a time".
 - Library: skipping redundant scans, Continue watching, progress bars on thumbnails,
   share / rename / delete, hiding folders. English and Bangla strings.
 - Large screens: when both sides of the window are at least 600dp, a navigation rail replaces the
@@ -163,19 +163,25 @@ Media3's sound goes through the app's own engine (`player/dsp/`, `SoundChain`) a
   eight channels pass through untouched.
 - **A change is heard a moment late,** once the sound already in the output buffer has played.
 - **Punch** (`Punch`, `EqualiserChoice.punch`, 0..1) adds the second and third harmonics of what is
-  below 100 Hz, so that small speakers seem to have deep bass. Media3 only. Tested on the JVM, not
-  heard on a phone.
+  below 100 Hz, so that small speakers seem to have deep bass. Tested on the JVM, not heard on a
+  phone.
 - **The volume boost above 100% is in the engine too** (`Boost`), after the automatic headroom, which
   would take part of it back, and before the limiter.
 
-libmpv does not go through the sink. `SessionEqualiser` puts Android's own `Equalizer` effect on its
-session. (An mpv filter is not an option: our libmpv build has no equaliser filter.)
+libmpv does not go through the sink, so `MpvFilters.kt` writes the same engine as an FFmpeg filter
+graph and `MpvEngine` puts it in mpv's `af`. The phone's `Equalizer` effect is not used.
 
-- **Off means absent.** The effect is created when the equaliser is switched on and released when it
-  is switched off. Asking the phone for its bands uses a throwaway session.
-- **libmpv has a session of its own**, and is told the number (`audiotrack-session-id`) only once
-  the equaliser is on. It does its own volume boost.
-- **A phone may refuse the effect.** Then the sound plays unchanged and the screen says so.
+- **Off means absent.** With nothing set, `af` is empty.
+- **The graph follows the engine's order** and works at 48 kHz. The ten bands, shelves and
+  high-pass are the same biquads; punch and the low-end limiter are `aeval` expressions; echo is a
+  convolution with an impulse made by running `Reverb` itself; width and balance are `pan`.
+- **The volume boost is in the graph,** before its limiter. mpv's own `volume` only ducks: it comes
+  after the filters, and its scale is cubic, not a factor.
+- **Two stages are only close.** Automatic headroom follows the level with one envelope instead of
+  the engine's window history, and `alimiter` has no hold, so it has a longer release. On loud
+  material the two players can differ by a dB or two; see [docs/libmpv.md](docs/libmpv.md).
+- **A change rebuilds the graph,** so it may be heard as a small break. The volume boost moves in
+  steps of 5% to keep that rare.
 
 For both:
 
@@ -183,9 +189,9 @@ For both:
   withdraws the player's session from the phone's equaliser, and announces it again when ours goes
   off; opening the phone's equaliser from our screen switches ours off. A phone-wide effect such as
   Dolby is not tied to a session: it may keep working on top of ours.
-- **Presets are curves, not band levels,** because the number of bands differs between phones.
+- **Presets are curves, not band levels,** read off at the engine's ten bands.
 - **Comparing with the original is not a setting.** While the button is held,
-  `EqualiserStore.heard` hands both engines a choice that changes nothing; nothing is stored, and
+  `EqualiserStore.heard` hands both players a choice that changes nothing; nothing is stored, and
   the switch stays on, so the phone's equaliser does not take over.
 
 ## Invariants that will bite you

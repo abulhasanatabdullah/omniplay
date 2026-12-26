@@ -21,7 +21,7 @@ import com.abdullah.omniplay.data.EqualiserStore
  * phone-wide effect such as Dolby is not told apart by session, and carries on whatever is
  * announced here.
  *
- * libmpv plays on another session, which is not announced.
+ * libmpv plays on a session of its own, which is not announced.
  */
 @OptIn(UnstableApi::class)
 class EqualiserSession(context: Context, private val player: ExoPlayer) {
