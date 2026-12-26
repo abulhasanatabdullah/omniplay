@@ -73,12 +73,15 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   is shown. The page itself was not loaded there, and it has not been run on a phone.
 - Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
   timer, A-B repeat.
-- OmniPlay's own equaliser, opened from Now playing: an on/off switch, a slider for each of the
-  engine's ten bands (with libmpv, each band the phone offers), presets, a bass slider, and a button for the phone's own equaliser. It is off until
-  switched on, the choice is remembered, and it applies to videos too. Media3 runs it through the
-  app's own sound engine; libmpv uses the phone's effect, without the bass slider. **The engine has
-  not been heard by ear or run on a phone, and libmpv's equaliser has never been run.** See "One
-  equaliser at a time".
+- OmniPlay's own equaliser, opened from Now playing: an on/off switch, ready-made sounds, saved
+  sounds (the ten-band curve only), bass and treble, sound space (echo, stereo width, balance), a
+  slider for each of the engine's ten bands (with libmpv, each band the phone offers), "Reset all",
+  hold-to-hear-the-original, and a button for the phone's own equaliser. It is off until switched
+  on, the choice is remembered, and it applies to videos too. Media3 runs it through the app's own
+  sound engine; libmpv uses the phone's effect, which takes the bands alone. The screen was checked
+  on an emulator (Android 11; large font at 320dp, a tablet and a landscape window size, Bangla).
+  **The engine has not been heard by ear or run on a phone, the screen has not been tried with
+  TalkBack, and libmpv's equaliser has never been run.** See "One equaliser at a time".
 - Library: skipping redundant scans, Continue watching, progress bars on thumbnails,
   share / rename / delete, hiding folders. English and Bangla strings.
 - Large screens: when both sides of the window are at least 600dp, a navigation rail replaces the
@@ -178,6 +181,9 @@ For both:
   off; opening the phone's equaliser from our screen switches ours off. A phone-wide effect such as
   Dolby is not tied to a session: it may keep working on top of ours.
 - **Presets are curves, not band levels,** because the number of bands differs between phones.
+- **Comparing with the original is not a setting.** While the button is held,
+  `EqualiserStore.heard` hands both engines a choice that changes nothing; nothing is stored, and
+  the switch stays on, so the phone's equaliser does not take over.
 
 ## Invariants that will bite you
 

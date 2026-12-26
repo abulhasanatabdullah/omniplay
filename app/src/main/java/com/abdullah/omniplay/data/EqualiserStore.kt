@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.core.content.edit
 import kotlin.math.ln
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 
 /** How much louder or softer, in millibels (100 to a decibel), a frequency in Hz should be. */
 data class CurvePoint(val hz: Int, val millibels: Int)
@@ -101,6 +103,18 @@ data class EqualiserChoice(
     /** The sound being heard stays; only the name is forgotten. */
     fun deletePreset(name: String): EqualiserChoice =
         copy(userPresets = userPresets.filterNot { it.name == presetNameOf(name) })
+
+    /** The saved preset [name]'s curve put in use, switched on. Everything else stays. */
+    fun usePreset(name: String): EqualiserChoice {
+        val kept = userPresets.firstOrNull { it.name == presetNameOf(name) } ?: return this
+        return copy(on = true, preset = EqualiserPreset.CUSTOM, custom = kept.curve)
+    }
+
+    /** Every sound setting back to how it starts. The switch and the saved presets stay. */
+    fun reset(): EqualiserChoice = EqualiserChoice(on = on, userPresets = userPresets)
+
+    /** What is heard while comparing with the original: still on, but changing nothing. */
+    fun asOriginal(): EqualiserChoice = EqualiserChoice(on = on)
 
     companion object {
         val BASS_DB = 0f..12f
@@ -225,6 +239,13 @@ object EqualiserStore {
         flow ?: MutableStateFlow(choiceFrom(prefs(context).all)).also { flow = it }
 
     fun state(context: Context): StateFlow<EqualiserChoice> = mutable(context).asStateFlow()
+
+    /** Set while the screen's compare button is held. Never stored. */
+    val comparing = MutableStateFlow(false)
+
+    /** What the sound should follow: [state], or the original while [comparing]. */
+    fun heard(context: Context): Flow<EqualiserChoice> =
+        combine(mutable(context), comparing) { choice, original -> if (original) choice.asOriginal() else choice }
 
     fun save(context: Context, choice: EqualiserChoice) {
         prefs(context).edit {

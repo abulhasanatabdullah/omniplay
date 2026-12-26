@@ -58,7 +58,7 @@ object PlayerHolder {
         val store = EqualiserStore.state(app)
         processor.settings = soundSettings(store.value)
         soundScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope ->
-            scope.launch { store.collect { processor.settings = soundSettings(it) } }
+            scope.launch { EqualiserStore.heard(app).collect { processor.settings = soundSettings(it) } }
         }
         return ExoPlayer.Builder(
             app,

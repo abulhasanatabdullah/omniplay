@@ -188,4 +188,21 @@ class EqualiserRulesTest {
         assertEquals(600, levels.first())
         assertEquals(0, levels.last())
     }
+
+    @Test
+    fun `using a saved preset puts its curve in use and leaves the rest`() {
+        val saved = EqualiserChoice(preset = EqualiserPreset.ROCK, bassDb = 4f).savePreset("Mine")
+        val used = saved.copy(preset = EqualiserPreset.FLAT).usePreset("Mine")
+        assertEquals(true, used.on)
+        assertEquals(EqualiserPreset.ROCK.curve, used.curve)
+        assertEquals(4f, used.bassDb)
+        assertEquals(saved, saved.usePreset("Gone"))
+    }
+
+    @Test
+    fun `reset keeps the switch and the saved presets, the original only the switch`() {
+        val set = EqualiserChoice(on = true, preset = EqualiserPreset.ROCK, bassDb = 8f, width = 2f).savePreset("Mine")
+        assertEquals(EqualiserChoice(on = true, userPresets = set.userPresets), set.reset())
+        assertEquals(EqualiserChoice(on = true), set.asOriginal())
+    }
 }
