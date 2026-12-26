@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.abdullah.omniplay.data.EqualiserStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -55,9 +57,11 @@ class PlaybackService : MediaSessionService() {
             // Without this the service never goes foreground and no notification is ever posted.
             .also { addSession(it) }
         val player = PlayerHolder.get(this)
-        val ownEqualiser = PlayerHolder.equaliser()
-        val announced = EqualiserSession(this, player, ownEqualiser).also { equaliser = it }
-        scope.launch { ownEqualiser?.status?.collect { announced.refresh() } }
+        val announced = EqualiserSession(this, player).also { equaliser = it }
+        scope.launch {
+            EqualiserStore.state(this@PlaybackService).map { it.on }.distinctUntilChanged()
+                .collect { announced.refresh() }
+        }
 
         scope.launch {
             MpvHolder.active.combine(MpvHolder.inUse) { mpv, inUse -> mpv.takeIf { inUse } }

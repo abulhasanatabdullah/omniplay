@@ -54,8 +54,8 @@ enum class EqualiserReverb { OFF, ROOM, HALL }
 data class UserPreset(val name: String, val curve: List<CurvePoint>)
 
 /**
- * Everything the user has set; every default changes nothing. From [bassDb] to [balance] the values
- * are only kept here so far: the phone's equaliser effect uses [on] and [curve] alone.
+ * Everything the user has set; every default changes nothing. Media3's sound engine uses all of it;
+ * libmpv, on the phone's equaliser effect, uses [on] and [curve] alone.
  */
 data class EqualiserChoice(
     val on: Boolean = false,

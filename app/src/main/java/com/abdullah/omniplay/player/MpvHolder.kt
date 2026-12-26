@@ -66,8 +66,7 @@ object MpvHolder {
             Log.w(TAG, "libmpv could not start; not trying again in this process", t)
             return null
         }
-        // Its own session, not the ExoPlayer's: that one also carries [LoudnessBooster], and libmpv
-        // does its own boost. libmpv is moved to it only once the equaliser is on.
+        // Its own session, not the ExoPlayer's, whose sound goes through the app's own engine. libmpv is moved to it only once the equaliser is on.
         val session = context.getSystemService(AudioManager::class.java).generateAudioSessionId()
         equaliser = SessionEqualiser(context, session, onAttached = engine::useAudioSession)
         _active.value = engine

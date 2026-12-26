@@ -21,10 +21,11 @@ import kotlinx.coroutines.launch
 enum class EqualiserStatus { OFF, ON, REFUSED }
 
 /**
- * OmniPlay's own equaliser on one audio session, following [EqualiserStore].
+ * The phone's equaliser effect on libmpv's audio session, following [EqualiserStore]. Media3 does
+ * not use it: its sound goes through the app's own engine ([SoundProcessor]).
  *
- * Like [LoudnessBooster] it is tied to a player, not to a screen: [PlayerHolder] and [MpvHolder]
- * make one with their player and release it with the player. The effect itself exists only while
+ * It is tied to a player, not to a screen: [MpvHolder] makes one with its player and releases it
+ * with the player. The effect itself exists only while
  * the equaliser is switched on, so when it is off nothing at all sits in the sound's way.
  *
  * [onAttached] is told of the session once the effect is on it. Main thread only.

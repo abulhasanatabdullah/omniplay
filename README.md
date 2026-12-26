@@ -74,10 +74,11 @@ Built since Phase 2 (status of each item, including what is still unverified, is
 - Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
   timer, A-B repeat.
 - OmniPlay's own equaliser, opened from Now playing: an on/off switch, a slider for each band the
-  phone offers, presets, and a button for the phone's own equaliser. It is off until switched on,
-  the choice is remembered, and it applies to videos too. Checked on an emulator (Android 11) with
-  Media3: attached with the right levels, and gone when off. **Not heard by ear, not run on a phone,
-  and never run with libmpv.** See "Two equalisers, one at a time".
+  phone offers, presets, a bass slider, and a button for the phone's own equaliser. It is off until
+  switched on, the choice is remembered, and it applies to videos too. Media3 runs it through the
+  app's own sound engine; libmpv uses the phone's effect, without the bass slider. **The engine has
+  not been heard by ear or run on a phone, and libmpv's equaliser has never been run.** See "One
+  equaliser at a time".
 - Library: skipping redundant scans, Continue watching, progress bars on thumbnails,
   share / rename / delete, hiding folders. English and Bangla strings.
 - Large screens: when both sides of the window are at least 600dp, a navigation rail replaces the
@@ -145,25 +146,38 @@ Two consequences that are easy to get wrong:
   and the listener but never touches the player, because closing the player screen while audio
   keeps running is a supported state, not a leak.
 
-## Two equalisers, one at a time
+## One equaliser at a time
 
-`SessionEqualiser` puts Android's own `Equalizer` effect on an audio session. (An mpv filter is not
-an option: our libmpv build has no equaliser filter.)
+Media3's sound goes through the app's own engine (`player/dsp/`, `SoundChain`) as an
+`AudioProcessor` in the sink (`SoundProcessor`, `PcmSoundStream`):
+
+- **Always in the chain.** Media3 asks whether a processor is active only on a flush, so it stays in
+  whether the equaliser is on or not. With nothing set the samples come out bit for bit.
+- **As many frames out as in.** The limiter looks 3 ms ahead, so that many frames are dropped after a
+  flush and fetched with silence at the end of the stream. Skip silence, the audio delay and the
+  position rely on this. It comes last, after silence skipping and speed.
+- **16-bit only.** Float output is off in the player, so the sink hands over 16-bit PCM. More than
+  eight channels pass through untouched.
+- **A change is heard a moment late,** once the sound already in the output buffer has played.
+- **The volume boost above 100% is in the engine too** (`Boost`), after the automatic headroom, which
+  would take part of it back, and before the limiter.
+
+libmpv does not go through the sink. `SessionEqualiser` puts Android's own `Equalizer` effect on its
+session. (An mpv filter is not an option: our libmpv build has no equaliser filter.)
 
 - **Off means absent.** The effect is created when the equaliser is switched on and released when it
-  is switched off; it is not merely disabled. Asking the phone for its bands uses a throwaway session.
-- **It belongs to the player, not to a screen.** `PlayerHolder` and `MpvHolder` each make one with
-  their player and release it with the player, and it follows the stored choice and the session id.
-- **libmpv has a session of its own.** The ExoPlayer's session also carries `LoudnessBooster`, and
-  libmpv does its own boost, so sharing it could boost twice. libmpv is told the number
-  (`audiotrack-session-id`) only once the equaliser is on.
-- **Ours and the phone's take turns.** On many phones both are the same effect on the same session,
-  and otherwise they add up. So while ours is on, `EqualiserSession` withdraws the session from the
-  phone's equaliser, and announces it again when ours goes off; opening the phone's equaliser from our
-  screen switches ours off. A phone-wide effect such as Dolby is not tied to a session: it may keep
-  working on top of ours, and the user turns that off in the phone's settings.
-- **Presets are curves, not band levels,** because the number of bands differs between phones.
+  is switched off. Asking the phone for its bands uses a throwaway session.
+- **libmpv has a session of its own**, and is told the number (`audiotrack-session-id`) only once
+  the equaliser is on. It does its own volume boost.
 - **A phone may refuse the effect.** Then the sound plays unchanged and the screen says so.
+
+For both:
+
+- **Ours and the phone's take turns,** or they would add up. While ours is on, `EqualiserSession`
+  withdraws the player's session from the phone's equaliser, and announces it again when ours goes
+  off; opening the phone's equaliser from our screen switches ours off. A phone-wide effect such as
+  Dolby is not tied to a session: it may keep working on top of ours.
+- **Presets are curves, not band levels,** because the number of bands differs between phones.
 
 ## Invariants that will bite you
 

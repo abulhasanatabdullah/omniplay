@@ -48,21 +48,22 @@ internal class SkipLedger {
 }
 
 /**
- * Media3's own chain (silence skipping, then speed), with one difference. Media3 counts skipped
+ * Media3's own chain (silence skipping, then speed), then [sound], with one difference. Media3 counts skipped
  * silence as soon as it is processed, which is up to a buffer before it is heard, so the picture
  * runs off while the words before a pause are still playing. Here it counts when it is heard.
  *
  * With skipping off nothing is ever left out, and this is the same as Media3's.
  */
 @OptIn(UnstableApi::class)
-internal class HeardSilenceChain : AudioProcessorChain {
+internal class HeardSilenceChain(sound: SoundProcessor) : AudioProcessorChain {
     private val silence = SilenceSkippingAudioProcessor()
     private val speed = SonicAudioProcessor()
     private val ledger = SkipLedger()
     private var sampleRate = 0
     private var skippedHeard = 0L
 
-    private val processors = arrayOf(LedgerProcessor(), speed)
+    // The sound engine last: silence is judged on the sound as recorded, and it moves no frame.
+    private val processors = arrayOf(LedgerProcessor(), speed, sound)
 
     override fun getAudioProcessors(): Array<AudioProcessor> = processors
 

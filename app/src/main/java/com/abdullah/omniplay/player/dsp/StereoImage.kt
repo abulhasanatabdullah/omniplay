@@ -5,7 +5,7 @@ package com.abdullah.omniplay.player.dsp
  * channel count passes through. [width] and [balance] may be set from any thread. [configure],
  * [reset] and [process] belong to the audio thread.
  */
-class StereoImage {
+class StereoImage : DspStage {
 
     /** 0 is mono, 1 leaves the recording as it is, 2 doubles the side signal. NaN is ignored. */
     @Volatile
@@ -28,7 +28,7 @@ class StereoImage {
     private var currentWidth = 1f
     private var currentBalance = 0f
 
-    fun configure(sampleRate: Int, channels: Int) {
+    override fun configure(sampleRate: Int, channels: Int) {
         require(sampleRate > 0 && channels > 0) { "bad format: $sampleRate Hz, $channels channels" }
         this.channels = channels
         step = 1f / (sampleRate * RAMP_SECONDS)
@@ -36,12 +36,12 @@ class StereoImage {
     }
 
     /** Applies the parameters without a ramp. */
-    fun reset() {
+    override fun reset() {
         currentWidth = width
         currentBalance = balance
     }
 
-    fun process(buffer: FloatArray, frames: Int) {
+    override fun process(buffer: FloatArray, frames: Int) {
         if (channels != 2) return
         val targetWidth = width
         val targetBalance = balance

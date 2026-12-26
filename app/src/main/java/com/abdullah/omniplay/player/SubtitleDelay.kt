@@ -31,7 +31,10 @@ private class DelayedTextRenderer(delegate: Renderer) : ForwardingRenderer(deleg
 
 /** A renderers factory whose subtitles honour [SubtitleDelay] and whose sound honours [AudioDelay]. */
 @OptIn(UnstableApi::class)
-class OmniRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
+internal class OmniRenderersFactory(
+    context: Context,
+    private val sound: SoundProcessor,
+) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
@@ -41,7 +44,7 @@ class OmniRenderersFactory(context: Context) : DefaultRenderersFactory(context) 
             DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                .setAudioProcessorChain(HeardSilenceChain())
+                .setAudioProcessorChain(HeardSilenceChain(sound))
                 .build(),
         )
 
