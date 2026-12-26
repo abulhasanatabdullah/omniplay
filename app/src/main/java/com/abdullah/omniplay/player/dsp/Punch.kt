@@ -10,13 +10,13 @@ import kotlin.math.exp
  *
  * Only what is below [SPLIT_HZ] drives it, so voices neither set its level nor are distorted by it.
  * The harmonics follow the level of the bass, quiet or loud. Peaks grow, which is left to the
- * stages after it in [SoundChain]. At amount 0 the samples are not touched.
+ * stages after it in [SoundChain]; as the bass nears full scale the harmonics give way, so that those
+ * stages do not turn voices down for them. At amount 0 the samples are not touched.
  */
 class Punch : DspStage {
     private val amount = Ramp(0.0, AMOUNT_PER_SECOND)
-    // Two in a row, for a split steep enough to keep voices out.
-    private val split = Biquad()
-    private val splitAgain = Biquad()
+    // An eighth order Butterworth: steep enough that a low voice does not drive the harmonics.
+    private val split = Array(SPLIT_Q.size) { Biquad() }
     // Takes away the offset the shaping makes and what is left of the fundamental.
     private val floor = Biquad()
     private val ceiling = Biquad()
@@ -41,8 +41,7 @@ class Punch : DspStage {
         requireFormat(sampleRate, channels)
         this.sampleRate = sampleRate
         this.channels = channels
-        split.setLowPass(sampleRate, SPLIT_HZ)
-        splitAgain.setLowPass(sampleRate, SPLIT_HZ)
+        split.forEachIndexed { n, filter -> filter.setLowPass(sampleRate, SPLIT_HZ, SPLIT_Q[n]) }
         floor.setHighPass(sampleRate, FLOOR_HZ)
         ceiling.setLowPass(sampleRate, CEILING_HZ)
         release = exp(-1 / (RELEASE_SECONDS * sampleRate))
@@ -55,8 +54,7 @@ class Punch : DspStage {
     }
 
     private fun forget() {
-        split.clear()
-        splitAgain.clear()
+        for (filter in split) filter.clear()
         floor.clear()
         ceiling.clear()
         envelope.fill(0.0)
@@ -73,14 +71,14 @@ class Punch : DspStage {
             amount.advance(1.0 / sampleRate)
             val mix = amount.value
             for (c in 0 until channels) {
-                val low = splitAgain.process(c, split.process(c, buffer[i].toDouble()))
+                var low = buffer[i].toDouble()
+                for (filter in split) low = filter.process(c, low)
                 val harmonics = ceiling.process(c, floor.process(c, shape(c, low)))
                 buffer[i] = (buffer[i] + mix * harmonics).toFloat()
                 i++
             }
         }
-        split.flush(channels)
-        splitAgain.flush(channels)
+        for (filter in split) filter.flush(channels)
         floor.flush(channels)
         ceiling.flush(channels)
     }
@@ -95,11 +93,13 @@ class Punch : DspStage {
         envelope[channel] = level
         if (level == 0.0) return 0.0
         val u = x / level
-        return level * (SECOND * (2 * u * u - 1) + THIRD * (4 * u * u - 3) * u)
+        val strength = minOf(level, maxOf(0.0, ROOM - level))
+        return strength * (SECOND * (2 * u * u - 1) + THIRD * (4 * u * u - 3) * u)
     }
 
     companion object {
-        const val SPLIT_HZ = 120.0
+        const val SPLIT_HZ = 100.0
+        private val SPLIT_Q = doubleArrayOf(0.5098, 0.6013, 0.9, 2.5629)
         private const val FLOOR_HZ = 70.0
         private const val CEILING_HZ = 600.0
         private const val SECOND = 0.6
@@ -107,5 +107,6 @@ class Punch : DspStage {
         private const val RELEASE_SECONDS = 0.1
         private const val AMOUNT_PER_SECOND = 20.0
         private const val SILENT = 1e-9
+        private const val ROOM = 1.2
     }
 }

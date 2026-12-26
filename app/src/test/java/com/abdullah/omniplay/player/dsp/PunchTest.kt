@@ -1,6 +1,7 @@
 package com.abdullah.omniplay.player.dsp
 
 import kotlin.math.abs
+import kotlin.math.log10
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +55,24 @@ class PunchTest {
     }
 
     @Test
+    fun aLowVoiceIsNotColoured() {
+        // Harmonics against the tone itself, in dB.
+        fun added(frequency: Double, times: Int): Double {
+            val output = tone(frequency, 0.4f)
+            return 20 * log10(level(output, frequency * times) / 0.4)
+        }
+        for (times in 2..3) {
+            assertTrue("130 Hz x$times ${added(130.0, times)}", added(130.0, times) < -22)
+            for (frequency in listOf(150.0, 200.0)) {
+                assertTrue("$frequency Hz x$times ${added(frequency, times)}", added(frequency, times) < -30)
+            }
+        }
+        for (frequency in listOf(40.0, 60.0, 90.0)) {
+            assertTrue("$frequency Hz ${added(frequency, 2)}", added(frequency, 2) > -10)
+        }
+    }
+
+    @Test
     fun peaksStayWithinTwiceTheInput() {
         for (frequency in listOf(30.0, 50.0, 90.0, 120.0)) {
             assertTrue("$frequency Hz", peakOf(tone(frequency, 0.5f)) < 1f)
@@ -93,6 +112,21 @@ class PunchTest {
         val input = FloatArray(PUNCH_RATE * 2) { if (it % 2 == 0) left[it / 2] else 0f }
         val output = punch(channels = 2).run(input, 2)
         for (i in 1 until output.size step 2) assertEquals(0f, output[i], 0f)
+    }
+
+    @Test
+    fun veryLoudHighBassWithPunchKeepsTheVoice() {
+        val low = sine(90.0, PUNCH_RATE, PUNCH_RATE * 2, 1, 0.9f)
+        val voice = sine(1000.0, PUNCH_RATE, PUNCH_RATE * 2, 1, 0.05f)
+        val input = FloatArray(low.size) { low[it] + voice[it] }
+        for (amount in listOf(0f, 1f)) {
+            val chain = SoundChain().apply {
+                punch.setAmount(amount)
+                configure(PUNCH_RATE, 1)
+            }
+            val change = 20 * log10(level(chain.run(input, 1), 1000.0) / 0.05)
+            assertTrue("$change dB", abs(change) < 0.5)
+        }
     }
 
     /** Loud bass with all the punch: the chain gives way in the low end, not in the voice. */

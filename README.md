@@ -160,7 +160,7 @@ Media3's sound goes through the app's own engine (`player/dsp/`, `SoundChain`) a
   eight channels pass through untouched.
 - **A change is heard a moment late,** once the sound already in the output buffer has played.
 - **Punch** (`Punch`, `EqualiserChoice.punch`, 0..1) adds the second and third harmonics of what is
-  below 120 Hz, so that small speakers seem to have deep bass. Media3 only. Tested on the JVM, not
+  below 100 Hz, so that small speakers seem to have deep bass. Media3 only. Tested on the JVM, not
   heard on a phone; there is no control for it on the screen yet.
 - **The volume boost above 100% is in the engine too** (`Boost`), after the automatic headroom, which
   would take part of it back, and before the limiter.
