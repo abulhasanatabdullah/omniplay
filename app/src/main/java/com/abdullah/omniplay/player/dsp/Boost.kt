@@ -10,6 +10,9 @@ class Boost : DspStage {
     private var sampleRate = 0
     private var channels = 0
 
+    /** The boost as a factor, where it is heading. */
+    internal val target: Double get() = dbToGain(gain.target)
+
     /** 0 to [MAX_GAIN_DB]. May be called from any thread. */
     fun setGain(gainDb: Float) {
         gain.target = cleanDb(gainDb, 0f..MAX_GAIN_DB)

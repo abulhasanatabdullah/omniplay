@@ -63,7 +63,7 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
             buffer.copyInto(work, 0, offset, offset + size)
             for (stage in shaping) stage.process(work, count)
             sanitise(work, 0, size)
-            bassLimiter.gainAhead = headroom.preampTarget
+            bassLimiter.gainAhead = headroom.preampTarget * boost.target
             bassLimiter.active = differs(buffer, offset, size) || bassLimiter.gainAhead != 1.0
             bassLimiter.process(work, count)
             headroom.process(work, count)

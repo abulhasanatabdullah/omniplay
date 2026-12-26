@@ -26,7 +26,8 @@ internal class SoundSettings(
     val balance: Float = 0f,
 )
 
-private val ENGINE_BANDS = EqualiserBands(
+/** The bands of the app's own engine, for [soundSettings] and for the sliders while Media3 plays. */
+internal val ENGINE_BANDS = EqualiserBands(
     centresHz = Equaliser.FREQUENCIES.map { it.roundToInt() },
     minMb = (-Equaliser.MAX_GAIN_DB * 100).toInt(),
     maxMb = (Equaliser.MAX_GAIN_DB * 100).toInt(),

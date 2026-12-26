@@ -73,8 +73,8 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   is shown. The page itself was not loaded there, and it has not been run on a phone.
 - Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
   timer, A-B repeat.
-- OmniPlay's own equaliser, opened from Now playing: an on/off switch, a slider for each band the
-  phone offers, presets, a bass slider, and a button for the phone's own equaliser. It is off until
+- OmniPlay's own equaliser, opened from Now playing: an on/off switch, a slider for each of the
+  engine's ten bands (with libmpv, each band the phone offers), presets, a bass slider, and a button for the phone's own equaliser. It is off until
   switched on, the choice is remembered, and it applies to videos too. Media3 runs it through the
   app's own sound engine; libmpv uses the phone's effect, without the bass slider. **The engine has
   not been heard by ear or run on a phone, and libmpv's equaliser has never been run.** See "One

@@ -58,6 +58,7 @@ import com.abdullah.omniplay.data.EqualiserChoice
 import com.abdullah.omniplay.data.EqualiserPreset
 import com.abdullah.omniplay.data.EqualiserStore
 import com.abdullah.omniplay.data.levelsFor
+import com.abdullah.omniplay.player.ENGINE_BANDS
 import com.abdullah.omniplay.player.EqualiserStatus
 import com.abdullah.omniplay.player.MpvHolder
 import com.abdullah.omniplay.player.SessionEqualiser
@@ -114,10 +115,11 @@ fun EqualiserScreen(onClose: () -> Unit) {
                     .padding(horizontal = side)
                     .padding(vertical = 8.dp),
             ) {
-                // Nothing until the phone has answered, which takes a moment only.
+                // The engine's own bands for Media3. libmpv has the phone's: nothing until it has
+                // answered, which takes a moment only.
                 val asked = offer
-                val bands = asked?.bands
-                if (asked != null && (bands != null || !libmpv)) {
+                val bands = if (libmpv) asked?.bands else ENGINE_BANDS
+                if (bands != null) {
                     OnOff(choice.on) { EqualiserStore.save(context, choice.copy(on = it)) }
                     if (libmpv && refused()) {
                         Note(stringResource(R.string.equaliser_refused), MaterialTheme.colorScheme.error)
@@ -131,18 +133,16 @@ fun EqualiserScreen(onClose: () -> Unit) {
                             wrap = true,
                         )
                     }
-                    if (bands != null) {
-                        Column {
-                            Heading(stringResource(R.string.equaliser_bands))
-                            levelsFor(choice.curve, bands).forEachIndexed { index, level ->
-                                LevelSlider(
-                                    frequencyName(bands.centresHz[index]),
-                                    level,
-                                    bands.minMb,
-                                    bands.maxMb,
-                                    enabled = choice.on,
-                                ) { EqualiserStore.save(context, choice.withBand(bands, index, it)) }
-                            }
+                    Column {
+                        Heading(stringResource(R.string.equaliser_bands))
+                        levelsFor(choice.curve, bands).forEachIndexed { index, level ->
+                            LevelSlider(
+                                frequencyName(bands.centresHz[index]),
+                                level,
+                                bands.minMb,
+                                bands.maxMb,
+                                enabled = choice.on,
+                            ) { EqualiserStore.save(context, choice.withBand(bands, index, it)) }
                         }
                     }
                     Bass(choice, applies = !libmpv) { EqualiserStore.save(context, it) }
