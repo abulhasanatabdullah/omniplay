@@ -109,12 +109,14 @@ internal fun <T> ChoiceChips(
     horizontalPadding: Dp = 16.dp,
     /** Every choice in sight, on as many lines as it takes; otherwise one line that scrolls. */
     wrap: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val chips: @Composable () -> Unit = {
         options.forEach { (value, label) ->
             FilterChip(
                 selected = value == selected,
                 onClick = { onSelect(value) },
+                enabled = enabled,
                 label = { Text(label) },
                 shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(

@@ -44,9 +44,9 @@ class SessionEqualiser(
     val status: StateFlow<EqualiserStatus> = _status.asStateFlow()
 
     init {
-        val store = EqualiserStore.state(context)
+        val heard = EqualiserStore.heard(context)
         scope.launch {
-            store.collect {
+            heard.collect {
                 choice = it
                 apply()
             }
