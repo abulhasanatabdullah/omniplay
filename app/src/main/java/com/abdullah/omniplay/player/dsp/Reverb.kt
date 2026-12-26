@@ -8,7 +8,13 @@ import kotlin.math.abs
  * little longer than the left's, which is what makes the tail wide.
  *
  * It works on mono, or on the first two channels (front left and right) of anything wider; the
- * other channels are not touched. [preset] and [amount] may be set from any thread. [configure],
+ * other channels are not touched.
+ *
+ * The output is not clamped. Ordinary loud input stays under full scale, but a signal that sits on
+ * a resonance or is already at full scale can pass it, which is for the headroom and limiter that
+ * follow this stage to deal with.
+ *
+ * [preset] and [amount] may be set from any thread. [configure],
  * [reset] and [process] belong to the audio thread.
  *
  * Both rooms use the same delay lines and differ only in decay and damping, so changing between
@@ -94,14 +100,13 @@ class Reverb {
             val dry = 1f - DRY_CUT * level
             val wet = WET_GAIN * level
 
-            val l = buffer[index]
-            val r = if (right != null) buffer[index + 1] else l
+            val l = finiteOrZero(buffer[index])
+            val r = if (right != null) finiteOrZero(buffer[index + 1]) else l
             val input = finiteOrZero((l + r) * INPUT_GAIN)
 
-            buffer[index] = (l * dry + left.next(input, feedback, damping) * wet).coerceIn(-1f, 1f)
+            buffer[index] = l * dry + left.next(input, feedback, damping) * wet
             if (right != null) {
-                buffer[index + 1] =
-                    (r * dry + right.next(input, feedback, damping) * wet).coerceIn(-1f, 1f)
+                buffer[index + 1] = r * dry + right.next(input, feedback, damping) * wet
             }
             index += stride
         }
@@ -161,9 +166,11 @@ class Reverb {
 
         fun next(input: Float): Float {
             val delayed = line[position]
-            line[position] = flush(input + delayed * ALL_PASS_FEEDBACK)
+            val stored = flush(input + delayed * ALL_PASS_FEEDBACK)
+            line[position] = stored
             if (++position == line.size) position = 0
-            return delayed - input
+            // Unity gain at every frequency: it smears the echoes without boosting any of them.
+            return delayed - stored * ALL_PASS_FEEDBACK
         }
 
         fun clear() {
@@ -182,10 +189,10 @@ class Reverb {
 
         /** Eight resonating combs add up to a lot of gain, so they are fed quietly. */
         const val INPUT_GAIN = 0.015f
-        const val WET_GAIN = 3f
+        const val WET_GAIN = 1.8f
 
         /** The dry signal gives way a little as the reverb rises, to leave it headroom. */
-        const val DRY_CUT = 0.3f
+        const val DRY_CUT = 0.4f
 
         fun scaled(delay: Int, sampleRate: Int): Int =
             (delay.toLong() * sampleRate / REFERENCE_RATE).toInt().coerceAtLeast(1)

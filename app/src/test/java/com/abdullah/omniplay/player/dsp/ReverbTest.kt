@@ -1,5 +1,9 @@
 package com.abdullah.omniplay.player.dsp
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.sin
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -114,10 +118,42 @@ class ReverbTest {
     }
 
     @Test
-    fun outputStaysInRangeOnLoudInput() {
-        val buffer = FloatArray(RATE * 4) { 1f }
-        reverb(Reverb.Preset.HALL, 1f).process(buffer, RATE * 2)
-        assertTrue(buffer.peak() <= 1f)
+    fun loudInputDoesNotReachFullScale() {
+        // -6 dBFS peak: sines spaced evenly by ratio from 30 Hz to 5 kHz, and white noise.
+        val frames = RATE * 2
+        val frequencies = List(120) { 30.0 * (5_000.0 / 30.0).pow(it / 119.0) }
+        for (preset in listOf(Reverb.Preset.ROOM, Reverb.Preset.HALL)) {
+            var sinePeak = 0f
+            var sineOver = 0
+            for (frequency in frequencies) {
+                val buffer = FloatArray(frames * 2) {
+                    (0.5 * sin(2 * PI * frequency * (it / 2) / RATE)).toFloat()
+                }
+                reverb(preset, 1f).process(buffer, frames)
+                sinePeak = maxOf(sinePeak, buffer.peak())
+                sineOver += buffer.count { abs(it) >= 1f }
+            }
+            val noise = noise(frames * 4, 2)
+            reverb(preset, 1f).process(noise, frames * 4)
+            val noiseOver = noise.count { abs(it) >= 1f }
+
+            val sineShare = 100.0 * sineOver / (frequencies.size * frames * 2)
+            val noiseShare = 100.0 * noiseOver / noise.size
+            println("$preset: sines $sineShare% peak $sinePeak; noise $noiseShare% peak ${noise.peak()}")
+            assertEquals("$preset sines", 0, sineOver)
+            assertEquals("$preset noise", 0, noiseOver)
+        }
+    }
+
+    @Test
+    fun fullScaleInputDoesNotRunAway() {
+        val stage = reverb(Reverb.Preset.HALL, 1f)
+        repeat(30) {
+            val buffer = FloatArray(RATE * 2) { 1f }
+            stage.process(buffer, RATE)
+            assertTrue(buffer.all { it.isFinite() })
+            assertTrue(buffer.peak() < 4f)
+        }
     }
 
     @Test
@@ -163,6 +199,7 @@ class ReverbTest {
         val stage = reverb(Reverb.Preset.ROOM, 1f)
         val bad = FloatArray(200).also { it[0] = Float.NaN }
         stage.process(bad, 100)
+        assertTrue(bad.all { it.isFinite() })
         val after = noise(RATE, 2)
         stage.process(after, RATE)
         assertTrue(after.all { it.isFinite() })
