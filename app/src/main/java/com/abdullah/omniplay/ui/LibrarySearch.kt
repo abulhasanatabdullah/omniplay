@@ -150,7 +150,10 @@ internal fun SearchResults(
     onInfo: (VideoItem) -> Unit,
     onOpenFolder: (VideoFolder) -> Unit,
     onClear: () -> Unit,
+    selection: Set<Long>,
+    onSelect: (VideoItem) -> Unit,
 ) {
+    val selecting = selection.isNotEmpty()
     val trimmed = query.trim()
     val matchingFolders = if (folders == null || trimmed.isEmpty()) {
         emptyList()
@@ -191,7 +194,14 @@ internal fun SearchResults(
             if (shownVideos.isNotEmpty()) {
                 if (shownFolders.isNotEmpty()) item(key = "videos-title") { SectionTitle(R.string.tab_videos) }
                 items(shownVideos, key = { it.id }) { video ->
-                    VideoRow(video, progressOf(video), onOpen = { onOpen(video) }, onInfo = { onInfo(video) })
+                    VideoRow(
+                        video,
+                        progressOf(video),
+                        onOpen = { if (selecting) onSelect(video) else onOpen(video) },
+                        onInfo = { onInfo(video) },
+                        onLongPress = { onSelect(video) },
+                        selected = if (selecting) video.id in selection else null,
+                    )
                 }
             }
             if (shownFolders.isNotEmpty()) {

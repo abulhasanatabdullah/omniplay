@@ -134,11 +134,13 @@ fun LibraryScreen(
     fun clearSelection() {
         selection = longArrayOf()
     }
+    // Reads `selection`, never `selectedIds`: `::toggleSelected` compares equal from one composition to the
+    // next, so the grid and list go on calling the first one they were given, whose plain values are old.
     fun toggleSelected(video: VideoItem) {
-        selection = if (video.id in selectedIds) {
-            (selectedIds - video.id).toLongArray()
+        selection = if (video.id in selection) {
+            selection.filter { it != video.id }.toLongArray()
         } else {
-            (selectedIds + video.id).toLongArray()
+            selection + video.id
         }
     }
 
@@ -383,6 +385,8 @@ fun LibraryScreen(
                             onShowFolders()
                         },
                         onClear = { searchQuery = "" },
+                        selection = selectedIds,
+                        onSelect = ::toggleSelected,
                     )
                 }
                 currentTab == LibraryNavTab.FOLDERS && openFolder == null -> {
