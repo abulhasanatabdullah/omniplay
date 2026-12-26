@@ -98,4 +98,94 @@ class EqualiserRulesTest {
         assertFalse(five.copy(minMb = 0, maxMb = 0).usable)
         assertFalse(five.copy(minMb = 100).usable)
     }
+
+    @Test
+    fun `every default changes nothing`() {
+        val fresh = choiceFrom(emptyMap<String, Any>())
+        assertEquals(EqualiserChoice(), fresh)
+        assertEquals(0f, fresh.bassDb)
+        assertEquals(80, fresh.bassHz)
+        assertEquals(0f, fresh.trebleDb)
+        assertEquals(EqualiserReverb.OFF, fresh.reverb)
+        assertEquals(0f, fresh.reverbAmount)
+        assertEquals(1f, fresh.width)
+        assertEquals(0f, fresh.balance)
+        assertEquals(emptyList<UserPreset>(), fresh.userPresets)
+    }
+
+    @Test
+    fun `what was saved before the update comes back unchanged`() {
+        val old = mapOf("on" to true, "preset" to "CUSTOM", "custom" to "60:-1500,230:0,14000:1500")
+        val curve = listOf(CurvePoint(60, -1_500), CurvePoint(230, 0), CurvePoint(14_000, 1_500))
+        assertEquals(EqualiserChoice(on = true, preset = EqualiserPreset.CUSTOM, custom = curve), choiceFrom(old))
+        old.forEach { (key, value) -> assertEquals(value, storedForm(choiceFrom(old))[key]) }
+    }
+
+    @Test
+    fun `every setting survives being stored, at both ends of its range`() {
+        val low = EqualiserChoice(
+            bassDb = 0f, bassHz = 50, trebleDb = -12f, reverb = EqualiserReverb.ROOM,
+            reverbAmount = 0f, width = 0f, balance = -1f,
+        )
+        val high = EqualiserChoice(
+            on = true, preset = EqualiserPreset.ROCK, bassDb = 12f, bassHz = 120, trebleDb = 12f,
+            reverb = EqualiserReverb.HALL, reverbAmount = 1f, width = 2f, balance = 1f,
+        ).savePreset("Mine")
+        assertEquals(low, choiceFrom(storedForm(low)))
+        assertEquals(high, choiceFrom(storedForm(high)))
+    }
+
+    @Test
+    fun `values out of range or unreadable are the default`() {
+        val numbers = listOf("bass_db", "treble_db", "reverb_amount", "width", "balance")
+        listOf<Any>(-13f, 13f, Float.NaN, Float.POSITIVE_INFINITY, "1", 1, true).forEach { bad ->
+            assertEquals("$bad", EqualiserChoice(), choiceFrom(numbers.associateWith { bad }))
+        }
+        assertEquals(EqualiserChoice(), choiceFrom(mapOf("bass_db" to -0.5f, "reverb_amount" to 1.5f, "width" to 2.5f)))
+        assertEquals(EqualiserChoice(), choiceFrom(mapOf("bass_hz" to 100, "reverb" to "CAVE")))
+        assertEquals(
+            EqualiserChoice(),
+            choiceFrom(mapOf("on" to "yes", "preset" to 3, "custom" to true, "bass_hz" to "50", "user_presets" to 1)),
+        )
+    }
+
+    @Test
+    fun `the user's presets are saved, replaced and deleted by name`() {
+        val rock = EqualiserChoice(preset = EqualiserPreset.ROCK).savePreset("  Loud ")
+        assertEquals(listOf(UserPreset("Loud", EqualiserPreset.ROCK.curve)), rock.userPresets)
+        val two = rock.copy(preset = EqualiserPreset.BASS).savePreset("Deep")
+        assertEquals(listOf("Loud", "Deep"), two.userPresets.map { it.name })
+        val replaced = two.savePreset("Loud")
+        assertEquals(listOf("Loud", "Deep"), replaced.userPresets.map { it.name })
+        assertEquals(EqualiserPreset.BASS.curve, replaced.userPresets.first().curve)
+        assertEquals(two, two.savePreset("  "))
+        assertEquals(two, two.deletePreset("Gone"))
+        assertEquals(listOf("Deep"), two.deletePreset("Loud").userPresets.map { it.name })
+        assertEquals(EqualiserPreset.BASS, two.deletePreset("Deep").preset)
+    }
+
+    @Test
+    fun `stored presets keep any name and drop what cannot be read`() {
+        val presets = listOf(
+            UserPreset("a|b: 1,2", listOf(CurvePoint(60, -300))),
+            UserPreset("সমতল", emptyList()),
+        )
+        assertEquals(presets, decodeUserPresets(encodeUserPresets(presets)))
+        assertEquals("two lines", EqualiserChoice().savePreset("two\nlines").userPresets.single().name)
+        assertEquals(emptyList<UserPreset>(), decodeUserPresets(null))
+        assertEquals(emptyList<UserPreset>(), decodeUserPresets(""))
+        assertEquals(
+            listOf(UserPreset("x", emptyList())),
+            decodeUserPresets("rubbish\n60:1|\nbad|x\n60:5|x"),
+        )
+    }
+
+    @Test
+    fun `a curve from other bands is read at ten`() {
+        val own = EqualiserChoice().withBand(five, 0, 600)
+        val levels = levelsFor(own.savePreset("Mine").userPresets.single().curve, ten)
+        assertEquals(10, levels.size)
+        assertEquals(600, levels.first())
+        assertEquals(0, levels.last())
+    }
 }

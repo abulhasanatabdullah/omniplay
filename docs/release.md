@@ -49,6 +49,7 @@ keyPassword=YOUR_KEY_PASSWORD
 - `versionName` = সেমান্টিক সংস্করণ (`MAJOR.MINOR.PATCH`, যেমন `0.1.0`): নতুন সুবিধা এলে MINOR, শুধু ভুল ঠিক হলে PATCH।
 - `versionCode` = পূর্ণসংখ্যা, **প্রতিটা বিতরণ করা APK-র জন্য একটা করে বাড়ে**, কখনো কমে না, আর একই সংখ্যা দুবার ব্যবহার হয় না। ছোট সংখ্যার APK বড় সংখ্যার ওপর ইনস্টল হয় না।
 - দুটোই `app/build.gradle.kts`-এ। বিতরণের আগে বাড়ান; সাধারণ কাজের PR-এ বদলাবেন না।
+- অ্যাপের Settings → "Check for updates" ব্রাউজারে [omniplay-releases-এর সর্বশেষ release](https://github.com/abulhasanatabdullah/omniplay-releases/releases/latest) খোলে। তাই বিতরণ করা প্রতিটা APK সেখানে সাধারণ release হিসেবে দিন; draft বা pre-release ওই ঠিকানায় দেখা যায় না। অ্যাপ নিজে কিছু যাচাই বা ডাউনলোড করে না (`INTERNET` অনুমতি নেই)।
 
 ## বিতরণের আগে যা এখনো বাকি
 
