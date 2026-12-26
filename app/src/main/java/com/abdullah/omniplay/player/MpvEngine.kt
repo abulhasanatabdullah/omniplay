@@ -18,8 +18,10 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import androidx.core.content.ContextCompat
+import com.abdullah.omniplay.data.EqualiserStore
 import com.abdullah.omniplay.data.SubtitleStyleStore
 import com.abdullah.omniplay.data.moved
+import com.abdullah.omniplay.player.dsp.Reverb
 import dev.jdtech.mpv.MPVLib
 import dev.jdtech.mpv.MPVLib.MpvEndFileReason
 import dev.jdtech.mpv.MPVLib.MpvError
@@ -69,7 +71,6 @@ class MpvEngine(context: Context) : PlaybackEngine {
         it.setOptionString("ao", "audiotrack,opensles")
         // Stay on the last frame at the end instead of going idle; eof-reached tells us.
         it.setOptionString("keep-open", "yes")
-        it.setOptionString("volume-max", "200")
         // Nothing sounds until a load or play() asks for it.
         it.setOptionString("pause", "yes")
         it.init()
@@ -146,6 +147,10 @@ class MpvEngine(context: Context) : PlaybackEngine {
                 when (property) {
                     "video-params/w" -> _state.update { it.copy(videoWidth = value.toInt()) }
                     "video-params/h" -> _state.update { it.copy(videoHeight = value.toInt()) }
+                    "audio-params/channel-count" -> {
+                        channels = value.toInt()
+                        applySound()
+                    }
                 }
             }
         }
@@ -206,8 +211,48 @@ class MpvEngine(context: Context) : PlaybackEngine {
         mpv.observeProperty("video-params/w", MpvFormat.MPV_FORMAT_INT64)
         mpv.observeProperty("video-params/h", MpvFormat.MPV_FORMAT_INT64)
         mpv.observeProperty("track-list", MpvFormat.MPV_FORMAT_NONE)
+        mpv.observeProperty("audio-params/channel-count", MpvFormat.MPV_FORMAT_INT64)
         applySubtitleStyle()
     }
+
+    // ---- the app's sound engine, as mpv filters ----------------------------------------------
+
+    private var sound = SoundSettings()
+
+    /** Of the file playing, as decoded; stereo until mpv says otherwise. */
+    private var channels = 2
+    private var appliedFilter = ""
+    private val writtenImpulses = mutableSetOf<String>()
+
+    init {
+        scope.launch {
+            EqualiserStore.heard(appContext).collect {
+                sound = soundSettings(it)
+                applySound()
+            }
+        }
+    }
+
+    /** Sets `af` to what the equaliser and the volume boost ask for; empty when they ask nothing. */
+    private fun applySound() {
+        if (released) return
+        val impulse = mpvReverbPreset(sound, channels)?.let { impulseFile(it, channels) }
+        val filter = mpvAudioFilter(mpvFilterGraph(sound, _state.value.loudnessBoost, channels, impulse))
+        if (filter == appliedFilter) return
+        appliedFilter = filter
+        mpv.setPropertyString("af", filter)
+    }
+
+    /** The room for the echo, as a file the filter graph can read. Null if it cannot be written. */
+    private fun impulseFile(preset: Reverb.Preset, channels: Int): String? = runCatching {
+        val file = File(appContext.cacheDir, "mpv-reverb-${preset.ordinal}-$channels.wav")
+        // Written once a run, so that one from an older version of the app is never used.
+        if (file.name !in writtenImpulses || !file.exists()) {
+            file.writeBytes(floatWav(reverbImpulse(preset, channels), channels))
+            writtenImpulses += file.name
+        }
+        file.absolutePath
+    }.getOrNull()
 
     // ---- audio focus ------------------------------------------------------------------------
 
@@ -287,10 +332,9 @@ class MpvEngine(context: Context) : PlaybackEngine {
         )
     }
 
-    /** mpv's volume is a software gain: 100 is the file as it is, 200 is twice the signal (+6 dB). */
+    /** mpv's volume comes after the filters and their limiter, so it only ever turns down. */
     private fun applyVolume() {
-        val gain = 100.0 + 100.0 * _state.value.loudnessBoost
-        mpv.setPropertyDouble("volume", if (ducked) gain * 0.2 else gain)
+        mpv.setPropertyDouble("volume", if (ducked) 20.0 else 100.0)
     }
 
     // ---- view -------------------------------------------------------------------------------
@@ -716,10 +760,8 @@ class MpvEngine(context: Context) : PlaybackEngine {
 
     override fun setLoudnessBoost(level: Float) {
         val clamped = level.coerceIn(0f, 1f)
-        // mpv's volume is a software gain: 100 is the file as it is, 200 is twice the signal,
-        // the same +6 dB the Media3 path gets from its loudness enhancer.
         _state.update { it.copy(loudnessBoost = clamped) }
-        applyVolume()
+        applySound()
     }
 
     // ---- tracks and subtitles ---------------------------------------------------------------
@@ -837,19 +879,7 @@ class MpvEngine(context: Context) : PlaybackEngine {
         mpv.setPropertyDouble("speed", 1.0)
         abandonAudioFocus()
         _state.update { PlaybackState() }
-    }
-
-    private var audioSession = 0
-
-    /**
-     * Plays on this audio session from now on, so that an effect on it is heard. mpv reads the number
-     * only when it opens its audio output, so an open one is opened again (nothing happens if none is).
-     */
-    fun useAudioSession(id: Int) {
-        if (released || id == audioSession) return
-        audioSession = id
-        mpv.setPropertyInt("audiotrack-session-id", id)
-        mpv.command(arrayOf("ao-reload"))
+        applySound()
     }
 
     /** Frees mpv. The engine cannot be used afterwards. Only [MpvHolder] calls this. */

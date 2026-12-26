@@ -12,11 +12,27 @@ debug build-এ জোর করে libmpv চালানো যায়: `adb
 
 queue (একবারে একটা ফাইল খোলে, তাই fd জমে না), seek, speed, next/previous, অডিও/সাবটাইটেল ট্র্যাক বাছা, সাইডকার সাবটাইটেল (cache-এ কপি করে `sub-add`), সাবটাইটেল delay (`sub-delay`), অডিও delay (`audio-delay`), সাবটাইটেল স্টাইল (আকার, রং, পটভূমি), resize মোড, A-B repeat, sleep timer, ভলিউম boost (`volume` ১০০–২০০), resume অবস্থান (`start=`)।
 
-## Equaliser ([~], libmpv-তে কখনও চালানো হয়নি)
+## Equaliser ([~], libmpv-তে ফোনে কখনও চালানো হয়নি)
 
-`Equalizer` effect বসে একটা audio session-এ, তাই mpv-কে session নম্বর জানাতে হয়। mpv 0.42.0-র `audio/out/ao_audiotrack.c` অনুযায়ী option-টার নাম `audiotrack-session-id` (পূর্ণসংখ্যা; ০ মানে Android নিজে বাছে), আর সেটা পড়া হয় শুধু অডিও আউটপুট খোলার সময়। তাই `MpvEngine.useAudioSession` property বসিয়ে `ao-reload` দেয় (manual-এ এটা "undocumented/internal" বলা, তাই mpv বদলালে আবার দেখতে হবে)। equaliser কখনও চালু না হলে mpv-কে কিছুই বলা হয় না। `opensles` আউটপুটে (audiotrack ব্যর্থ হলে) নম্বরটা কাজে লাগে না।
+অ্যাপের নিজের sound engine (`player/dsp/`) libmpv-তে FFmpeg audio filter হিসেবে চলে: `MpvFilters.kt` সেটিং থেকে graph বানায় (বিশুদ্ধ কোড, ইউনিট টেস্টসহ), `MpvEngine` সেটা mpv-র `af`-এ বসায়। ফোনের `Equalizer` effect আর ব্যবহার হয় না। কিছু সেট না থাকলে `af` খালি।
 
-ফোনে দেখার আছে: libmpv-র গান চলার সময় চালু করলে শব্দ বদলায় কি না, আর তখন শব্দ কতটা কাটে।
+| নিয়ন্ত্রণ | filter | engine-এর সাথে মিল |
+|---|---|---|
+| দশটা band, bass (২৫ Hz high-pass + low shelf), treble | `equalizer`, `highpass`, `lowshelf`, `highshelf` | হুবহু |
+| punch | `lowpass` ×৪ + `aeval` + `amix` | হুবহু |
+| echo (mono/stereo) | `amovie` + `afir`; impulse বানায় `Reverb` নিজেই, cache-এ float WAV | হুবহু |
+| width, balance, width-এর পরের clamp | `pan`, `aeval` | হুবহু |
+| volume boost | `volume` | হুবহু |
+| low-end limiter | `aeval` | কাছাকাছি: shelf প্রথম ক্রমের (engine-এ দ্বিতীয়) |
+| automatic headroom | `aeval` | কাছাকাছি: ২০টা window-র ইতিহাসের বদলে একটা envelope |
+| final limiter (-1 dB) | `alimiter` | কাছাকাছি: hold নেই, তাই release ৩০০ ms (engine-এ ৩০ ms hold + ১৫০ ms) |
+
+- graph সবসময় ৪৮ kHz, double-এ চলে; কিছু সেট থাকলেই কেবল resample হয়।
+- দুইয়ের বেশি channel-এ echo, width আর balance লাগে না (engine-ও width/balance শুধু stereo-তে লাগায়; echo সামনের দুটোতে লাগায়, libmpv-তে সেটাও নেই)।
+- mpv-র `volume` এখন শুধু duck করে (১০০ বা ২০): ওটা filter-এর পরে বসে, তাই boost ওখানে দিলে limiter পেরিয়ে clip করত। আর ওটার স্কেল ঘন (cubic), তাই আগের "২০০ = +৬ dB" ভুল ছিল (আসলে প্রায় +১৮ dB)।
+- সেটিং বদলালে graph নতুন করে বানানো হয়, তাই ছোট একটা ফাঁক শোনা যেতে পারে।
+
+**মাপা হয়েছে (desktop FFmpeg 9.0.2, ফোনে নয়; ৪৮ kHz, Kotlin engine-এর আউটপুটের সাথে sample ধরে তুলনা):** চুপচাপ noise-এ (limiter কাজ করে না) প্রতিটা একক নিয়ন্ত্রণে পার্থক্য -১১০ dB-র নিচে; mono echo-ও তাই। জোরালো noise আর বাজনার মতো সংকেতে limiter/headroom কাজ করলে সামগ্রিক level-এর পার্থক্য ০.৫ dB-র মধ্যে, কোনো অক্টেভে সর্বোচ্চ প্রায় ২ dB। সব নিয়ন্ত্রণ সর্বোচ্চে রেখেও কোনো sample -১ dB ceiling ছাড়ায়নি। **যাচাই হয়নি:** এই AAR-এর filter দিয়ে ফোনে graph আদৌ চালু হয় কি না (mpv-র lavfi wrapper-এ `amovie` উৎসসহ), কানে শোনা, CPU খরচ, seek, বদলানোর সময়ের ফাঁক। ফোনে দেখতে `adb logcat`-এ mpv-র filter error খুঁজতে হবে: graph ব্যর্থ হলে mpv filter বন্ধ করে শব্দ অপরিবর্তিত চালায়।
 
 ## ব্যাকগ্রাউন্ড অডিও ([~], ফোনে যাচাই হয়নি)
 
@@ -57,7 +73,7 @@ queue (একবারে একটা ফাইল খোলে, তাই fd �
 
 ## কী আছে
 
-- `app/libs/libmpv-lgpl-arm64.aar` — mpv 0.42.0, FFmpeg 9.1, libass, libplacebo, dav1d ইত্যাদি। শুধু **arm64-v8a**।
+- `app/libs/libmpv-lgpl-arm64.aar` — mpv 0.42.0, FFmpeg 9.1, libass, libplacebo, dav1d ইত্যাদি। শুধু **arm64-v8a**। FFmpeg-এর filter বন্ধ, শুধু equaliser-এর দরকারি audio filter-গুলো চালু।
 - `app/libs/libmpv-lgpl-arm64.build-info.txt` — ঠিক কোন upstream commit, কী বদলানো হয়েছে, FFmpeg flag, dependency সংস্করণ।
 - `app/src/debug/.../MpvSpikeActivity.kt` — শুধু debug build-এ। একটা ফাইল libmpv দিয়ে চালিয়ে দেখার জন্য:
   ```
@@ -76,10 +92,11 @@ queue (একবারে একটা ফাইল খোলে, তাই fd �
 | FFmpeg থেকে `--enable-gpl` বাদ (`--enable-version3` থাকে) | mbedtls Apache-2.0, তাই version3 লাগে। ফল LGPL-3.0-or-later, GPL নয় |
 | mpv `-Dgpl=false` | GPL-only কোড বাদ |
 | `libpostproc` link বাদ | শুধু GPL build-এ থাকে |
+| `--enable-filter=aeval,aformat,afir,alimiter,amix,amovie,anull,aresample,asplit,equalizer,highpass,highshelf,lowpass,lowshelf,pan,volume` | equaliser-এর graph (সবগুলো LGPL); `MpvFilters.kt`-এ নতুন filter লাগলে এখানেও যোগ করতে হবে |
 | শুধু arm64 | ABI splits করা হবে না (মালিকের সিদ্ধান্ত); অন্য ABI-তে libmpv ছাড়া Media3 |
 | `compileSdk` ৩৭ → ৩৬ | নইলে AAR অ্যাপকে compileSdk ৩৭ চাইতে বাধ্য করে |
 
-workflow শেষে `.so` ফাইলে `--enable-gpl` বা `--enable-nonfree` পেলে build ফেল করায়।
+workflow শেষে `.so` ফাইলে `--enable-gpl` বা `--enable-nonfree` পেলে build ফেল করায়; কোনো filter বাদ পড়লে বা FFmpeg `LGPL version 3 or later` না হলেও।
 upstream-এর বানানো AAR (`dev.jdtech.mpv:libmpv`) ব্যবহার করা যায় না: তার FFmpeg `--enable-gpl` দিয়ে বানানো, ফলে পুরো অ্যাপ GPL হয়ে যেত।
 
 ## minSdk ২৬

@@ -1,7 +1,5 @@
 package com.abdullah.omniplay.ui
 
-import android.content.Context
-import android.media.AudioManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -46,7 +44,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -74,7 +71,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.abdullah.omniplay.R
-import com.abdullah.omniplay.data.EqualiserBands
 import com.abdullah.omniplay.data.EqualiserChoice
 import com.abdullah.omniplay.data.EqualiserPreset
 import com.abdullah.omniplay.data.EqualiserReverb
@@ -82,14 +78,9 @@ import com.abdullah.omniplay.data.EqualiserStore
 import com.abdullah.omniplay.data.UserPreset
 import com.abdullah.omniplay.data.levelsFor
 import com.abdullah.omniplay.player.ENGINE_BANDS
-import com.abdullah.omniplay.player.EqualiserStatus
-import com.abdullah.omniplay.player.MpvHolder
-import com.abdullah.omniplay.player.SessionEqualiser
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** One step of a slider: a decibel. */
 private const val STEP_MB = 100
@@ -102,18 +93,6 @@ private const val FIRST_REVERB_AMOUNT = 0.3f
 
 private const val MAX_NAME = 40
 
-/** [bands] is null when the phone offers none. */
-private data class Offer(val bands: EqualiserBands?)
-
-/** What the phone answered. It does not change while the app runs, so it is asked once. */
-private var knownBands: EqualiserBands? = null
-
-private suspend fun askPhone(context: Context): EqualiserBands? = knownBands ?: withContext(Dispatchers.IO) {
-    // Asked on a session of its own: nothing plays there, so the question is never heard.
-    val session = context.getSystemService(AudioManager::class.java).generateAudioSessionId()
-    SessionEqualiser.bandsOfPhone(session)
-}.also { knownBands = it }
-
 /** The dialog that is open. */
 private enum class Ask { SAVE, RESET }
 
@@ -123,19 +102,14 @@ fun EqualiserScreen(onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val context = LocalContext.current
     val choice by remember(context) { EqualiserStore.state(context) }.collectAsState()
-    val offer by produceState(knownBands?.let { Offer(it) }) { value = Offer(askPhone(context)) }
     val openPhones = rememberPhoneEqualiser()
-    // Media3 goes through the app's own engine; libmpv has only the phone's equaliser effect.
-    val libmpv by MpvHolder.inUse.collectAsState()
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val side = centredListSpace()
     val save: (EqualiserChoice) -> Unit = { EqualiserStore.save(context, it) }
 
-    // The engine's own bands for Media3. libmpv has the phone's: nothing until it has answered,
-    // which takes a moment only.
-    val asked = offer
-    val bands = if (libmpv) asked?.bands else ENGINE_BANDS
+    // The same for both players: libmpv runs the engine's settings as its own filters.
+    val bands = ENGINE_BANDS
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.systemBarsPadding()) {
@@ -158,45 +132,35 @@ fun EqualiserScreen(onClose: () -> Unit) {
                     .padding(horizontal = side)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                if (bands != null) {
-                    Group { OnOff(choice.on) { save(choice.copy(on = it)) } }
-                    if (libmpv) {
-                        if (refused()) Note(stringResource(R.string.equaliser_refused), color = MaterialTheme.colorScheme.error)
-                        Note(stringResource(R.string.equaliser_libmpv), color = MaterialTheme.colorScheme.primary)
+                Group { OnOff(choice.on) { save(choice.copy(on = it)) } }
+                if (!choice.on) Note(stringResource(R.string.equaliser_off_hint))
+                Group(stringResource(R.string.equaliser_presets)) {
+                    ChoiceChips(
+                        EqualiserPreset.entries.map { it to presetName(it) },
+                        selected = choice.preset,
+                        onSelect = { save(choice.copy(on = true, preset = it)) },
+                        wrap = true,
+                    )
+                }
+                SavedPresets(choice, save, onSave = { ask = Ask.SAVE }, onDelete = { deleting = it })
+                BassAndTreble(choice, save)
+                SoundSpace(choice, save)
+                Group(stringResource(R.string.equaliser_bands)) {
+                    levelsFor(choice.curve, bands).forEachIndexed { index, level ->
+                        DecibelSlider(
+                            frequencyName(bands.centresHz[index]),
+                            level,
+                            bands.minMb..bands.maxMb,
+                            enabled = choice.on,
+                        ) { save(choice.withBand(bands, index, it)) }
                     }
-                    if (!choice.on) Note(stringResource(R.string.equaliser_off_hint))
-                    Group(stringResource(R.string.equaliser_presets)) {
-                        ChoiceChips(
-                            EqualiserPreset.entries.map { it to presetName(it) },
-                            selected = choice.preset,
-                            onSelect = { save(choice.copy(on = true, preset = it)) },
-                            wrap = true,
-                        )
-                    }
-                    SavedPresets(choice, save, onSave = { ask = Ask.SAVE }, onDelete = { deleting = it })
-                    BassAndTreble(choice, applies = !libmpv, save)
-                    SoundSpace(choice, applies = !libmpv, save)
-                    Group(stringResource(R.string.equaliser_bands)) {
-                        levelsFor(choice.curve, bands).forEachIndexed { index, level ->
-                            DecibelSlider(
-                                frequencyName(bands.centresHz[index]),
-                                level,
-                                bands.minMb..bands.maxMb,
-                                enabled = choice.on,
-                            ) { save(choice.withBand(bands, index, it)) }
-                        }
-                    }
-                } else if (asked != null) {
-                    Note(stringResource(R.string.equaliser_none))
                 }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    if (bands != null) {
-                        OutlinedButton(onClick = { ask = Ask.RESET }) {
-                            Text(stringResource(R.string.equaliser_reset))
-                        }
+                    OutlinedButton(onClick = { ask = Ask.RESET }) {
+                        Text(stringResource(R.string.equaliser_reset))
                     }
                     OutlinedButton(onClick = openPhones) { Text(stringResource(R.string.equaliser_phone_open)) }
                     if (choice.on) {
@@ -209,7 +173,7 @@ fun EqualiserScreen(onClose: () -> Unit) {
                 }
             }
             // Outside the scrolling part, so it is at hand while any slider is being set.
-            if (bands != null && choice.on) Compare(Modifier.padding(horizontal = side))
+            if (choice.on) Compare(Modifier.padding(horizontal = side))
         }
     }
 
@@ -305,10 +269,10 @@ private fun SavedRow(preset: UserPreset, selected: Boolean, onUse: () -> Unit, o
     }
 }
 
-/** The app's own bass lift, punch and treble. [applies] is false for a file libmpv plays. */
+/** The app's own bass lift, punch and treble. */
 @Composable
-private fun BassAndTreble(choice: EqualiserChoice, applies: Boolean, save: (EqualiserChoice) -> Unit) {
-    val enabled = choice.on && applies
+private fun BassAndTreble(choice: EqualiserChoice, save: (EqualiserChoice) -> Unit) {
+    val enabled = choice.on
     Group(stringResource(R.string.equaliser_group_bass)) {
         DecibelSlider(
             stringResource(R.string.equaliser_bass),
@@ -338,7 +302,6 @@ private fun BassAndTreble(choice: EqualiserChoice, applies: Boolean, save: (Equa
             selected = choice.bassHz,
             onSelect = { save(choice.copy(on = true, bassHz = it)) },
             wrap = true,
-            enabled = applies,
         )
         DecibelSlider(
             stringResource(R.string.equaliser_treble),
@@ -364,10 +327,10 @@ private fun cornerName(hz: Int): String {
     return "$name (${frequencyName(hz)})"
 }
 
-/** Echo, stereo width and balance: all of the app's own engine, none of libmpv's. */
+/** Echo, stereo width and balance. */
 @Composable
-private fun SoundSpace(choice: EqualiserChoice, applies: Boolean, save: (EqualiserChoice) -> Unit) {
-    val enabled = choice.on && applies
+private fun SoundSpace(choice: EqualiserChoice, save: (EqualiserChoice) -> Unit) {
+    val enabled = choice.on
     Group(stringResource(R.string.equaliser_space)) {
         Note(stringResource(R.string.equaliser_reverb))
         ChoiceChips(
@@ -387,7 +350,6 @@ private fun SoundSpace(choice: EqualiserChoice, applies: Boolean, save: (Equalis
                 save(choice.copy(on = true, reverb = it, reverbAmount = amount))
             },
             wrap = true,
-            enabled = applies,
         )
         PercentSlider(
             stringResource(R.string.equaliser_reverb_amount),
@@ -511,14 +473,6 @@ private fun Confirm(title: String, body: String, confirm: String, onDismiss: () 
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
-}
-
-/** Whether the phone turned the effect down for libmpv's sound. */
-@Composable
-private fun refused(): Boolean {
-    val equaliser = MpvHolder.equaliser() ?: return false
-    val status by equaliser.status.collectAsState()
-    return status == EqualiserStatus.REFUSED
 }
 
 @Composable

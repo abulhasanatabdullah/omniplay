@@ -56,8 +56,8 @@ enum class EqualiserReverb { OFF, ROOM, HALL }
 data class UserPreset(val name: String, val curve: List<CurvePoint>)
 
 /**
- * Everything the user has set; every default changes nothing. Media3's sound engine uses all of it;
- * libmpv, on the phone's equaliser effect, uses [on] and [curve] alone.
+ * Everything the user has set; every default changes nothing. Media3 plays it through the app's own
+ * sound engine, and libmpv through the same engine written as FFmpeg filters.
  */
 data class EqualiserChoice(
     val on: Boolean = false,
