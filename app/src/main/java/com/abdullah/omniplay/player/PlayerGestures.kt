@@ -134,8 +134,8 @@ private fun changeVolume(context: Context, engine: PlaybackEngine, gestures: Pla
     // rounded step. If the system value is not the one we last wrote, the user
     // used the hardware buttons: start again from where it really is.
     // The scale runs 0..2: up to 1 it is the system volume, past 1 the system
-    // volume stays at its maximum and the rest is added as gain (see
-    // LoudnessBooster).
+    // volume stays at its maximum and the rest is added as gain (the Boost
+    // stage of the sound engine, or libmpv's own).
     if (gestures.volume < 0f || context.volumeFraction() != gestures.volumeWritten) {
         val system = context.volumeFraction()
         gestures.volume = if (system >= 1f) 1f + engine.state.value.loudnessBoost else system

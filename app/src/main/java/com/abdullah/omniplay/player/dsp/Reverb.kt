@@ -20,7 +20,7 @@ import kotlin.math.abs
  * Both rooms use the same delay lines and differ only in decay and damping, so changing between
  * them while audio plays is a ramp and not a jump.
  */
-class Reverb {
+class Reverb : DspStage {
 
     enum class Preset(internal val feedback: Float, internal val damping: Float) {
         OFF(0f, 0f),
@@ -51,7 +51,7 @@ class Reverb {
     /** Whether the delay lines hold anything that has to be cleared. */
     private var ringing = false
 
-    fun configure(sampleRate: Int, channels: Int) {
+    override fun configure(sampleRate: Int, channels: Int) {
         require(sampleRate > 0 && channels > 0) { "bad format: $sampleRate Hz, $channels channels" }
         this.channels = channels
         step = 1f / (sampleRate * RAMP_SECONDS)
@@ -62,7 +62,7 @@ class Reverb {
     }
 
     /** Drops the tail, for a seek or a new file, and applies the parameters without a ramp. */
-    fun reset() {
+    override fun reset() {
         clear()
         val preset = preset
         level = if (preset == Preset.OFF) 0f else amount
@@ -70,7 +70,7 @@ class Reverb {
         damping = preset.damping
     }
 
-    fun process(buffer: FloatArray, frames: Int) {
+    override fun process(buffer: FloatArray, frames: Int) {
         val left = left ?: return
         val right = right
         val preset = preset

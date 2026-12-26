@@ -54,12 +54,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.abdullah.omniplay.R
 import com.abdullah.omniplay.data.EqualiserBands
+import com.abdullah.omniplay.data.EqualiserChoice
 import com.abdullah.omniplay.data.EqualiserPreset
 import com.abdullah.omniplay.data.EqualiserStore
 import com.abdullah.omniplay.data.levelsFor
+import com.abdullah.omniplay.player.ENGINE_BANDS
 import com.abdullah.omniplay.player.EqualiserStatus
 import com.abdullah.omniplay.player.MpvHolder
-import com.abdullah.omniplay.player.PlayerHolder
 import com.abdullah.omniplay.player.SessionEqualiser
 import java.util.Locale
 import kotlin.math.abs
@@ -90,6 +91,8 @@ fun EqualiserScreen(onClose: () -> Unit) {
     val choice by remember(context) { EqualiserStore.state(context) }.collectAsState()
     val offer by produceState(knownBands?.let { Offer(it) }) { value = Offer(askPhone(context)) }
     val openPhones = rememberPhoneEqualiser()
+    // Media3 goes through the app's own engine; libmpv has only the phone's equaliser effect.
+    val libmpv by MpvHolder.inUse.collectAsState()
     val side = centredListSpace()
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -112,12 +115,15 @@ fun EqualiserScreen(onClose: () -> Unit) {
                     .padding(horizontal = side)
                     .padding(vertical = 8.dp),
             ) {
-                // Nothing until the phone has answered, which takes a moment only.
+                // The engine's own bands for Media3. libmpv has the phone's: nothing until it has
+                // answered, which takes a moment only.
                 val asked = offer
-                val bands = asked?.bands
+                val bands = if (libmpv) asked?.bands else ENGINE_BANDS
                 if (bands != null) {
                     OnOff(choice.on) { EqualiserStore.save(context, choice.copy(on = it)) }
-                    if (refused()) Note(stringResource(R.string.equaliser_refused), MaterialTheme.colorScheme.error)
+                    if (libmpv && refused()) {
+                        Note(stringResource(R.string.equaliser_refused), MaterialTheme.colorScheme.error)
+                    }
                     Column {
                         Heading(stringResource(R.string.equaliser_presets))
                         ChoiceChips(
@@ -130,11 +136,16 @@ fun EqualiserScreen(onClose: () -> Unit) {
                     Column {
                         Heading(stringResource(R.string.equaliser_bands))
                         levelsFor(choice.curve, bands).forEachIndexed { index, level ->
-                            Band(bands.centresHz[index], level, bands, enabled = choice.on) {
-                                EqualiserStore.save(context, choice.withBand(bands, index, it))
-                            }
+                            LevelSlider(
+                                frequencyName(bands.centresHz[index]),
+                                level,
+                                bands.minMb,
+                                bands.maxMb,
+                                enabled = choice.on,
+                            ) { EqualiserStore.save(context, choice.withBand(bands, index, it)) }
                         }
                     }
+                    Bass(choice, applies = !libmpv) { EqualiserStore.save(context, it) }
                 } else if (asked != null) {
                     Note(stringResource(R.string.equaliser_none), MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -156,11 +167,38 @@ fun EqualiserScreen(onClose: () -> Unit) {
     }
 }
 
-/** Whether the phone turned the effect down for the sound being heard. */
+/** The app's own bass lift and where it ends. [applies] is false for a file libmpv plays. */
+@Composable
+private fun Bass(choice: EqualiserChoice, applies: Boolean, save: (EqualiserChoice) -> Unit) {
+    Column {
+        Heading(stringResource(R.string.equaliser_bass))
+        if (!applies) Note(stringResource(R.string.equaliser_bass_not_here), MaterialTheme.colorScheme.onSurfaceVariant)
+        LevelSlider(
+            stringResource(R.string.equaliser_bass),
+            (choice.bassDb * 100).roundToInt(),
+            (EqualiserChoice.BASS_DB.start * 100).toInt(),
+            (EqualiserChoice.BASS_DB.endInclusive * 100).toInt(),
+            enabled = choice.on && applies,
+        ) { save(choice.copy(bassDb = it / 100f)) }
+        Text(
+            stringResource(R.string.equaliser_bass_corner),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        ChoiceChips(
+            EqualiserChoice.BASS_CORNERS_HZ.map { it to frequencyName(it) },
+            selected = choice.bassHz,
+            onSelect = { save(choice.copy(bassHz = it)) },
+            wrap = true,
+        )
+    }
+}
+
+/** Whether the phone turned the effect down for libmpv's sound. */
 @Composable
 private fun refused(): Boolean {
-    val libmpv by MpvHolder.inUse.collectAsState()
-    val equaliser = (if (libmpv) MpvHolder.equaliser() else PlayerHolder.equaliser()) ?: return false
+    val equaliser = MpvHolder.equaliser() ?: return false
     val status by equaliser.status.collectAsState()
     return status == EqualiserStatus.REFUSED
 }
@@ -203,13 +241,19 @@ private fun Note(text: String, color: Color) = Text(
 )
 
 /**
- * One band. The sliders lie down, one under the other, so that any number of them fits a narrow or
- * a low screen; the names beside a slider are part of what it says to a screen reader.
+ * One band, or the bass. The sliders lie down, one under the other, so that any number of them fits
+ * a narrow or a low screen; the names beside a slider are part of what it says to a screen reader.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Band(hz: Int, level: Int, bands: EqualiserBands, enabled: Boolean, onChange: (Int) -> Unit) {
-    val name = frequencyName(hz)
+private fun LevelSlider(
+    name: String,
+    level: Int,
+    minMb: Int,
+    maxMb: Int,
+    enabled: Boolean,
+    onChange: (Int) -> Unit,
+) {
     val amount = stringResource(R.string.equaliser_db, decibels(level))
     val accent = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
     val base = MaterialTheme.colorScheme.outlineVariant
@@ -228,8 +272,8 @@ private fun Band(hz: Int, level: Int, bands: EqualiserBands, enabled: Boolean, o
                 if (snapped != level) onChange(snapped)
             },
             enabled = enabled,
-            valueRange = bands.minMb.toFloat()..bands.maxMb.toFloat(),
-            steps = ((bands.maxMb - bands.minMb) / STEP_MB - 1).coerceAtLeast(0),
+            valueRange = minMb.toFloat()..maxMb.toFloat(),
+            steps = ((maxMb - minMb) / STEP_MB - 1).coerceAtLeast(0),
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics {
                 contentDescription = name
                 stateDescription = amount
@@ -244,7 +288,7 @@ private fun Band(hz: Int, level: Int, bands: EqualiserBands, enabled: Boolean, o
                 Canvas(Modifier.fillMaxWidth().height(12.dp)) {
                     val thick = 3.dp.toPx()
                     fun at(millibels: Int) =
-                        size.width * (millibels - bands.minMb) / (bands.maxMb - bands.minMb).toFloat()
+                        size.width * (millibels - minMb) / (maxMb - minMb).toFloat()
                     fun bar(from: Float, to: Float, color: Color) = drawRoundRect(
                         color,
                         topLeft = Offset(minOf(from, to), (size.height - thick) / 2),

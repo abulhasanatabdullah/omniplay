@@ -457,7 +457,7 @@ class Media3Engine(
 
     override fun setLoudnessBoost(level: Float) {
         val clamped = level.coerceIn(0f, 1f)
-        PlayerHolder.loudnessBooster()?.set(clamped)
+        PlayerHolder.setLoudnessBoost(clamped)
         _state.value = _state.value.copy(loudnessBoost = clamped)
     }
 

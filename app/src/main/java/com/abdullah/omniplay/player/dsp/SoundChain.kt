@@ -4,7 +4,7 @@ import kotlin.math.abs
 
 /**
  * The whole sound engine: equaliser, bass, treble, any [effects], a limiter for the low
- * end alone, preamp with headroom, limiter.
+ * end alone, preamp with headroom, volume boost, limiter.
  *
  * With every setting at zero, and effects that leave the samples alone, the output is the input
  * bit for bit, [latencyFrames] later. As soon as anything changes the sound, peaks are held
@@ -15,6 +15,7 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
     val bass = BassBoost()
     val treble = TrebleShelf()
     val headroom = Headroom()
+    val boost = Boost()
     private val limiter = Limiter()
     private val bassLimiter = BassLimiter()
 
@@ -33,6 +34,7 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
         for (stage in shaping) stage.configure(sampleRate, channels)
         bassLimiter.configure(sampleRate, channels)
         headroom.configure(sampleRate, channels)
+        boost.configure(sampleRate, channels)
         limiter.configure(sampleRate, channels)
     }
 
@@ -40,6 +42,7 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
         for (stage in shaping) stage.reset()
         bassLimiter.reset()
         headroom.reset()
+        boost.reset()
         limiter.reset()
     }
 
@@ -60,10 +63,11 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
             buffer.copyInto(work, 0, offset, offset + size)
             for (stage in shaping) stage.process(work, count)
             sanitise(work, 0, size)
-            bassLimiter.gainAhead = headroom.preampTarget
+            bassLimiter.gainAhead = headroom.preampTarget * boost.target
             bassLimiter.active = differs(buffer, offset, size) || bassLimiter.gainAhead != 1.0
             bassLimiter.process(work, count)
             headroom.process(work, count)
+            boost.process(work, count)
             limiter.processed = differs(buffer, offset, size)
             limiter.process(work, count)
             work.copyInto(buffer, offset, 0, size)

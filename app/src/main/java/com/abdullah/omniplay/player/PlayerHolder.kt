@@ -4,10 +4,15 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import com.abdullah.omniplay.data.EqualiserStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * The one ExoPlayer instance in the process.
@@ -26,18 +31,20 @@ import androidx.media3.exoplayer.ExoPlayer
 object PlayerHolder {
 
     private var player: ExoPlayer? = null
-    private var booster: LoudnessBooster? = null
-    private var equaliser: SessionEqualiser? = null
+    private var sound: SoundProcessor? = null
+    private var soundScope: CoroutineScope? = null
     private var sleepTimer: SleepTimer? = null
 
     /** Sleep timer for the running player, or null when there is none. */
     fun sleepTimer(): SleepTimer? = sleepTimer
 
-    /** Volume boost for the running player, or null when there is none. */
-    fun loudnessBooster(): LoudnessBooster? = booster
-
-    /** Our own equaliser on the running player's sound, or null when there is no player. */
-    fun equaliser(): SessionEqualiser? = equaliser
+    /**
+     * Volume boost for the running player, 0..1. It belongs to the player, not to a screen, so it
+     * holds when the player screen is closed and audio carries on from the notification.
+     */
+    fun setLoudnessBoost(level: Float) {
+        sound?.boost = level.coerceIn(0f, 1f)
+    }
 
     fun get(context: Context): ExoPlayer = player ?: create(context).also { player = it }
 
@@ -46,9 +53,16 @@ object PlayerHolder {
 
     private fun create(context: Context): ExoPlayer {
         val app = context.applicationContext
+        val processor = SoundProcessor().also { sound = it }
+        // Our own equaliser, set before the first sound and following every change after.
+        val store = EqualiserStore.state(app)
+        processor.settings = soundSettings(store.value)
+        soundScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope ->
+            scope.launch { store.collect { processor.settings = soundSettings(it) } }
+        }
         return ExoPlayer.Builder(
             app,
-            OmniRenderersFactory(app)
+            OmniRenderersFactory(app, processor)
                 // Retry in software when a hardware decoder fails to initialise; this alone
                 // recovers a large share of "won't play" failures on low-end SoCs.
                 .setEnableDecoderFallback(true)
@@ -63,23 +77,14 @@ object PlayerHolder {
             )
             setHandleAudioBecomingNoisy(true)
         }.also {
-            booster = LoudnessBooster(it)
-            equaliser = SessionEqualiser(app, it.audioSessionId).also { own ->
-                it.addListener(
-                    object : Player.Listener {
-                        override fun onAudioSessionIdChanged(audioSessionId: Int) = own.moveTo(audioSessionId)
-                    },
-                )
-            }
             sleepTimer = SleepTimer(it)
         }
     }
 
     fun release() {
-        booster?.release()
-        booster = null
-        equaliser?.release()
-        equaliser = null
+        soundScope?.cancel()
+        soundScope = null
+        sound = null
         sleepTimer?.release()
         sleepTimer = null
         player?.release()

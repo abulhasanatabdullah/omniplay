@@ -15,6 +15,9 @@
     <string name="equaliser_preset_voice">Voice</string>
     <string name="equaliser_preset_rock">Rock</string>
     <string name="equaliser_preset_custom">My own</string>
+    <string name="equaliser_bass">Bass</string>
+    <string name="equaliser_bass_corner">Lifts the sounds below about</string>
+    <string name="equaliser_bass_not_here">Bass does not apply to this file.</string>
     <string name="equaliser_bands">From deep to high sounds</string>
     <string name="equaliser_hz">%1$s Hz</string>
     <string name="equaliser_khz">%1$s kHz</string>

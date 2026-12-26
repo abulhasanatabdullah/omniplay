@@ -15,6 +15,9 @@
     <string name="equaliser_preset_voice">কণ্ঠ</string>
     <string name="equaliser_preset_rock">রক</string>
     <string name="equaliser_preset_custom">নিজের মতো</string>
+    <string name="equaliser_bass">বেস</string>
+    <string name="equaliser_bass_corner">মোটামুটি এর নিচের শব্দ বাড়ে</string>
+    <string name="equaliser_bass_not_here">এই ফাইলে বেস কাজ করে না।</string>
     <string name="equaliser_bands">গম্ভীর থেকে তীক্ষ্ণ শব্দ</string>
     <string name="equaliser_hz">%1$s Hz</string>
     <string name="equaliser_khz">%1$s kHz</string>
