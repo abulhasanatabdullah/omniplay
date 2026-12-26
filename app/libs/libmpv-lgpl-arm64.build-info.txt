@@ -1,10 +1,11 @@
 libmpv LGPL build for OmniPlay
-build workflow repo: abulhasanatabdullah/omniplay-libmpv @ b7c2b1b3f1bcc9a97b17c56910d81dbc7fe8f77d
+build workflow repo: abulhasanatabdullah/omniplay-libmpv @ cb0d648e6900632e4dbc0b3fb15778f4bc848191
 upstream: jarnedemeulemeester/libmpv-android @ 89ed62f414b390f6de1a962020746143a4f9b9db
 abi: arm64-v8a, native API level 26
 changes to upstream: FFmpeg --enable-gpl removed (--enable-version3 kept), libpostproc link removed, mpv -Dgpl=false, one ABI, compileSdk 36
+audio filters enabled: aeval,aformat,afir,alimiter,amix,amovie,anull,aresample,asplit,equalizer,highpass,highshelf,lowpass,lowshelf,pan,volume
 ffmpeg configure flags:
---disable-devices --disable-doc --disable-encoders --disable-filters --disable-muxers --disable-programs --disable-static --disable-stripping --disable-v4l2-m2m --disable-vulkan --enable-cross-compile --enable-jni --enable-libdav1d --enable-libxml2 --enable-mbedtls --enable-mediacodec --enable-shared --enable-version3
+--disable-devices --disable-doc --disable-encoders --disable-filters --disable-muxers --disable-programs --disable-static --disable-stripping --disable-v4l2-m2m --disable-vulkan --enable-cross-compile --enable-filter --enable-jni --enable-libdav1d --enable-libxml2 --enable-mbedtls --enable-mediacodec --enable-shared --enable-version3
 dependency versions (buildscripts/include/depinfo.sh):
 v_platform=android-37.0
 v_sdk=16111833_latest
