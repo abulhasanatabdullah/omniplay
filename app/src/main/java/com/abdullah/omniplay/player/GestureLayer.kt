@@ -86,13 +86,20 @@ internal fun GestureLayer(
                 if (locked) return@pointerInput
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
-                    val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    // Only a timeout is a long press. A touch that is cancelled (a system panel or
+                    // the Home gesture takes it) or becomes a drag also gives null inside, and
+                    // no release follows it: the speed would stay at 2x.
+                    val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         waitForUpOrCancellation()
+                        true
                     }
-                    if (released == null && !zoom.gestureActive) {
+                    if (ended == null && !zoom.gestureActive) {
                         onBoostStart()
-                        waitForUpOrCancellation()
-                        onBoostEnd()
+                        try {
+                            waitForUpOrCancellation()
+                        } finally {
+                            onBoostEnd()
+                        }
                     }
                 }
             }

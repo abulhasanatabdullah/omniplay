@@ -733,10 +733,16 @@ class MpvEngine(context: Context) : PlaybackEngine {
             val type = mpv.getPropertyString("track-list/$i/type") ?: continue
             if (type != "audio" && type != "sub") continue
             val id = mpv.getPropertyInt("track-list/$i/id") ?: continue
+            // mpv also finds the subtitle files next to the video by itself, and titles them "srt".
+            val foundFile = mpv.getPropertyString("track-list/$i/external-filename")
+                ?.takeIf { type == "sub" && !it.startsWith(appContext.cacheDir.path) }
+                ?.substringAfterLast('/')
+            // The one we load ourselves (addSubtitle) would be in the list twice.
+            if (foundFile != null && foundFile == queue.getOrNull(index)?.subtitle?.name) continue
             val info = TrackInfo(
                 id = id.toString(),
                 language = mpv.getPropertyString("track-list/$i/lang")?.takeIf { it.isNotBlank() && it != "und" },
-                label = mpv.getPropertyString("track-list/$i/title")?.takeIf { it.isNotBlank() },
+                label = foundFile ?: mpv.getPropertyString("track-list/$i/title")?.takeIf { it.isNotBlank() },
                 codec = shortCodecName(mpv.getPropertyString("track-list/$i/codec")),
                 channels = if (type == "audio") mpv.getPropertyInt("track-list/$i/demux-channel-count") ?: 0 else 0,
                 selected = mpv.getPropertyString("track-list/$i/selected") == "yes",
