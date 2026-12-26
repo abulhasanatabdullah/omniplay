@@ -2,8 +2,8 @@ package com.abdullah.omniplay.player.dsp
 
 /** A high shelf that is half way at [CORNER_HZ]. */
 class TrebleShelf : DspStage {
-    private val shelf = FilterBand(CORNER_HZ) { rate, frequency, gain ->
-        setHighShelf(rate, frequency, gain)
+    private val shelf = FilterBand(CORNER_HZ) { filter, rate, frequency, gain ->
+        filter.setHighShelf(rate, frequency, gain)
     }
 
     /** Counts the changes of setting, for [Headroom]. */

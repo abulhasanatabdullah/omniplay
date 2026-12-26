@@ -60,6 +60,14 @@ internal class Biquad {
         set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + alpha, -2 * c, 1 - alpha)
     }
 
+    /** Butterworth low-pass. */
+    fun setLowPass(sampleRate: Int, frequency: Double) {
+        val w = omega(sampleRate, frequency)
+        val alpha = sin(w) / sqrt(2.0)
+        val c = cos(w)
+        set((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + alpha, -2 * c, 1 - alpha)
+    }
+
     private fun omega(sampleRate: Int, frequency: Double) = 2 * PI * frequency / sampleRate
 
     private fun set(nb0: Double, nb1: Double, nb2: Double, na0: Double, na1: Double, na2: Double) {
@@ -83,6 +91,14 @@ internal class Biquad {
         return true
     }
 
+    /** Zeroes a memory that has decayed so far that arithmetic on it would turn slow. */
+    fun flush(channels: Int) {
+        for (c in 0 until channels) {
+            if (abs(z1[c]) < DENORMAL_GUARD) z1[c] = 0.0
+            if (abs(z2[c]) < DENORMAL_GUARD) z2[c] = 0.0
+        }
+    }
+
     fun clear() {
         z1.fill(0.0)
         z2.fill(0.0)
@@ -90,5 +106,6 @@ internal class Biquad {
 
     private companion object {
         const val QUIET = 1e-9
+        const val DENORMAL_GUARD = 1e-20
     }
 }

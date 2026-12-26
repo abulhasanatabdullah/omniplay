@@ -2,6 +2,7 @@ package com.abdullah.omniplay.player.dsp
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.log10
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -54,4 +55,34 @@ internal fun largestStep(signal: FloatArray): Float {
     var step = 0f
     for (i in 1 until signal.size) step = maxOf(step, abs(signal[i] - signal[i - 1]))
     return step
+}
+
+/** The strength of one frequency in mono samples [from] on, over a whole number of its cycles. */
+internal fun amplitudeAt(signal: FloatArray, frequency: Double, rate: Int, from: Int): Double {
+    val (s, c) = components(signal, frequency, rate, from)
+    return sqrt(s * s + c * c)
+}
+
+/** Everything that is not [frequency], as a share of what is. */
+internal fun distortion(signal: FloatArray, frequency: Double, rate: Int, from: Int): Double {
+    val (s, c) = components(signal, frequency, rate, from)
+    var rest = 0.0
+    for (i in from until signal.size) {
+        val w = 2 * PI * frequency * i / rate
+        val d = signal[i] - s * sin(w) - c * cos(w)
+        rest += d * d
+    }
+    return sqrt(rest / (signal.size - from)) / (sqrt(s * s + c * c) / sqrt(2.0))
+}
+
+private fun components(signal: FloatArray, frequency: Double, rate: Int, from: Int): Pair<Double, Double> {
+    var s = 0.0
+    var c = 0.0
+    for (i in from until signal.size) {
+        val w = 2 * PI * frequency * i / rate
+        s += signal[i] * sin(w)
+        c += signal[i] * cos(w)
+    }
+    val count = signal.size - from
+    return Pair(2 * s / count, 2 * c / count)
 }

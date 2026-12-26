@@ -1,7 +1,10 @@
 package com.abdullah.omniplay.player.dsp
 
+import kotlin.math.abs
+
 /**
- * The whole sound engine: equaliser, bass, treble, any [effects], preamp with headroom, limiter.
+ * The whole sound engine: equaliser, bass, treble, any [effects], a limiter for the low
+ * end alone, preamp with headroom, limiter.
  *
  * With every setting at zero, and effects that leave the samples alone, the output is the input
  * bit for bit, [latencyFrames] later. As soon as anything changes the sound, peaks are held
@@ -13,9 +16,10 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
     val treble = TrebleShelf()
     val headroom = Headroom()
     private val limiter = Limiter()
+    private val bassLimiter = BassLimiter()
 
     private val shaping: Array<DspStage> =
-        (listOf(equaliser, bass, treble) + effects + headroom).toTypedArray()
+        (listOf(equaliser, bass, treble) + effects).toTypedArray()
     private var channels = 0
     private var revision = 0
     private var work = FloatArray(0)
@@ -27,11 +31,15 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
         this.channels = channels
         work = FloatArray(BLOCK_FRAMES * channels)
         for (stage in shaping) stage.configure(sampleRate, channels)
+        bassLimiter.configure(sampleRate, channels)
+        headroom.configure(sampleRate, channels)
         limiter.configure(sampleRate, channels)
     }
 
     override fun reset() {
         for (stage in shaping) stage.reset()
+        bassLimiter.reset()
+        headroom.reset()
         limiter.reset()
     }
 
@@ -47,26 +55,36 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
             val count = minOf(BLOCK_FRAMES, frames - start)
             val offset = start * channels
             val size = count * channels
-            for (i in 0 until size) {
-                // One bad sample would stay in a filter's memory for ever.
-                val x = buffer[offset + i]
-                if (!(x - x == 0f)) buffer[offset + i] = 0f
-                work[i] = buffer[offset + i]
-            }
+            // One bad sample would stay in a filter's memory for ever.
+            sanitise(buffer, offset, size)
+            buffer.copyInto(work, 0, offset, offset + size)
             for (stage in shaping) stage.process(work, count)
-            var changed = false
-            for (i in 0 until size) if (work[i] != buffer[offset + i]) {
-                changed = true
-                break
-            }
-            limiter.processed = changed
+            sanitise(work, 0, size)
+            bassLimiter.gainAhead = headroom.preampTarget
+            bassLimiter.active = differs(buffer, offset, size) || bassLimiter.gainAhead != 1.0
+            bassLimiter.process(work, count)
+            headroom.process(work, count)
+            limiter.processed = differs(buffer, offset, size)
             limiter.process(work, count)
             work.copyInto(buffer, offset, 0, size)
             start += count
         }
     }
 
+    private fun sanitise(samples: FloatArray, offset: Int, size: Int) {
+        for (i in offset until offset + size) {
+            // False for NaN too.
+            if (!(abs(samples[i]) < ABSURD)) samples[i] = 0f
+        }
+    }
+
+    private fun differs(buffer: FloatArray, offset: Int, size: Int): Boolean {
+        for (i in 0 until size) if (work[i] != buffer[offset + i]) return true
+        return false
+    }
+
     private companion object {
+        const val ABSURD = 1e6f
         const val BLOCK_FRAMES = 256
     }
 }

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.log10
 
 private val CEILING = dbToGain(Limiter.CEILING_DB).toFloat()
 
@@ -69,9 +70,81 @@ class HeadroomAndLimiterTest {
     fun headroomTurnsDownOnlyByWhatIsBeyondTheLimitersShare() {
         val headroom = Headroom()
         headroom.configure(48000, 1)
-        val output = headroom.run(sine(100.0, 48000, 96000, 1, 3f), 1)
+        val output = headroom.run(sine(100.0, 48000, 96000, 1, 1.5f), 1)
         val wanted = dbToGain(Limiter.CEILING_DB + Headroom.LIMITER_SHARE_DB).toFloat()
         assertEquals(wanted, peakOf(output.copyOfRange(48000, 96000)), 0.01f)
+    }
+
+    @Test
+    fun headroomNeverTakesMoreThanItsCap() {
+        val headroom = Headroom()
+        headroom.configure(48000, 1)
+        val output = headroom.run(sine(100.0, 48000, 96000, 1, 6f), 1)
+        val lowest = 6f * dbToGain(-Headroom.MAX_REDUCTION_DB).toFloat()
+        assertEquals(lowest, peakOf(output.copyOfRange(48000, 96000)), 0.01f)
+    }
+
+    @Test
+    fun aLoneSpikeIsLeftToTheLimiter() {
+        val headroom = Headroom()
+        headroom.configure(48000, 1)
+        val input = sine(1000.0, 48000, 96000, 1, 0.5f)
+        for (i in 24000 until 24100) input[i] = 6f
+        assertArrayEquals(input, headroom.run(input, 1), 0f)
+    }
+
+    @Test
+    fun loudBoostedBassBarelyTurnsTheRestDown() {
+        for (corner in BassCorner.entries) {
+            val chain = SoundChain().apply {
+                bass.setCorner(corner)
+                bass.setGain(12f)
+                configure(48000, 1)
+            }
+            val low = sine(60.0, 48000, 144000, 1, 0.7f)
+            val voice = sine(1000.0, 48000, 144000, 1, 0.1f)
+            val output = chain.run(FloatArray(low.size) { low[it] + voice[it] }, 1)
+            val lost = -20 * log10(amplitudeAt(output, 1000.0, 48000, 96000) / 0.1)
+            println("$corner: 1 kHz turned down by %.2f dB, 60 Hz at %.2f".format(lost, amplitudeAt(output, 60.0, 48000, 96000)))
+            assertTrue("$corner $lost", lost < 1.5)
+            assertTrue(corner.name, amplitudeAt(output, 60.0, 48000, 96000) > 0.68)
+        }
+    }
+
+    @Test
+    fun sustainedBassIsNotDistorted() {
+        for (frequency in listOf(30.0, 40.0, 60.0)) {
+            val chain = SoundChain().apply {
+                bass.setGain(12f)
+                configure(48000, 1)
+            }
+            val output = chain.run(sine(frequency, 48000, 144000, 1, 0.9f), 1)
+            val whole = distortion(output, frequency, 48000, 96000)
+            // And the last limiter on its own, driven 6 dB over.
+            val limiter = Limiter().apply { configure(48000, 1) }
+            val alone = distortion(limiter.run(sine(frequency, 48000, 144000, 1, 1.8f), 1), frequency, 48000, 96000)
+            println("$frequency Hz: chain %.3f %%, limiter %.3f %%".format(whole * 100, alone * 100))
+            assertTrue("$frequency chain $whole", whole < 0.02)
+            assertTrue("$frequency limiter $alone", alone < 0.01)
+        }
+    }
+
+    @Test
+    fun aBadEffectDoesNotBreakTheHeadroom() {
+        var bad = true
+        val effect = object : DspStage {
+            override fun configure(sampleRate: Int, channels: Int) = Unit
+            override fun reset() = Unit
+            override fun process(buffer: FloatArray, frames: Int) {
+                if (bad) buffer[0] = Float.NaN
+            }
+        }
+        val chain = SoundChain(listOf(effect)).apply { configure(48000, 1) }
+        chain.run(noise(4800, 1, 0.5f), 1)
+        bad = false
+        chain.headroom.setPreamp(-6f)
+        val output = chain.run(sine(1000.0, 48000, 48000, 1, 0.5f), 1)
+        assertEquals(0.25f, peakOf(output.copyOfRange(24000, 48000)), 0.01f)
     }
 
     @Test

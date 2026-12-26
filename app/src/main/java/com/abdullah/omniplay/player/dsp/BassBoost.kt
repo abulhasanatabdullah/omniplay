@@ -8,8 +8,8 @@ enum class BassCorner(val frequency: Double) { LOW(50.0), MEDIUM(80.0), HIGH(120
  * movement nobody hears but which a speaker still has to make.
  */
 class BassBoost : DspStage {
-    private val shelf = FilterBand(BassCorner.MEDIUM.frequency) { rate, frequency, gain ->
-        setLowShelf(rate, frequency, gain)
+    private val shelf = FilterBand(BassCorner.MEDIUM.frequency) { filter, rate, frequency, gain ->
+        filter.setLowShelf(rate, frequency, gain)
     }
     private val highPass = Biquad()
     private val highPassMix = Ramp(0.0, MIX_PER_SECOND)
@@ -67,6 +67,7 @@ class BassBoost : DspStage {
             }
             i += channels
         }
+        highPass.flush(channels)
         shelf.process(buffer, frames)
     }
 

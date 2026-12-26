@@ -3,7 +3,9 @@ package com.abdullah.omniplay.player.dsp
 /** Ten peaking filters an octave apart. Bands too high for the sample rate do nothing. */
 class Equaliser : DspStage {
     private val bands = Array(FREQUENCIES.size) { index ->
-        FilterBand(FREQUENCIES[index]) { rate, frequency, gain -> setPeaking(rate, frequency, Q, gain) }
+        FilterBand(FREQUENCIES[index]) { filter, rate, frequency, gain ->
+            filter.setPeaking(rate, frequency, Q, gain)
+        }
     }
 
     /** Counts the changes of setting, for [Headroom]. */

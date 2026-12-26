@@ -1,12 +1,17 @@
 package com.abdullah.omniplay.player.dsp
 
+/** How a [FilterBand] turns its settings into coefficients. An interface, so nothing is boxed. */
+internal fun interface FilterShape {
+    fun apply(filter: Biquad, sampleRate: Int, frequency: Double, gainDb: Double)
+}
+
 /**
  * One filter whose gain (and optionally frequency) can change while audio runs. At 0 dB, once its
  * memory has died away, it leaves the samples untouched.
  */
 internal class FilterBand(
     initialFrequency: Double,
-    private val shape: Biquad.(sampleRate: Int, frequency: Double, gainDb: Double) -> Unit,
+    private val shape: FilterShape,
 ) {
     val gain = Ramp(0.0, GAIN_DB_PER_SECOND)
     val frequency = Ramp(initialFrequency, FREQUENCY_HZ_PER_SECOND)
@@ -30,7 +35,8 @@ internal class FilterBand(
     private fun update() {
         // A band the sample rate cannot carry is held flat.
         val usable = frequency.value < sampleRate * HIGHEST_FRACTION
-        filter.shape(
+        shape.apply(
+            filter,
             sampleRate,
             if (usable) frequency.value else sampleRate * HIGHEST_FRACTION,
             if (usable) gain.value else 0.0,
@@ -57,6 +63,7 @@ internal class FilterBand(
                     }
                 }
             }
+            filter.flush(channels)
             start += count
         }
     }
