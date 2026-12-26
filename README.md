@@ -67,6 +67,10 @@ Built since Phase 2 (status of each item, including what is still unverified, is
   language comes first, before even the plain `film.srt`. With a language set, picks no longer carry
   over to the next file; with none set they still do. The 2x of a long press is never remembered.
   Checked on an emulator (Media3) only; the libmpv side has not been run.
+- Settings, Check for updates: opens the latest release page of `omniplay-releases` in the browser
+  and shows the installed version; the app still has no `INTERNET` permission and checks nothing
+  itself. Checked on an emulator (Android 11): the link reaches Chrome, and with no browser a message
+  is shown. The page itself was not loaded there, and it has not been run on a phone.
 - Player controls: orientation handling, pinch zoom and pan, volume boost above 100%, sleep
   timer, A-B repeat.
 - OmniPlay's own equaliser, opened from Now playing: an on/off switch, a slider for each band the
