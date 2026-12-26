@@ -127,17 +127,18 @@ class PcmSoundStreamTest {
 
     @Test
     fun `switched off the equaliser sets nothing`() {
-        val choice = EqualiserChoice(on = false, preset = EqualiserPreset.BASS, bassDb = 12f, width = 2f)
+        val choice = EqualiserChoice(on = false, preset = EqualiserPreset.BASS, bassDb = 12f, punch = 1f, width = 2f)
         val input = noise(2 * 3_000)
         assertArrayEquals(input, stream(settings = soundSettings(choice)).run(input, 2, 500))
     }
 
     @Test
     fun `switched on the saved curve is read at the engine's ten frequencies`() {
-        val settings = soundSettings(EqualiserChoice(on = true, preset = EqualiserPreset.BASS, bassHz = 120))
+        val settings = soundSettings(EqualiserChoice(on = true, preset = EqualiserPreset.BASS, bassHz = 120, punch = 0.5f))
         assertEquals(10, settings.bandsDb.size)
         assertEquals(6f, settings.bandsDb[0], 0f)
         assertEquals(0f, settings.bandsDb[9], 0f)
         assertEquals(120.0, settings.bassCorner.frequency, 0.0)
+        assertEquals(0.5f, settings.punch, 0f)
     }
 }
