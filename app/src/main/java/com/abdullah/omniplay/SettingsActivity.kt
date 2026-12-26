@@ -3,9 +3,15 @@ package com.abdullah.omniplay
 import com.abdullah.omniplay.ui.ClearHistoryDialog
 import com.abdullah.omniplay.data.History
 import androidx.compose.material3.OutlinedButton
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
+import android.net.Uri
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -121,6 +127,9 @@ class SettingsActivity : ComponentActivity() {
     }
 }
 
+/** Opened in the browser; the app has no internet permission and never reads it itself. */
+private const val RELEASES_URL = "https://github.com/abulhasanatabdullah/omniplay-releases/releases/latest"
+
 // Swatches and chips carry their names, for TalkBack as much as for the eye.
 private val TEXT_COLORS = listOf(
     0xFFFFFFFF.toInt() to R.string.color_white,
@@ -205,10 +214,32 @@ private fun RootPage(onOpen: (SettingsPage) -> Unit) {
     CategoryRow(Icons.Rounded.Info, R.string.about_title, stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) {
         context.startActivity(Intent(context, AboutActivity::class.java))
     }
+    CategoryRow(
+        Icons.Rounded.SystemUpdate,
+        R.string.settings_check_updates,
+        stringResource(R.string.settings_check_updates_summary, BuildConfig.VERSION_NAME),
+        trailing = Icons.AutoMirrored.Rounded.OpenInNew,
+    ) {
+        openReleasesPage(context)
+    }
+}
+
+private fun openReleasesPage(context: Context) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL)))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.no_app_for_link, Toast.LENGTH_LONG).show()
+    }
 }
 
 @Composable
-private fun CategoryRow(icon: ImageVector, @StringRes title: Int, summary: String, onClick: () -> Unit) {
+private fun CategoryRow(
+    icon: ImageVector,
+    @StringRes title: Int,
+    summary: String,
+    trailing: ImageVector = Icons.Rounded.ChevronRight,
+    onClick: () -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -229,7 +260,7 @@ private fun CategoryRow(icon: ImageVector, @StringRes title: Int, summary: Strin
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(trailing, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
