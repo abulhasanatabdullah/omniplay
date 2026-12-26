@@ -24,7 +24,7 @@
     <string name="equaliser_phone_open">Open the phone\'s equaliser</string>
     <string name="equaliser_phone_note">Opening it turns this one off, so that the two don\'t both change the sound.</string>
     <string name="equaliser_off_hint">Turn the equaliser on to move the sliders.</string>
-    <string name="equaliser_libmpv">This file is played in a different way. Only the ready-made sounds, your saved sounds and fine tuning change it. Bass, treble and sound space do not apply.</string>
+    <string name="equaliser_libmpv">This file is played in a different way. Only the ready-made sounds, your saved sounds and fine tuning change it. Bass, punch, treble and sound space do not apply.</string>
     <string name="equaliser_group_bass">Bass and treble</string>
     <string name="equaliser_treble">Treble (sharp sounds)</string>
     <string name="equaliser_corner_deep">Deepest only</string>
@@ -45,7 +45,7 @@
     <string name="equaliser_balance_right">Right %1$d%%</string>
     <string name="equaliser_percent">%1$d%%</string>
     <string name="equaliser_saved">Saved sounds</string>
-    <string name="equaliser_saved_note">A saved sound keeps the fine tuning (ten bands) only, not bass, treble or sound space.</string>
+    <string name="equaliser_saved_note">A saved sound keeps the fine tuning (ten bands) only, not bass, punch, treble or sound space.</string>
     <string name="equaliser_saved_none">Nothing saved yet.</string>
     <string name="equaliser_save">Save this sound</string>
     <string name="equaliser_save_name">Name</string>
@@ -58,9 +58,11 @@
     <string name="equaliser_delete_confirm">Delete</string>
     <string name="equaliser_reset">Reset all</string>
     <string name="equaliser_reset_title">Reset all sound settings?</string>
-    <string name="equaliser_reset_body">Bass, treble, sound space and fine tuning go back to the start. Saved sounds are kept.</string>
+    <string name="equaliser_reset_body">Bass, punch, treble, sound space and fine tuning go back to the start. Saved sounds are kept.</string>
     <string name="equaliser_reset_confirm">Reset</string>
     <string name="equaliser_compare">Hold to hear the original</string>
     <string name="equaliser_comparing">Playing the original sound</string>
     <string name="equaliser_compare_toggle">Switch between original and changed sound</string>
+    <string name="equaliser_punch">Punch</string>
+    <string name="equaliser_punch_note">Helps you feel deep bass on small speakers and earphones.</string>
 </resources>

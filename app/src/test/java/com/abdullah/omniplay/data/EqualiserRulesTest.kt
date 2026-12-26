@@ -202,7 +202,7 @@ class EqualiserRulesTest {
 
     @Test
     fun `reset keeps the switch and the saved presets, the original only the switch`() {
-        val set = EqualiserChoice(on = true, preset = EqualiserPreset.ROCK, bassDb = 8f, width = 2f).savePreset("Mine")
+        val set = EqualiserChoice(on = true, preset = EqualiserPreset.ROCK, bassDb = 8f, punch = 1f, width = 2f).savePreset("Mine")
         assertEquals(EqualiserChoice(on = true, userPresets = set.userPresets), set.reset())
         assertEquals(EqualiserChoice(on = true), set.asOriginal())
     }

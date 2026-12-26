@@ -24,7 +24,7 @@
     <string name="equaliser_phone_open">ফোনের ইকুয়ালাইজার খুলুন</string>
     <string name="equaliser_phone_note">ওটা খুললে এটা বন্ধ হয়ে যায়, যাতে দুটো একসাথে শব্দ না বদলায়।</string>
     <string name="equaliser_off_hint">স্লাইডার নাড়াতে ইকুয়ালাইজার চালু করুন।</string>
-    <string name="equaliser_libmpv">এই ফাইলটা অন্যভাবে চলছে। শুধু তৈরি সাউন্ড, আপনার সেভ করা সাউন্ড আর সূক্ষ্ম সমন্বয় এতে কাজ করে। বেস, ট্রেবল আর সাউন্ডের বিস্তার এতে কাজ করে না।</string>
+    <string name="equaliser_libmpv">এই ফাইলটা অন্যভাবে চলছে। শুধু তৈরি সাউন্ড, আপনার সেভ করা সাউন্ড আর সূক্ষ্ম সমন্বয় এতে কাজ করে। বেস, পাঞ্চ, ট্রেবল আর সাউন্ডের বিস্তার এতে কাজ করে না।</string>
     <string name="equaliser_group_bass">বেস ও ট্রেবল</string>
     <string name="equaliser_treble">ট্রেবল (তীক্ষ্ণ শব্দ)</string>
     <string name="equaliser_corner_deep">শুধু সবচেয়ে গভীর</string>
@@ -45,7 +45,7 @@
     <string name="equaliser_balance_right">ডানে %1$d%%</string>
     <string name="equaliser_percent">%1$d%%</string>
     <string name="equaliser_saved">সেভ করা সাউন্ড</string>
-    <string name="equaliser_saved_note">সেভ করলে শুধু সূক্ষ্ম সমন্বয় (দশটা ব্যান্ড) থাকে; বেস, ট্রেবল বা সাউন্ডের বিস্তার থাকে না।</string>
+    <string name="equaliser_saved_note">সেভ করলে শুধু সূক্ষ্ম সমন্বয় (দশটা ব্যান্ড) থাকে; বেস, পাঞ্চ, ট্রেবল বা সাউন্ডের বিস্তার থাকে না।</string>
     <string name="equaliser_saved_none">এখনো কিছু সেভ করা হয়নি।</string>
     <string name="equaliser_save">এই সাউন্ড সেভ করুন</string>
     <string name="equaliser_save_name">নাম</string>
@@ -58,9 +58,11 @@
     <string name="equaliser_delete_confirm">মুছুন</string>
     <string name="equaliser_reset">সব আগের মতো করুন</string>
     <string name="equaliser_reset_title">সব সাউন্ড সেটিং রিসেট করবেন?</string>
-    <string name="equaliser_reset_body">বেস, ট্রেবল, সাউন্ডের বিস্তার আর সূক্ষ্ম সমন্বয় শুরুর অবস্থায় ফিরবে। সেভ করা সাউন্ড থেকে যাবে।</string>
+    <string name="equaliser_reset_body">বেস, পাঞ্চ, ট্রেবল, সাউন্ডের বিস্তার আর সূক্ষ্ম সমন্বয় শুরুর অবস্থায় ফিরবে। সেভ করা সাউন্ড থেকে যাবে।</string>
     <string name="equaliser_reset_confirm">রিসেট</string>
     <string name="equaliser_compare">আসল শব্দ শুনতে চেপে ধরুন</string>
     <string name="equaliser_comparing">আসল শব্দ চলছে</string>
     <string name="equaliser_compare_toggle">আসল ও বদলানো শব্দের মধ্যে পাল্টান</string>
+    <string name="equaliser_punch">পাঞ্চ</string>
+    <string name="equaliser_punch_note">ছোট স্পিকার আর ইয়ারফোনে গভীর বেস টের পেতে সাহায্য করে।</string>
 </resources>

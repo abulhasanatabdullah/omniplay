@@ -305,7 +305,7 @@ private fun SavedRow(preset: UserPreset, selected: Boolean, onUse: () -> Unit, o
     }
 }
 
-/** The app's own bass lift and treble. [applies] is false for a file libmpv plays. */
+/** The app's own bass lift, punch and treble. [applies] is false for a file libmpv plays. */
 @Composable
 private fun BassAndTreble(choice: EqualiserChoice, applies: Boolean, save: (EqualiserChoice) -> Unit) {
     val enabled = choice.on && applies
@@ -323,6 +323,15 @@ private fun BassAndTreble(choice: EqualiserChoice, applies: Boolean, save: (Equa
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        PercentSlider(
+            stringResource(R.string.equaliser_punch),
+            choice.punch,
+            EqualiserChoice.PUNCH,
+            stepPercent = 5,
+            originPercent = 0,
+            enabled = enabled,
+        ) { save(choice.copy(punch = it)) }
+        Note(stringResource(R.string.equaliser_punch_note))
         Note(stringResource(R.string.equaliser_bass_corner))
         ChoiceChips(
             EqualiserChoice.BASS_CORNERS_HZ.map { it to cornerName(it) },
