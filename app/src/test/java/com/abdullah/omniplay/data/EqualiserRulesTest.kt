@@ -105,6 +105,7 @@ class EqualiserRulesTest {
         assertEquals(EqualiserChoice(), fresh)
         assertEquals(0f, fresh.bassDb)
         assertEquals(80, fresh.bassHz)
+        assertEquals(0f, fresh.punch)
         assertEquals(0f, fresh.trebleDb)
         assertEquals(EqualiserReverb.OFF, fresh.reverb)
         assertEquals(0f, fresh.reverbAmount)
@@ -124,11 +125,11 @@ class EqualiserRulesTest {
     @Test
     fun `every setting survives being stored, at both ends of its range`() {
         val low = EqualiserChoice(
-            bassDb = 0f, bassHz = 50, trebleDb = -12f, reverb = EqualiserReverb.ROOM,
+            bassDb = 0f, bassHz = 50, punch = 0f, trebleDb = -12f, reverb = EqualiserReverb.ROOM,
             reverbAmount = 0f, width = 0f, balance = -1f,
         )
         val high = EqualiserChoice(
-            on = true, preset = EqualiserPreset.ROCK, bassDb = 12f, bassHz = 120, trebleDb = 12f,
+            on = true, preset = EqualiserPreset.ROCK, bassDb = 12f, bassHz = 120, punch = 1f, trebleDb = 12f,
             reverb = EqualiserReverb.HALL, reverbAmount = 1f, width = 2f, balance = 1f,
         ).savePreset("Mine")
         assertEquals(low, choiceFrom(storedForm(low)))
@@ -137,7 +138,7 @@ class EqualiserRulesTest {
 
     @Test
     fun `values out of range or unreadable are the default`() {
-        val numbers = listOf("bass_db", "treble_db", "reverb_amount", "width", "balance")
+        val numbers = listOf("bass_db", "punch", "treble_db", "reverb_amount", "width", "balance")
         listOf<Any>(-13f, 13f, Float.NaN, Float.POSITIVE_INFINITY, "1", 1, true).forEach { bad ->
             assertEquals("$bad", EqualiserChoice(), choiceFrom(numbers.associateWith { bad }))
         }

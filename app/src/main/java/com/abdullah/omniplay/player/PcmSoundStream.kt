@@ -19,6 +19,7 @@ internal class SoundSettings(
     val bandsDb: FloatArray = FloatArray(Equaliser.FREQUENCIES.size),
     val bassDb: Float = 0f,
     val bassCorner: BassCorner = BassCorner.MEDIUM,
+    val punch: Float = 0f,
     val trebleDb: Float = 0f,
     val reverb: Reverb.Preset = Reverb.Preset.OFF,
     val reverbAmount: Float = 0f,
@@ -41,6 +42,7 @@ internal fun soundSettings(choice: EqualiserChoice): SoundSettings {
         bandsDb = FloatArray(levels.size) { levels[it] / 100f },
         bassDb = choice.bassDb,
         bassCorner = BassCorner.entries.firstOrNull { it.frequency.toInt() == choice.bassHz } ?: BassCorner.MEDIUM,
+        punch = choice.punch,
         trebleDb = choice.trebleDb,
         reverb = when (choice.reverb) {
             EqualiserReverb.OFF -> Reverb.Preset.OFF
@@ -84,6 +86,7 @@ internal class PcmSoundStream {
         settings.bandsDb.forEachIndexed { band, gain -> chain.equaliser.setBandGain(band, gain) }
         chain.bass.setGain(settings.bassDb)
         chain.bass.setCorner(settings.bassCorner)
+        chain.punch.setAmount(settings.punch)
         chain.treble.setGain(settings.trebleDb)
         reverb.preset = settings.reverb
         reverb.amount = settings.reverbAmount

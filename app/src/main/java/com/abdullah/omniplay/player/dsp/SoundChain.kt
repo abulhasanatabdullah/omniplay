@@ -3,7 +3,7 @@ package com.abdullah.omniplay.player.dsp
 import kotlin.math.abs
 
 /**
- * The whole sound engine: equaliser, bass, treble, any [effects], a limiter for the low
+ * The whole sound engine: equaliser, bass, punch, treble, any [effects], a limiter for the low
  * end alone, preamp with headroom, volume boost, limiter.
  *
  * With every setting at zero, and effects that leave the samples alone, the output is the input
@@ -13,6 +13,7 @@ import kotlin.math.abs
 class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
     val equaliser = Equaliser()
     val bass = BassBoost()
+    val punch = Punch()
     val treble = TrebleShelf()
     val headroom = Headroom()
     val boost = Boost()
@@ -20,7 +21,7 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
     private val bassLimiter = BassLimiter()
 
     private val shaping: Array<DspStage> =
-        (listOf(equaliser, bass, treble) + effects).toTypedArray()
+        (listOf(equaliser, bass, punch, treble) + effects).toTypedArray()
     private var channels = 0
     private var revision = 0
     private var work = FloatArray(0)
@@ -48,7 +49,7 @@ class SoundChain(effects: List<DspStage> = emptyList()) : DspStage {
 
     override fun process(buffer: FloatArray, frames: Int) {
         if (channels == 0) return
-        val now = equaliser.revision + bass.revision + treble.revision
+        val now = equaliser.revision + bass.revision + punch.revision + treble.revision
         if (now != revision) {
             revision = now
             headroom.settingsChanged()
