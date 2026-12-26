@@ -251,8 +251,8 @@ private fun Root(nowPlayingAsked: Boolean, onNowPlayingShown: () -> Unit) {
     ) { padding ->
         // Keeps each side's place (open folder, filter, open playlist) while the other shows.
         val tabs = rememberSaveableStateHolder()
-        // Beside the rail the tabs must not leave room for the system bars a second time.
-        val page = Modifier.padding(padding).then(if (rail) Modifier.consumeWindowInsets(padding) else Modifier)
+        // The tabs have their own scaffolds, which must not leave room for the system bars a second time.
+        val page = Modifier.padding(padding).consumeWindowInsets(padding)
         if (currentTab == LibraryNavTab.MUSIC) {
             tabs.SaveableStateProvider("music") {
                 MusicScreen(songLibrary, songs, page)
