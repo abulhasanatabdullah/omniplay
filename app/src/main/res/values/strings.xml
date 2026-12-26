@@ -267,4 +267,7 @@
     <string name="favourite_songs">Favourite songs</string>
     <string name="favourite_songs_empty">No favourite songs yet</string>
     <string name="queue_open">Queue</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_check_updates_summary">Version %1$s is installed. Opens the download page in your browser.</string>
+    <string name="no_app_for_link">No app on this phone can open the link.</string>
 </resources>
