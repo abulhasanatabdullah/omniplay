@@ -67,6 +67,8 @@ data class EqualiserChoice(
     val bassDb: Float = 0f,
     /** Where the bass lift ends, in Hz: one of [BASS_CORNERS_HZ]. */
     val bassHz: Int = DEFAULT_BASS_HZ,
+    /** How many harmonics of the low end are added, so that bass is felt: 0 is none. */
+    val punch: Float = 0f,
     val trebleDb: Float = 0f,
     val reverb: EqualiserReverb = EqualiserReverb.OFF,
     val reverbAmount: Float = 0f,
@@ -120,6 +122,7 @@ data class EqualiserChoice(
         val BASS_DB = 0f..12f
         val BASS_CORNERS_HZ = listOf(50, 80, 120)
         const val DEFAULT_BASS_HZ = 80
+        val PUNCH = 0f..1f
         val TREBLE_DB = -12f..12f
         val REVERB_AMOUNT = 0f..1f
         val WIDTH = 0f..2f
@@ -183,6 +186,7 @@ private const val KEY_PRESET = "preset"
 private const val KEY_CUSTOM = "custom"
 private const val KEY_BASS_DB = "bass_db"
 private const val KEY_BASS_HZ = "bass_hz"
+private const val KEY_PUNCH = "punch"
 private const val KEY_TREBLE_DB = "treble_db"
 private const val KEY_REVERB = "reverb"
 private const val KEY_REVERB_AMOUNT = "reverb_amount"
@@ -201,6 +205,7 @@ internal fun choiceFrom(stored: Map<String, *>): EqualiserChoice {
         custom = decodeCurve(stored[KEY_CUSTOM] as? String),
         bassDb = number(KEY_BASS_DB, EqualiserChoice.BASS_DB, fresh.bassDb),
         bassHz = (stored[KEY_BASS_HZ] as? Int)?.takeIf { it in EqualiserChoice.BASS_CORNERS_HZ } ?: fresh.bassHz,
+        punch = number(KEY_PUNCH, EqualiserChoice.PUNCH, fresh.punch),
         trebleDb = number(KEY_TREBLE_DB, EqualiserChoice.TREBLE_DB, fresh.trebleDb),
         reverb = EqualiserReverb.entries.firstOrNull { it.name == stored[KEY_REVERB] } ?: fresh.reverb,
         reverbAmount = number(KEY_REVERB_AMOUNT, EqualiserChoice.REVERB_AMOUNT, fresh.reverbAmount),
@@ -217,6 +222,7 @@ internal fun storedForm(choice: EqualiserChoice): Map<String, Any> = mapOf(
     KEY_CUSTOM to encodeCurve(choice.custom),
     KEY_BASS_DB to choice.bassDb,
     KEY_BASS_HZ to choice.bassHz,
+    KEY_PUNCH to choice.punch,
     KEY_TREBLE_DB to choice.trebleDb,
     KEY_REVERB to choice.reverb.name,
     KEY_REVERB_AMOUNT to choice.reverbAmount,

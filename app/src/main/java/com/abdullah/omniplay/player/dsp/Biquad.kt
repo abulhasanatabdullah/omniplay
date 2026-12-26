@@ -60,10 +60,10 @@ internal class Biquad {
         set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + alpha, -2 * c, 1 - alpha)
     }
 
-    /** Butterworth low-pass. */
-    fun setLowPass(sampleRate: Int, frequency: Double) {
+    /** Butterworth low-pass, unless [q] says otherwise: a steeper one is several with their own. */
+    fun setLowPass(sampleRate: Int, frequency: Double, q: Double = sqrt(0.5)) {
         val w = omega(sampleRate, frequency)
-        val alpha = sin(w) / sqrt(2.0)
+        val alpha = sin(w) / (2 * q)
         val c = cos(w)
         set((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + alpha, -2 * c, 1 - alpha)
     }
